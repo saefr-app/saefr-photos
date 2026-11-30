@@ -7,8 +7,11 @@
   "license": "UNLICENSED",
   "type": "module",
   "scripts": {
-    "build": "nest build && npm run build:native",
+    "build": "rm -rf dist tsconfig.build.tsbuildinfo && nest build && npm run build:native",
     "build:native": "node build-native.mjs",
+    "prestart": "rm -rf dist tsconfig.build.tsbuildinfo && npm run build:native",
+    "prestart:dev": "rm -rf dist tsconfig.build.tsbuildinfo && npm run build:native",
+    "prestart:debug": "rm -rf dist tsconfig.build.tsbuildinfo && npm run build:native",
     "test:native": "vitest run src/storage/linux-physical-storage.observer.spec.ts",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
