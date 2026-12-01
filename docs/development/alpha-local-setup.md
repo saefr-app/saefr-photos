@@ -247,6 +247,46 @@ nor exposed by the health endpoint. Therefore:
   end-to-end proof. Adding a bounded storage-readiness field to the health
   response is a separate API change and is not part of this milestone.
 
+### Repeatable W2–W6 smoke script
+
+`server/scripts/alpha-smoke.mjs` is a dependency-free Node script that checks the
+running API end to end: readiness, administrator login, `/me`, CSRF rejection,
+multipart upload, asset list, thumbnail and original download (byte-for-byte),
+Trash → restore → Trash, permanent deletion with an `If-Match` precondition,
+administrator user creation and disablement, and logout.
+
+It creates one 1×1 PNG test asset and permanently deletes it. By default it also
+creates a timestamped ordinary user and disables it; pass `--skip-w6` to omit
+those checks. There is no API endpoint to delete a user, so the disabled
+temporary account remains in the database.
+
+From `server/`, with the API already running:
+
+```bash
+export SAEFR_API_URL=http://127.0.0.1:3000
+export SAEFR_ORIGIN=http://localhost:5173
+export SAEFR_ADMIN_USERNAME=admin
+read -rsp 'Administrator password: ' SAEFR_ADMIN_PASSWORD; echo
+export SAEFR_ADMIN_PASSWORD
+
+npm run smoke:alpha
+# Skip the W6 administrator-user checks:
+# npm run smoke:alpha -- --skip-w6
+
+unset SAEFR_ADMIN_PASSWORD
+```
+
+- `SAEFR_ORIGIN` must exactly match the server's `APP_ORIGIN`; the default
+  `http://localhost:5173` matches the `.env.example` Vite proxy value.
+- The script reads environment variables only. It does not load `.env`, start
+  services, mount disks, run migrations, or read storage binding identifiers.
+- Passwords, cookie values and CSRF tokens are never printed. On failure it
+  prints the step, HTTP status and a sanitized server message.
+- Run it against a **fresh disposable alpha database**, never the existing
+  development database or real media.
+- `SAEFR_SMOKE_TIMEOUT_MS` optionally overrides the per-request timeout
+  (default `30000` ms).
+
 ## 5. Stop
 
 Stop the development server with `Ctrl-C`, then:

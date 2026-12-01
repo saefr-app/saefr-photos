@@ -39,5 +39,5 @@ storage/originals/*
 storage/thumbnails/*
 !storage/thumbnails/.gitkeep
 
-# Local development scripts
-scripts/
+# Root-level local development scripts
+/scripts/
