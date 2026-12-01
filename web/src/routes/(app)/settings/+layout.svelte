@@ -1,0 +1,76 @@
+<script lang="ts">
+	import { ChevronRight } from '@lucide/svelte';
+	import { page } from '$app/state';
+	import GalleryShell from '#lib/components/GalleryShell.svelte';
+	import { session } from '#lib/session';
+
+	let { children } = $props();
+
+	const sections = $derived([
+		{ label: 'Account', href: '/settings/account', description: 'Identity and sign-out' },
+		{ label: 'Security', href: '/settings/security', description: 'Password and access' },
+		{ label: 'Sessions', href: '/settings/sessions', description: 'Active sign-ins' },
+		...(session.isAdmin
+			? [{ label: 'Administration', href: '/settings/users', description: 'Manage users' }]
+			: [])
+	]);
+
+	const path = $derived(page.url.pathname);
+
+	function isActive(href: string): boolean {
+		return path === href || path.startsWith(`${href}/`);
+	}
+</script>
+
+<svelte:head><title>Settings · Saefr Photos</title></svelte:head>
+
+<GalleryShell title="Settings" active="settings">
+	<div class="settings-layout">
+		<nav class="settings-nav" aria-label="Settings sections">
+			<p class="eyebrow">Settings</p>
+			{#each sections as section}
+				<a
+					href={section.href}
+					class="settings-link"
+					class:active={isActive(section.href)}
+					aria-current={isActive(section.href) ? 'page' : undefined}
+				>
+					<span>{section.label}</span>
+					<ChevronRight size={16} aria-hidden="true" />
+					<small>{section.description}</small>
+				</a>
+			{/each}
+		</nav>
+		<div class="settings-main">
+			{@render children()}
+		</div>
+	</div>
+</GalleryShell>
+
+<style>
+	.settings-layout { display: grid; grid-template-columns: 200px minmax(0, 680px); gap: 72px; max-width: 1080px; }
+	.settings-nav { display: flex; flex-direction: column; gap: 4px; }
+	.eyebrow { margin: 0 0 12px; color: var(--color-text-disabled); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+	.settings-link { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; min-height: 48px; padding: 8px 0; color: var(--color-text-secondary); text-decoration: none; }
+	.settings-link:hover, .settings-link:focus-visible, .settings-link.active { color: var(--color-text-primary); }
+	.settings-link.active span { font-weight: 500; }
+	.settings-link small { grid-column: 1 / -1; color: var(--color-text-disabled); font-size: 12px; }
+	.settings-link.active small { color: var(--color-text-secondary); }
+	.settings-main { min-width: 0; }
+	@media (max-width: 899px) {
+		.settings-layout { display: block; }
+		.settings-nav { flex-flow: row wrap; gap: 0 20px; margin-bottom: 28px; }
+		.settings-nav .eyebrow { width: 100%; margin-bottom: 4px; }
+		.settings-link { display: flex; align-items: center; min-height: 44px; padding: 10px 0; }
+		.settings-link small, .settings-link :global(svg) { display: none; }
+	}
+	@media (max-width: 599px) {
+		.settings-nav { flex-direction: column; gap: 4px; margin-bottom: 24px; }
+		.settings-nav .eyebrow { display: none; }
+		.settings-link { display: grid; grid-template-columns: 1fr auto; min-height: 58px; padding: 12px 0; }
+		.settings-link span { color: var(--color-text-primary); font-size: 15px; }
+		.settings-link small { display: block; color: var(--color-text-secondary); font-size: 12px; }
+		.settings-link :global(svg) { display: block; grid-row: 1 / span 2; grid-column: 2; align-self: center; }
+		.settings-main { padding-top: 4px; }
+	}
+</style>
