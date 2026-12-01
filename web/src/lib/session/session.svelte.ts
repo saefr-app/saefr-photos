@@ -43,6 +43,13 @@ export type RevokeResult =
 	| { ok: true; wasCurrent: boolean }
 	| { ok: false; error: ApiError };
 
+/**
+ * Outcome of re-checking the session after a request was rejected with `401`.
+ * `active` means the cookie is still valid, so the `401` belonged to that
+ * request (for example a wrong confirmation password) rather than the session.
+ */
+export type SessionProbe = 'active' | 'expired' | 'unknown';
+
 let state = $state<SessionState>({ status: 'loading' });
 let bootstrapPromise: Promise<void> | null = null;
 // One-shot destination for the anonymous redirect that follows a password
@@ -214,6 +221,26 @@ export async function changePassword(
 	}
 }
 
+/**
+ * Distinguishes an ended session from a request-specific `401`. Some protected
+ * mutations answer `401` for a wrong confirmation password without revoking the
+ * cookie; signing the user out on that alone is wrong. Only `expired` resets
+ * local state (and lets `SessionGate` redirect).
+ */
+export async function probeSession(): Promise<SessionProbe> {
+	try {
+		adoptIdentity(await getMe());
+		return 'active';
+	} catch (error) {
+		const api = errorOf(error);
+		if (api.status === 401) {
+			reset();
+			return 'expired';
+		}
+		return 'unknown';
+	}
+}
+
 export async function loadSessions(): Promise<SessionsResult> {
 	try {
 		return { ok: true, sessions: await listSessionsRequest() };
@@ -265,6 +292,7 @@ export const session = {
 	},
 	bootstrap,
 	retryBootstrap,
+	probeSession,
 	expire,
 	signIn,
 	signOut,

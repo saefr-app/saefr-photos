@@ -5,7 +5,9 @@ import {
 	assetThumbnailPath,
 	fetchAssetOriginal,
 	getAsset,
-	listAssets
+	listAssets,
+	resolveUploadMimeType,
+	uploadMimeTypeFromName
 } from './assets';
 import { clearCsrfToken, setCsrfToken } from './csrf';
 import { ApiRequestError } from './errors';
@@ -215,5 +217,31 @@ describe('fetchAssetOriginal', () => {
 		expect(error.api.kind).toBe('network');
 		expect(error.api.message).toContain('Could not reach Saefr');
 		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('upload MIME resolution', () => {
+	it('maps only the accepted extensions, case-insensitively', () => {
+		expect(uploadMimeTypeFromName('photo.jpg')).toBe('image/jpeg');
+		expect(uploadMimeTypeFromName('photo.JPEG')).toBe('image/jpeg');
+		expect(uploadMimeTypeFromName('photo.png')).toBe('image/png');
+		expect(uploadMimeTypeFromName('photo.webp')).toBe('image/webp');
+		expect(uploadMimeTypeFromName('photo.gif')).toBeNull();
+		expect(uploadMimeTypeFromName('photo')).toBeNull();
+		expect(uploadMimeTypeFromName('photo.jpg.exe')).toBeNull();
+	});
+
+	it("falls back to the extension only when File.type is empty", () => {
+		expect(resolveUploadMimeType({ name: 'photo.jpg', type: '' })).toBe(
+			'image/jpeg'
+		);
+		expect(resolveUploadMimeType({ name: 'photo.png', type: '' })).toBe(
+			'image/png'
+		);
+		// A browser-provided type always wins, even when it is unsupported.
+		expect(resolveUploadMimeType({ name: 'photo.png', type: 'image/gif' })).toBe(
+			'image/gif'
+		);
+		expect(resolveUploadMimeType({ name: 'photo.gif', type: '' })).toBe('');
 	});
 });
