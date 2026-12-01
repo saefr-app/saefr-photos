@@ -11,8 +11,9 @@ The approved W2 work connects the existing static SvelteKit screens to the merge
 
 1. **SvelteKit 3 + TypeScript + Vite 8.** The existing `web/` app is the only frontend; protected routes run client-only (`ssr = false`) so private data is never rendered in an SSR cache or flashed before a guard runs.
 2. **Same-origin development topology.**
-   - Web: `http://localhost:5180` (`strictPort`).
-   - API: `http://127.0.0.1:3100`.
+   - Web: `http://localhost:5173` (`strictPort`).
+   - API: `http://127.0.0.1:3000`.
+   - `VITE_PORT` and `VITE_API_TARGET` may override the web port and proxy target for SSH or custom setups; the defaults above are authoritative for Alpha-1.
    - Vite proxies `/api` to the API with `changeOrigin: false`, preserving the browser's exact `Origin` so the backend's `APP_ORIGIN` check continues to work. No CORS shortcut, no backend security bypass.
 3. **One typed API boundary.** All requests go through `src/lib/api/`. Components never build API URLs, auth headers, CSRF headers or status parsing themselves.
 4. **Cookie-only authentication.** The session is an opaque, HttpOnly, `SameSite=Lax` cookie. The browser sends it automatically. No bearer token, no cookie reads in JavaScript, and no credential or CSRF persistence in `localStorage` or `sessionStorage`.

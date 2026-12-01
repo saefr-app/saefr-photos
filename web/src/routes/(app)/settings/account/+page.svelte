@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { LogOut, UserRound } from '@lucide/svelte';
 	import { session } from '#lib/session';
+	import { trapTab } from '#lib/utils';
 
 	let showConfirm = $state(false);
 	let signingOut = $state(false);
 	let error = $state('');
 	let signOutButton = $state<HTMLButtonElement | null>(null);
 	let cancelButton = $state<HTMLButtonElement | null>(null);
+	let dialogEl = $state<HTMLDivElement | null>(null);
 
 	const user = $derived(session.user);
 	const roleLabel = $derived(user?.role === 'admin' ? 'Administrator' : 'User');
@@ -32,10 +34,13 @@
 	}
 
 	function onKeydown(event: KeyboardEvent) {
-		if (showConfirm && event.key === 'Escape') {
+		if (!showConfirm) return;
+		if (event.key === 'Escape') {
 			event.preventDefault();
 			closeDialog();
+			return;
 		}
+		trapTab(event, dialogEl);
 	}
 
 	async function confirmSignOut() {
@@ -69,7 +74,7 @@
 
 {#if showConfirm}
 	<div class="dialog-backdrop" role="presentation" onclick={(event) => event.target === event.currentTarget && closeDialog()}>
-		<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="signout-title">
+		<div bind:this={dialogEl} class="dialog" role="dialog" aria-modal="true" aria-labelledby="signout-title">
 			<h3 id="signout-title">Sign out?</h3>
 			<p>This ends your session in this browser. You will need to sign in again.</p>
 			{#if error}<p class="status error" role="alert">{error}</p>{/if}

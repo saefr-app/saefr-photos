@@ -3,6 +3,7 @@
 	import type { ApiError } from '#lib/api';
 	import { validateNewPassword } from '#lib/auth/policy';
 	import { session } from '#lib/session';
+	import { trapTab } from '#lib/utils';
 
 	let currentPassword = $state('');
 	let newPassword = $state('');
@@ -15,6 +16,7 @@
 	let logoutError = $state('');
 	let logoutButton = $state<HTMLButtonElement | null>(null);
 	let cancelLogoutButton = $state<HTMLButtonElement | null>(null);
+	let dialogEl = $state<HTMLDivElement | null>(null);
 
 	$effect(() => {
 		if (logoutOpen) cancelLogoutButton?.focus();
@@ -59,10 +61,13 @@
 	}
 
 	function onKeydown(event: KeyboardEvent) {
-		if (logoutOpen && event.key === 'Escape') {
+		if (!logoutOpen) return;
+		if (event.key === 'Escape') {
 			event.preventDefault();
 			closeLogout();
+			return;
 		}
+		trapTab(event, dialogEl);
 	}
 
 	async function confirmLogoutAll() {
@@ -98,7 +103,7 @@
 
 {#if logoutOpen}
 	<div class="dialog-backdrop" role="presentation" onclick={(event) => event.target === event.currentTarget && closeLogout()}>
-		<div class="dialog" role="dialog" aria-modal="true" aria-labelledby="logout-title">
+		<div bind:this={dialogEl} class="dialog" role="dialog" aria-modal="true" aria-labelledby="logout-title">
 			<h3 id="logout-title">Log out all devices?</h3>
 			<p>All active sessions will need to sign in again. This cannot be undone.</p>
 			{#if logoutError}<p class="error" role="alert">{logoutError}</p>{/if}

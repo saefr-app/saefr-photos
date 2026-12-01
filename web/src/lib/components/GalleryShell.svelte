@@ -132,9 +132,9 @@
 	</header>
 	<aside class="sidebar" aria-label="Primary navigation">
 		<nav>
-			<a class:active={active === 'photos'} href="/photos"><Camera size={19} /><span>Photos</span></a>
-			<a class:active={active === 'trash'} href="/trash"><Trash2 size={19} /><span>Trash</span></a>
-			<a class:active={active === 'settings'} href="/settings/account"><Settings size={19} /><span>Settings</span></a>
+			<a class:active={active === 'photos'} href="/photos" aria-label="Photos"><Camera size={19} /><span>Photos</span></a>
+			<a class:active={active === 'trash'} href="/trash" aria-label="Trash"><Trash2 size={19} /><span>Trash</span></a>
+			<a class:active={active === 'settings'} href="/settings/account" aria-label="Settings"><Settings size={19} /><span>Settings</span></a>
 		</nav>
 	</aside>
 	<main>

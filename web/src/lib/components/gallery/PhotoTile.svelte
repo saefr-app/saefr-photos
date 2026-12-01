@@ -26,6 +26,7 @@
 		<img
 			src={assetThumbnailPath(item.id)}
 			alt=""
+			draggable="false"
 			loading="lazy"
 			decoding="async"
 			onerror={() => (failed = true)}
