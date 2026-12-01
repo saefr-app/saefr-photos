@@ -46,6 +46,31 @@ export function isAcceptedUploadMimeType(
 	return (ACCEPTED_UPLOAD_MIME_TYPES as readonly string[]).includes(value);
 }
 
+/**
+ * Recovers the declared type from an accepted extension when a browser reports
+ * `File.type === ''` (some file managers and drag sources do). This only widens
+ * the local pre-check; the backend still validates the actual bytes.
+ */
+export function uploadMimeTypeFromName(filename: string): AssetMimeType | null {
+	const name = filename.toLowerCase();
+	if (name.endsWith('.jpg') || name.endsWith('.jpeg')) return 'image/jpeg';
+	if (name.endsWith('.png')) return 'image/png';
+	if (name.endsWith('.webp')) return 'image/webp';
+	return null;
+}
+
+/**
+ * The MIME type an upload would claim: the browser's value when present,
+ * otherwise the extension fallback. An unknown extension stays empty so the
+ * queue rejects it locally.
+ */
+export function resolveUploadMimeType(
+	file: Pick<File, 'name' | 'type'>
+): string {
+	if (file.type) return file.type;
+	return uploadMimeTypeFromName(file.name) ?? '';
+}
+
 function assetPath(id: string, suffix = ''): string {
 	return `${ASSETS_PATH}/${encodeURIComponent(id)}${suffix}`;
 }
@@ -158,7 +183,19 @@ export function fetchAssetOriginal(id: string): Promise<Blob> {
  */
 export async function uploadAsset(file: File): Promise<Asset> {
 	const form = new FormData();
-	form.append('file', file, file.name);
+	// A part with no browser-declared type reaches the backend as
+	// `application/octet-stream`, which it rejects even for valid image bytes.
+	// Supply the extension's type only for that empty case; the backend still
+	// verifies the actual content.
+	const mimeType = resolveUploadMimeType(file);
+	const part =
+		mimeType && mimeType !== file.type
+			? new File([file], file.name, {
+					type: mimeType,
+					lastModified: file.lastModified
+				})
+			: file;
+	form.append('file', part, part.name);
 
 	const asset = await requestForm<Asset>(UPLOAD_PATH, form, {
 		timeoutMs: UPLOAD_TIMEOUT_MS

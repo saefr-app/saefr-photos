@@ -39,6 +39,10 @@
 
 	async function load(id: string): Promise<void> {
 		const epoch = ++requestEpoch;
+		// SvelteKit reuses this component when only the param changes; a receipt
+		// for another asset must never render under this URL while the new one
+		// loads or after that load fails.
+		if (receipt?.asset_id !== id) receipt = null;
 		if (!receipt) status = 'loading';
 		loadError = null;
 		retryError = '';
@@ -73,6 +77,9 @@
 
 		try {
 			const result = await retryDeletion(current.asset_id);
+			// The route may have moved to another receipt while this ran; never
+			// publish these bytes under a different id.
+			if (page.params.id !== current.asset_id) return;
 			const updated = result.receipt ?? current;
 			receipt = updated;
 
@@ -89,6 +96,7 @@
 				});
 			}
 		} catch (caught) {
+			if (page.params.id !== current.asset_id) return;
 			const api = errorOf(caught);
 			if (api.status === 401) {
 				session.expire();

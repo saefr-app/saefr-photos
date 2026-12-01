@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ApiError } from '#lib/api';
 import {
+	confirmationFailureMessage,
 	createUserError,
 	disableUserError,
 	validateAddUser,
@@ -92,5 +93,23 @@ describe('admin error copy', () => {
 		expect(disableUserError(apiError(400))).toContain('current password');
 		expect(disableUserError(apiError(403))).toContain('permission');
 		expect(disableUserError(apiError(503))).toContain('temporarily unavailable');
+	});
+});
+
+describe('confirmation 401 outcomes', () => {
+	it('shows incorrect-password copy only when the session is still active', () => {
+		expect(confirmationFailureMessage('active')).toContain(
+			'current password is not correct'
+		);
+	});
+
+	it('asks the owner to retry when the session state could not be confirmed', () => {
+		expect(confirmationFailureMessage('unknown')).toContain(
+			'Could not confirm your session'
+		);
+	});
+
+	it('defers to the sign-out guard for an ended session', () => {
+		expect(confirmationFailureMessage('expired')).toBeNull();
 	});
 });

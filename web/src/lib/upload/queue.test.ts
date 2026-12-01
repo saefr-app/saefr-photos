@@ -5,7 +5,7 @@ import {
 	clearCsrfToken,
 	uploadAsset
 } from '#lib/api';
-import { UploadQueue } from './queue';
+import { UploadQueue, uploadValidationError } from './queue';
 
 function asset(id: string) {
 	return {
@@ -380,5 +380,36 @@ describe('selection rules', () => {
 		expect(queue.canClose()).toBe(false);
 		expect(queue.dismissAll()).toBe(false);
 		expect(queue.snapshot().items).toHaveLength(1);
+	});
+});
+
+describe('empty or missing File.type', () => {
+	it('accepts an accepted extension when the browser reports no MIME type', () => {
+		expect(uploadValidationError(photo('dragged.jpg', ''))).toBeNull();
+		expect(uploadValidationError(photo('dragged.jpeg', ''))).toBeNull();
+		expect(uploadValidationError(photo('dragged.png', ''))).toBeNull();
+		expect(uploadValidationError(photo('dragged.webp', ''))).toBeNull();
+	});
+
+	it('still rejects an empty type without an accepted extension', () => {
+		expect(uploadValidationError(photo('notes.txt', ''))?.status).toBe(415);
+		expect(uploadValidationError(photo('animation.gif', ''))?.status).toBe(415);
+		// A declared type is authoritative even when the name says otherwise.
+		expect(uploadValidationError(photo('photo.jpg', 'image/gif'))?.status).toBe(
+			415
+		);
+	});
+
+	it('queues a typeless .jpg without a local error and uploads it', async () => {
+		const fetchMock = vi.fn().mockResolvedValue(ok());
+		vi.stubGlobal('fetch', fetchMock);
+
+		const { queue } = setup();
+		const result = queue.addFiles([photo('dragged.jpg', '')]);
+
+		expect(result.added).toBe(1);
+		expect(queue.snapshot().items[0]?.error).toBeNull();
+		await flush();
+		expect(queue.snapshot().items[0]?.status).toBe('success');
 	});
 });

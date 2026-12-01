@@ -19,6 +19,7 @@
 	} from '#lib/api';
 	import { trapTab } from '#lib/a11y/focus';
 	import {
+		confirmationFailureMessage,
 		createUserError,
 		disableUserError,
 		validateAddUser,
@@ -234,7 +235,11 @@
 		} catch (error) {
 			const api = apiErrorOf(error);
 			if (api.status === 401) {
-				session.expire();
+				// A wrong confirmation password also answers 401 without ending the
+				// session, so only sign out when the follow-up check agrees.
+				const message = confirmationFailureMessage(await session.probeSession());
+				if (message === null) return;
+				addErrors = { ...addErrors, currentPassword: message };
 				return;
 			}
 			if (api.status === 403) {
@@ -335,7 +340,11 @@
 		} catch (error) {
 			const api = apiErrorOf(error);
 			if (api.status === 401) {
-				session.expire();
+				// Keep the dialog open when the session is still valid; only an
+				// ended session should reach the guard's redirect.
+				const message = confirmationFailureMessage(await session.probeSession());
+				if (message === null) return;
+				disableFieldError = message;
 				return;
 			}
 			if (api.status === 403) {

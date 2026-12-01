@@ -77,11 +77,14 @@
 				// The listed version is stale. Refresh and let the owner reconfirm;
 				// never force a transition with an old validator.
 				await trash.reload();
-				toast.show({
-					title: 'Trash refreshed',
-					description:
-						'That photo changed since it was listed. Review it and try again.'
-				});
+				// Only claim a refresh when it actually produced a ready list.
+				if (trash.status === 'ready') {
+					toast.show({
+						title: 'Trash refreshed',
+						description:
+							'That photo changed since it was listed. Review it and try again.'
+					});
+				}
 				return;
 			}
 			if (api.status === 404) {
@@ -153,20 +156,26 @@
 			if (api.status === 412) {
 				deleteTarget = null;
 				await trash.reload();
-				toast.show({
-					title: 'Photo changed',
-					description: 'Trash was refreshed. Review it and try again.'
-				});
+				// A failed reload leaves the error screen visible; do not announce a
+				// refresh that did not happen.
+				if (trash.status === 'ready') {
+					toast.show({
+						title: 'Photo changed',
+						description: 'Trash was refreshed. Review it and try again.'
+					});
+				}
 				return;
 			}
 			if (api.status === 409) {
 				deleteTarget = null;
 				await trash.reload();
-				toast.show({
-					title: 'Not in Trash',
-					description:
-						'That photo is no longer in Trash, so it cannot be permanently deleted from here.'
-				});
+				if (trash.status === 'ready') {
+					toast.show({
+						title: 'Not in Trash',
+						description:
+							'That photo is no longer in Trash, so it cannot be permanently deleted from here.'
+					});
+				}
 				return;
 			}
 			if (api.status === 404) {

@@ -2,6 +2,7 @@ import {
 	ApiRequestError,
 	MAX_UPLOAD_BYTES,
 	isAcceptedUploadMimeType,
+	resolveUploadMimeType,
 	statusMessage,
 	type ApiError,
 	type Asset
@@ -67,7 +68,9 @@ export function uploadKey(file: File): string {
  * checks; this only avoids sending a request that is certain to fail.
  */
 export function uploadValidationError(file: File): ApiError | null {
-	if (!isAcceptedUploadMimeType(file.type)) {
+	// An empty `File.type` is common for dragged files; accept it only when the
+	// filename names one of the formats the backend accepts.
+	if (!isAcceptedUploadMimeType(resolveUploadMimeType(file))) {
 		return {
 			status: 415,
 			message: statusMessage(415),

@@ -35,10 +35,12 @@ export {
 	listTrash,
 	parseLifecycleEtag,
 	permanentlyDeleteAsset,
+	resolveUploadMimeType,
 	restoreAsset,
 	retryDeletion,
 	trashAsset,
-	uploadAsset
+	uploadAsset,
+	uploadMimeTypeFromName
 } from './assets';
 export type { ListAssetsOptions } from './assets';
 export { request, requestBlob, requestDetailed, requestForm } from './transport';

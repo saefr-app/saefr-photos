@@ -88,6 +88,31 @@ describe('uploadAsset multipart boundary', () => {
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
 
+	it('declares the extension type for a part the browser left untyped', async () => {
+		// A fresh Response per call: a consumed body cannot be read twice.
+		const fetchMock = vi
+			.fn()
+			.mockImplementation(() => jsonResponse(uploadedAsset(), 201));
+		vi.stubGlobal('fetch', fetchMock);
+		const file = photo('dragged.jpg', '');
+
+		await uploadAsset(file);
+
+		const form = callOf(fetchMock).init.body as FormData;
+		const sent = form.get('file') as File;
+		expect(sent.name).toBe('dragged.jpg');
+		expect(sent.type).toBe('image/jpeg');
+		expect(sent.size).toBe(file.size);
+
+		// When the browser did declare the type, that value is passed through.
+		fetchMock.mockClear();
+		await uploadAsset(photo('photo.png', 'image/png'));
+		const passthrough = (callOf(fetchMock).init.body as FormData).get(
+			'file'
+		) as File;
+		expect(passthrough.type).toBe('image/png');
+	});
+
 	it('maps 201 to a confirmed asset and never retries', async () => {
 		const fetchMock = mockFetch(jsonResponse(uploadedAsset(), 201));
 

@@ -31,6 +31,7 @@
 				alt=""
 				loading="lazy"
 				decoding="async"
+				draggable="false"
 				onerror={() => (failed = true)}
 			/>
 		{/if}

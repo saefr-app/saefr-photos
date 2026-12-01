@@ -22,10 +22,25 @@
 	// Nested dragenter/dragleave events are balanced with a counter so the
 	// overlay does not flicker as the pointer crosses gallery tiles.
 	let dragDepth = $state(0);
+	// Some browsers advertise `Files` while dragging an element that started in
+	// this window (for example a grid thumbnail), which would upload the cached
+	// thumbnail. A drag that began here is never treated as an OS file drop.
+	let internalDrag = false;
 	const draggingFiles = $derived(dragDepth > 0);
 
 	function hasFilePayload(event: DragEvent): boolean {
+		if (internalDrag) return false;
 		return event.dataTransfer?.types.includes('Files') ?? false;
+	}
+
+	function onDragStart() {
+		internalDrag = true;
+		dragDepth = 0;
+	}
+
+	function onDragEnd() {
+		internalDrag = false;
+		dragDepth = 0;
 	}
 
 	function onDragEnter(event: DragEvent) {
@@ -41,14 +56,20 @@
 	}
 
 	function onDragLeave(event: DragEvent) {
+		// Only count leave events that matched an accepted enter; an internal or
+		// unrelated drag must not decrement the counter.
+		if (!hasFilePayload(event)) return;
 		event.preventDefault();
 		dragDepth = Math.max(0, dragDepth - 1);
 	}
 
 	function onDrop(event: DragEvent) {
-		if (hasFilePayload(event)) event.preventDefault();
+		const filePayload = hasFilePayload(event);
+		// Still prevent the browser from opening a dropped file when the library
+		// is unavailable; only acceptance and uploading depend on access.
+		if (filePayload) event.preventDefault();
 		dragDepth = 0;
-		if (!assetsAvailable) return;
+		if (!filePayload || !assetsAvailable) return;
 		const files = event.dataTransfer?.files;
 		if (files && files.length > 0) upload.addFiles(files);
 	}
@@ -131,6 +152,8 @@
 <svelte:head><title>Photos · Saefr</title></svelte:head>
 
 <svelte:window
+	ondragstart={onDragStart}
+	ondragend={onDragEnd}
 	ondragenter={onDragEnter}
 	ondragover={onDragOver}
 	ondragleave={onDragLeave}

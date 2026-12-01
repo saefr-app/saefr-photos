@@ -68,6 +68,21 @@ export function createUserError(error: ApiError): string {
 	}
 }
 
+/**
+ * Copy for a create/disable request that answered `401` after the session was
+ * re-checked. `null` means the probe found an ended session, so the guard owns
+ * the sign-out and the open dialog shows nothing.
+ */
+export function confirmationFailureMessage(
+	outcome: 'active' | 'expired' | 'unknown'
+): string | null {
+	if (outcome === 'active')
+		return 'Your current password is not correct. Try again.';
+	if (outcome === 'unknown')
+		return 'Could not confirm your session. Check your connection and try again.';
+	return null;
+}
+
 export function disableUserError(error: ApiError): string {
 	switch (error.status) {
 		case 400:
