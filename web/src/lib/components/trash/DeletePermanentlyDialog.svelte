@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { Loader } from '@lucide/svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
+	import { trapTab } from '#lib/a11y/focus';
 
 	let {
 		filename,
@@ -20,15 +21,6 @@
 	let cancelButton = $state<HTMLButtonElement | null>(null);
 	let previouslyFocused: HTMLElement | null = null;
 
-	function focusables(): HTMLElement[] {
-		if (!dialog) return [];
-		return Array.from(
-			dialog.querySelectorAll<HTMLElement>(
-				'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-			)
-		).filter((element) => element.getClientRects().length > 0);
-	}
-
 	function onKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			event.preventDefault();
@@ -36,25 +28,7 @@
 			if (!busy) onCancel();
 			return;
 		}
-		if (event.key !== 'Tab') return;
-
-		const nodes = focusables();
-		if (nodes.length === 0) {
-			event.preventDefault();
-			return;
-		}
-		const first = nodes[0];
-		const last = nodes[nodes.length - 1];
-		const active = document.activeElement;
-		if (event.shiftKey && (active === first || !dialog?.contains(active))) {
-			event.preventDefault();
-			last.focus();
-			return;
-		}
-		if (!event.shiftKey && active === last) {
-			event.preventDefault();
-			first.focus();
-		}
+		trapTab(event, dialog);
 	}
 
 	function onBackdropClick(event: MouseEvent) {
@@ -74,7 +48,23 @@
 				previouslyFocused.focus({ preventScroll: true });
 		};
 	});
+
+	// Disabling the focused action during an in-flight delete drops focus to
+	// <body>. Once the request settles, pull focus back into the open dialog so
+	// the keyboard handler and trap keep working even after a failure.
+	$effect(() => {
+		if (busy || !dialog) return;
+
+		void tick().then(() => {
+			if (!dialog || busy) return;
+			const active = document.activeElement;
+			if (active && dialog.contains(active)) return;
+			cancelButton?.focus({ preventScroll: true });
+		});
+	});
 </script>
+
+<svelte:window onkeydown={onKeydown} />
 
 <div class="backdrop" role="presentation" onclick={onBackdropClick}>
 	<div
@@ -86,7 +76,6 @@
 		aria-labelledby="delete-permanent-title"
 		aria-describedby="delete-permanent-description"
 		aria-busy={busy}
-		onkeydown={onKeydown}
 	>
 		<h2 id="delete-permanent-title">Delete permanently?</h2>
 		<p id="delete-permanent-description">
