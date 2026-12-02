@@ -57,6 +57,27 @@ export function exactOrigin(
     throw new ForbiddenException('Forbidden');
 }
 
+function cookieSegments(request: FastifyRequest): string[] {
+  return (request.headers.cookie ?? '')
+    .split(';')
+    .map((part) => part.trim());
+}
+
+/**
+ * True only when this environment's session cookie name is present. Foreign,
+ * legacy and other-environment cookies are ignored so login cannot loop on a
+ * stale cookie from another port, scheme or app on the same host.
+ */
+export function hasSessionCookie(
+  request: FastifyRequest,
+  config: ConfigService,
+): boolean {
+  const name = cookieName(config);
+  return cookieSegments(request).some((part) =>
+    part.startsWith(`${name}=`),
+  );
+}
+
 export function sessionCredential(
   request: FastifyRequest,
   config: ConfigService,
@@ -67,10 +88,9 @@ export function sessionCredential(
   )
     throw new UnauthorizedException('Unauthorized');
   const name = cookieName(config);
-  const values = (request.headers.cookie ?? '')
-    .split(';')
-    .map((part) => part.trim());
-  const found = values.filter((part) => part.startsWith(`${name}=`));
+  const found = cookieSegments(request).filter((part) =>
+    part.startsWith(`${name}=`),
+  );
   if (found.length !== 1) return null;
   return found[0].slice(name.length + 1);
 }

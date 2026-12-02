@@ -131,6 +131,19 @@ describe('M10 browser authentication on disposable PostgreSQL and a real localho
     return fetch(`${baseUrl}${path}`, { redirect: 'manual', ...init });
   }
 
+  async function loginWithCookie(cookie: string) {
+    return request('/api/v1/auth/login', {
+      method: 'POST',
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        'X-Saefr-Login': '1',
+        Cookie: cookie,
+      },
+      body: JSON.stringify({ username, password }),
+    });
+  }
+
   async function login(secret = password) {
     const response = await request('/api/v1/auth/login', {
       method: 'POST',
@@ -267,6 +280,46 @@ describe('M10 browser authentication on disposable PostgreSQL and a real localho
         })
       ).status,
     ).toBe(401);
+  });
+
+  it('ignores foreign and opposite-environment cookies on login', async () => {
+    for (const cookie of [
+      '__Host-saefr_session=stale',
+      'unrelated=1; other=foo',
+    ]) {
+      const response = await loginWithCookie(cookie);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('set-cookie')).toMatch(
+        /^saefr_session_dev=[A-Za-z0-9_-]{43}/,
+      );
+    }
+  });
+
+  it('still rejects login when the active session cookie name is present', async () => {
+    for (const cookie of [
+      'saefr_session_dev=stale',
+      'saefr_session_dev=a; saefr_session_dev=b',
+    ]) {
+      const response = await loginWithCookie(cookie);
+      expect(response.status).toBe(400);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(response.headers.get('set-cookie')).toBeNull();
+    }
+    expect(
+      await database.db.selectFrom('auth_session').select('id').execute(),
+    ).toEqual([]);
+  });
+
+  it('does not let login replace a live active session cookie', async () => {
+    const first = await login();
+    expect(first.response.status).toBe(200);
+    const response = await loginWithCookie(first.cookie);
+    expect(response.status).toBe(400);
+    expect(response.headers.get('set-cookie')).toBeNull();
+    expect(
+      await database.db.selectFrom('auth_session').select('id').execute(),
+    ).toHaveLength(1);
   });
 
   it.each([
