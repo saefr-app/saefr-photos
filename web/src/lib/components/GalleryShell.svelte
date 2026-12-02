@@ -6,6 +6,7 @@
 		LogOut,
 		Monitor,
 		Settings,
+		SunMoon,
 		Trash2,
 		Upload,
 		UserRound
@@ -103,7 +104,14 @@
 		<a class="wordmark" href="/photos" aria-label="Saefr home">saefr</a>
 		<div class="mobile-title">{title}</div>
 		<div class="account-wrap">
-			<WarmTooltip content="Account" shortcut="⌘ ," side="bottom" disabled={accountOpen}>
+			<WarmTooltip
+				content="Account"
+				shortcut="⌘ ,"
+				side="bottom"
+				disabled={accountOpen}
+				surfaceColor="var(--color-tooltip-surface)"
+				inkColor="var(--color-tooltip-ink)"
+			>
 				<button
 					bind:this={accountButton}
 					class="icon-action account"
@@ -124,6 +132,9 @@
 					</div>
 					<a href="/settings/account" onclick={() => closeAccount()}>
 						<UserRound size={16} aria-hidden="true" /> Account
+					</a>
+					<a href="/settings/appearance" onclick={() => closeAccount()}>
+						<SunMoon size={16} aria-hidden="true" /> Appearance
 					</a>
 					<a href="/settings/security" onclick={() => closeAccount()}>
 						<KeyRound size={16} aria-hidden="true" /> Security
@@ -159,6 +170,10 @@
 			<a class:active={active === 'settings'} href="/settings/account" aria-label="Settings"><Settings size={19} /><span>Settings</span></a>
 		</nav>
 	</aside>
+	<!-- Primary mobile navigation comes before the page content so keyboard
+	     users reach it before the grid's tile actions (S7). It is fixed
+	     positioned, so document order does not change the visual layout. -->
+	<MobileNav {active} />
 	<main>
 		<div class="mobile-heading">
 			<div><p class="eyebrow">Library</p><h1>{title}</h1></div>
@@ -185,21 +200,20 @@
 		onchange={onFilesPicked}
 	/>
 	<UploadPanel />
-	<MobileNav {active} />
 </div>
 
 <style>
 	.shell { min-height: 100vh; background: var(--color-canvas); color: var(--color-text-primary); }
 	.topbar { height: 72px; display:flex; align-items:center; justify-content:space-between; padding: 0 28px 0 30px; }
-	.wordmark { color:var(--color-text-primary); font-size:20px; font-weight:600; letter-spacing:-.05em; text-decoration:none; }
+	.wordmark { display:inline-flex; align-items:center; min-width:44px; min-height:44px; padding:0 6px; margin-left:-6px; color:var(--color-text-primary); font-size:20px; font-weight:600; letter-spacing:-.05em; text-decoration:none; }
 	.icon-action { display:grid; place-items:center; min-width:44px; min-height:44px; color:var(--color-text-secondary); background:none; border:0; cursor:pointer; }
 	.icon-action:hover, .text-action:hover, nav a:hover { color:var(--color-text-primary); }
 	.account-wrap { position:relative; margin-left:auto; }
-	.account-panel { position:absolute; z-index:40; top:calc(100% + 4px); right:0; display:grid; gap:2px; width:min(248px, calc(100vw - 24px)); padding:8px; border-radius:12px; background:var(--color-elevated); box-shadow:0 16px 40px #0009; }
+	.account-panel { position:absolute; z-index:40; top:calc(100% + 4px); right:0; display:grid; gap:2px; width:min(248px, calc(100vw - 24px)); padding:8px; border-radius:12px; background:var(--color-elevated); box-shadow:var(--shadow-menu); }
 	.account-identity { display:grid; gap:3px; padding:8px 10px 10px; }
-	.account-identity strong { font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; }
+	.account-identity strong { min-width:0; font-size:14px; font-weight:600; line-height:1.3; overflow-wrap:anywhere; }
 	.account-identity span { color:var(--color-text-secondary); font-size:12px; }
-	.account-panel a, .account-action { display:flex; align-items:center; gap:10px; min-height:40px; padding:8px 10px; border:0; border-radius:8px; color:var(--color-text-secondary); background:transparent; font:inherit; font-size:13px; text-align:left; text-decoration:none; cursor:pointer; }
+	.account-panel a, .account-action { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 10px; border:0; border-radius:8px; color:var(--color-text-secondary); background:transparent; font:inherit; font-size:13px; text-align:left; text-decoration:none; cursor:pointer; }
 	.account-panel a:hover, .account-action:hover { color:var(--color-text-primary); background:var(--color-input); }
 	.account-panel a :global(svg), .account-action :global(svg) { flex:0 0 auto; }
 	.sign-out { color:var(--color-danger); }

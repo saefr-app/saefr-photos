@@ -5,9 +5,15 @@
 	import { session } from '#lib/session';
 	import { trapTab } from '#lib/utils';
 
+	type Field = 'current' | 'next' | 'confirm';
+	type FieldErrors = Record<Field, string>;
+
+	const EMPTY_ERRORS: FieldErrors = { current: '', next: '', confirm: '' };
+
 	let currentPassword = $state('');
 	let newPassword = $state('');
 	let confirmPassword = $state('');
+	let fieldErrors = $state<FieldErrors>({ ...EMPTY_ERRORS });
 	let formError = $state('');
 	let changing = $state(false);
 
@@ -32,25 +38,33 @@
 
 	async function changePassword() {
 		formError = '';
-		if (!currentPassword) {
-			formError = 'Enter your current password.';
-			return;
+		fieldErrors = { ...EMPTY_ERRORS };
+
+		if (!currentPassword) fieldErrors.current = 'Enter your current password.';
+		if (!newPassword) {
+			fieldErrors.next = 'Enter a new password.';
+		} else {
+			const policyError = validateNewPassword(newPassword);
+			if (policyError) fieldErrors.next = policyError;
 		}
-		const policyError = validateNewPassword(newPassword);
-		if (policyError) {
-			formError = policyError;
-			return;
+		if (!confirmPassword) {
+			fieldErrors.confirm = 'Confirm your new password.';
+		} else if (newPassword !== confirmPassword) {
+			fieldErrors.confirm = 'New password and confirmation must match.';
 		}
-		if (newPassword !== confirmPassword) {
-			formError = 'New password and confirmation must match.';
-			return;
-		}
+
+		if (fieldErrors.current || fieldErrors.next || fieldErrors.confirm) return;
 
 		changing = true;
 		const result = await session.changePassword(currentPassword, newPassword);
 		changing = false;
 		// On success the store clears and the session guard routes to login.
-		if (!result.ok) formError = passwordFailure(result.error);
+		if (result.ok) return;
+
+		const message = passwordFailure(result.error);
+		if (result.error.status === 401) fieldErrors.current = message;
+		else if (result.error.status === 400) fieldErrors.next = message;
+		else formError = message;
 	}
 
 	function closeLogout() {
@@ -86,11 +100,44 @@
 	<div class="page-heading"><p class="eyebrow">Access</p><h2>Security</h2><p>Keep this account protected. Changes take effect immediately.</p></div>
 	<section class="setting-section">
 		<div class="section-title"><KeyRound size={19} /><div><h3>Change password</h3><p>A successful change ends this session and requires sign-in again.</p></div></div>
-		<form onsubmit={(event) => { event.preventDefault(); changePassword(); }} class="form">
-			<label>Current password<input type="password" bind:value={currentPassword} autocomplete="current-password" /></label>
-			<label>New password<input type="password" bind:value={newPassword} autocomplete="new-password" aria-describedby="password-policy" /></label>
-			<p id="password-policy" class="hint">Use 15–128 characters (up to 512 bytes).</p>
-			<label>Confirm new password<input type="password" bind:value={confirmPassword} autocomplete="new-password" /></label>
+		<form onsubmit={(event) => { event.preventDefault(); changePassword(); }} class="form" novalidate>
+			<div class="field">
+				<label for="security-current-password">Current password</label>
+				<input
+					id="security-current-password"
+					type="password"
+					bind:value={currentPassword}
+					autocomplete="current-password"
+					aria-invalid={Boolean(fieldErrors.current)}
+					aria-describedby={fieldErrors.current ? 'security-current-error' : undefined}
+				/>
+				{#if fieldErrors.current}<p class="field-error" id="security-current-error">{fieldErrors.current}</p>{/if}
+			</div>
+			<div class="field">
+				<label for="security-new-password">New password</label>
+				<input
+					id="security-new-password"
+					type="password"
+					bind:value={newPassword}
+					autocomplete="new-password"
+					aria-invalid={Boolean(fieldErrors.next)}
+					aria-describedby={fieldErrors.next ? 'security-new-error security-password-policy' : 'security-password-policy'}
+				/>
+				{#if fieldErrors.next}<p class="field-error" id="security-new-error">{fieldErrors.next}</p>{/if}
+				<p id="security-password-policy" class="hint">Use 15–128 characters (up to 512 bytes).</p>
+			</div>
+			<div class="field">
+				<label for="security-confirm-password">Confirm new password</label>
+				<input
+					id="security-confirm-password"
+					type="password"
+					bind:value={confirmPassword}
+					autocomplete="new-password"
+					aria-invalid={Boolean(fieldErrors.confirm)}
+					aria-describedby={fieldErrors.confirm ? 'security-confirm-error' : undefined}
+				/>
+				{#if fieldErrors.confirm}<p class="field-error" id="security-confirm-error">{fieldErrors.confirm}</p>{/if}
+			</div>
 			{#if formError}<p class="error" role="alert">{formError}</p>{/if}
 			<button class="text-action primary" type="submit" disabled={changing}>{changing ? 'Changing password…' : 'Change password'}</button>
 		</form>
@@ -116,10 +163,10 @@
 {/if}
 
 <style>
-	.page { max-width: 620px; } .page-heading h2 { margin: 0; font-size: 24px; letter-spacing: -.04em; } .page-heading p:last-child, .section-title p { color: var(--color-text-secondary); line-height: 1.6; } .page-heading p:last-child { margin: 8px 0 0; } .eyebrow { margin: 0 0 10px; color: var(--color-text-disabled); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+	.page { max-width: 620px; } .page-heading h2 { margin: 0; font-size: 24px; letter-spacing: -.04em; } .page-heading p:last-child, .section-title p { color: var(--color-text-secondary); line-height: 1.6; } .page-heading p:last-child { margin: 8px 0 0; } .eyebrow { margin: 0 0 10px; color: var(--color-text-muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 	.setting-section { margin-top: 42px; } .setting-section + .setting-section { margin-top: 52px; } .section-title { display: flex; gap: 13px; } .section-title :global(svg) { flex: 0 0 auto; margin-top: 2px; color: var(--color-text-secondary); } h3 { margin: 0; font-size: 17px; } .section-title p { margin: 6px 0 0; font-size: 13px; }
-	.form { display: grid; gap: 16px; margin: 26px 0 0 32px; } label { display: grid; gap: 7px; color: var(--color-text-secondary); font-size: 13px; } input { min-height: 44px; border: 0; border-radius: 9px; background: var(--color-input); padding: 10px 12px; color: var(--color-text-primary); } input:focus { outline: 2px solid var(--color-focus); outline-offset: 2px; } .hint { margin: -6px 0 0; color: var(--color-text-disabled); font-size: 12px; } .text-action { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; border: 0; background: transparent; padding: 8px 0; color: var(--color-text-primary); cursor: pointer; } .text-action:hover { opacity: .72; } .text-action:disabled { opacity: .5; cursor: default; } .primary { margin-top: 4px; font-weight: 600; } .danger { color: var(--color-danger); } .error { margin: 0; color: var(--color-danger); font-size: 13px; }
+	.form { display: grid; gap: 16px; margin: 26px 0 0 32px; } .field { display: grid; gap: 7px; } label { color: var(--color-text-secondary); font-size: 13px; } input { min-height: 44px; border: 0; border-radius: 9px; background: var(--color-input); padding: 10px 12px; color: var(--color-text-primary); } input:focus { outline: 2px solid var(--color-focus); outline-offset: 2px; } input[aria-invalid='true'] { outline: 1px solid var(--color-danger); outline-offset: 0; } input[aria-invalid='true']:focus { outline: 2px solid var(--color-focus); outline-offset: 2px; } .hint { margin: 0; color: var(--color-text-muted); font-size: 12px; } .text-action { display: inline-flex; min-height: 44px; align-items: center; gap: 8px; border: 0; background: transparent; padding: 8px 0; color: var(--color-text-primary); cursor: pointer; } .text-action:hover { opacity: .72; } .text-action:disabled { opacity: .5; cursor: default; } .primary { margin-top: 4px; font-weight: 600; } .danger { color: var(--color-danger); } .field-error, .error { margin: 0; color: var(--color-danger); font-size: 13px; line-height: 1.45; }
 	.setting-section > .text-action { margin-top: 18px; margin-left: 32px; }
-	.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: #0008; } .dialog { width: min(100%, 400px); border-radius: 16px; background: var(--color-elevated); padding: 24px; box-shadow: 0 18px 50px #0008; } .dialog h3 { margin: 0; } .dialog p { color: var(--color-text-secondary); line-height: 1.6; } .dialog-actions { display: flex; justify-content: flex-end; gap: 20px; margin-top: 24px; }
+	.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: var(--color-scrim); } .dialog { width: min(100%, 400px); border-radius: 16px; background: var(--color-elevated); padding: 24px; box-shadow: var(--shadow-dialog); } .dialog h3 { margin: 0; } .dialog p { color: var(--color-text-secondary); line-height: 1.6; } .dialog-actions { display: flex; justify-content: flex-end; gap: 20px; margin-top: 24px; }
 	@media (max-width: 599px) { .form, .setting-section > .text-action { margin-left: 0; } }
 </style>

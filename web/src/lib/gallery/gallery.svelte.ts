@@ -24,13 +24,11 @@ let loadingMore = $state(false);
 let loadMoreError = $state<ApiError | null>(null);
 let hasLoadedPages = $state(false);
 let scrollY = $state(0);
+// A pending viewer return keeps the click-time scroll snapshot and tile ID.
+let openedId = $state<string | null>(null);
 // A confirmed upload may land while the first page is already loading; queue
 // one more honest reload instead of silently dropping the new asset.
 let refreshQueued = false;
-// True after a tile activation until the gallery consumes the return. While
-// set, the gallery scroll listener must not overwrite the click-time snapshot
-// as navigation scrolls the outgoing page to the top.
-let returningFromGallery = $state(false);
 
 // Invalidates in-flight responses after a reset or a fresh reload.
 let epoch = 0;
@@ -54,8 +52,8 @@ function clearState(): void {
 	loadMoreError = null;
 	hasLoadedPages = false;
 	scrollY = 0;
+	openedId = null;
 	refreshQueued = false;
-	returningFromGallery = false;
 }
 
 /** Clears every cached page when the signed-in owner changes. */
@@ -152,7 +150,7 @@ async function reload(): Promise<void> {
 	loadingMore = false;
 	hasLoadedPages = false;
 	status = 'idle';
-	returningFromGallery = false;
+	openedId = null;
 
 	await loadFirstPage();
 }
@@ -182,24 +180,28 @@ function removeItem(id: string): void {
 
 function recordScroll(y: number): void {
 	ensureOwner();
-	if (returningFromGallery) return;
+	if (openedId !== null) return;
 	if (!Number.isFinite(y)) return;
 	scrollY = Math.max(0, y);
 }
 
-/** Snapshot the click-time position and mark a viewer return as expected. */
-function markOpenedFromGallery(): void {
+/**
+ * Snapshot the click-time position, remember the originating tile and mark a
+ * viewer return as expected. Keyboard and pointer activation both pass the id
+ * so the gallery can restore focus to that exact tile.
+ */
+function markOpenedFromGallery(id: string): void {
 	ensureOwner();
 	if (typeof window !== 'undefined') scrollY = window.scrollY;
-	returningFromGallery = true;
+	openedId = id;
 }
 
-/** True only once, for the mount that comes back from the viewer. */
-function consumeReturnedFromGallery(): boolean {
+/** Returns the originating tile ID once, when the gallery remounts. */
+function consumeReturnedFromGallery(): string | null {
 	ensureOwner();
-	const returned = returningFromGallery;
-	returningFromGallery = false;
-	return returned;
+	const id = openedId;
+	openedId = null;
+	return id;
 }
 
 export const gallery = {
@@ -235,7 +237,7 @@ export const gallery = {
 	 * The viewer uses this to decide whether `history.back()` lands on `/photos`.
 	 */
 	get fromGallery(): boolean {
-		return owned() && returningFromGallery;
+		return owned() && openedId !== null;
 	},
 	loadFirstPage,
 	loadMore,

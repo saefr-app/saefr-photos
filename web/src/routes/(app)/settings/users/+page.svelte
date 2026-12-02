@@ -48,6 +48,10 @@
 	let loadMoreError = $state('');
 	let notice = $state('');
 	let noticeIsError = $state(false);
+	// Top notices sit under the page heading; row notices sit in the affected
+	// row so feedback stays visible with a long, scrolled user list.
+	let noticeScope = $state<'top' | 'row'>('top');
+	let noticeUserId = $state<string | null>(null);
 
 	// Add-user dialog
 	let addOpen = $state(false);
@@ -93,6 +97,16 @@
 		return status === 'active' ? 'Active' : 'Disabled';
 	}
 
+	function showNotice(
+		text: string,
+		options: { error?: boolean; scope?: 'top' | 'row'; userId?: string | null } = {}
+	): void {
+		notice = text;
+		noticeIsError = options.error ?? false;
+		noticeScope = options.scope ?? 'top';
+		noticeUserId = options.userId ?? null;
+	}
+
 	function enterRestricted(message: string): void {
 		users = [];
 		openMenuId = null;
@@ -100,6 +114,8 @@
 		loadState = 'restricted';
 		notice = '';
 		noticeIsError = false;
+		noticeScope = 'top';
+		noticeUserId = null;
 	}
 
 	async function loadFirst(): Promise<void> {
@@ -228,9 +244,11 @@
 			);
 			addOpen = false;
 			resetAddForm();
-			notice = 'User created. They must choose a new password at first sign-in.';
-			noticeIsError = false;
+			showNotice('User created. They must choose a new password at first sign-in.', {
+				scope: 'top'
+			});
 			await loadFirst();
+			await tick();
 			addButton?.focus();
 		} catch (error) {
 			const api = apiErrorOf(error);
@@ -330,13 +348,19 @@
 		disabling = true;
 		try {
 			await disableUser(target.id, disablePassword);
+			const targetId = target.id;
 			users = users.map((user) =>
-				user.id === target.id ? { ...user, status: 'disabled' } : user
+				user.id === targetId ? { ...user, status: 'disabled' } : user
 			);
 			resetDisableDialog();
-			notice = `${target.username} was disabled. Active sessions were revoked.`;
-			noticeIsError = false;
-			disableTrigger?.focus();
+			showNotice(`${target.username} was disabled. Active sessions were revoked.`, {
+				scope: 'row',
+				userId: targetId
+			});
+			// The row's Actions trigger is removed once the account is disabled,
+			// so focus the updated row itself rather than the vanished button.
+			await tick();
+			document.getElementById(`user-row-${targetId}`)?.focus();
 		} catch (error) {
 			const api = apiErrorOf(error);
 			if (api.status === 401) {
@@ -354,8 +378,10 @@
 			}
 			if (api.status === 404) {
 				resetDisableDialog();
-				notice = 'That account no longer exists. The list has been refreshed.';
-				noticeIsError = true;
+				showNotice('That account no longer exists. The list has been refreshed.', {
+					error: true,
+					scope: 'top'
+				});
 				await loadFirst();
 				return;
 			}
@@ -413,6 +439,12 @@
 		{/if}
 	</div>
 
+	{#if notice && noticeScope === 'top'}
+		<p class:error={noticeIsError} class="notice" role={noticeIsError ? 'alert' : 'status'}>
+			{notice}
+		</p>
+	{/if}
+
 	{#if !session.isAdmin}
 		<div class="restricted" role="status">
 			<div class="restricted-icon" aria-hidden="true"><ShieldAlert size={22} /></div>
@@ -453,7 +485,7 @@
 		{:else}
 			<ul class="user-list">
 				{#each visibleUsers as user (user.id)}
-					<li class="user-row">
+					<li class="user-row" id={`user-row-${user.id}`} tabindex="-1">
 						<span class="glyph" aria-hidden="true"><UserRound size={18} /></span>
 						<div class="user-copy">
 							<strong>{user.username}</strong>
@@ -508,6 +540,11 @@
 								{/if}
 							</div>
 						{/if}
+						{#if notice && noticeScope === 'row' && noticeUserId === user.id}
+							<p class:error={noticeIsError} class="notice row-notice" role={noticeIsError ? 'alert' : 'status'}>
+								{notice}
+							</p>
+						{/if}
 					</li>
 				{/each}
 			</ul>
@@ -538,12 +575,6 @@
 					</button>
 				</div>
 			{/if}
-		{/if}
-
-		{#if notice}
-			<p class:error={noticeIsError} class="notice" role={noticeIsError ? 'alert' : 'status'}>
-				{notice}
-			</p>
 		{/if}
 	{/if}
 </section>
@@ -725,24 +756,25 @@
 	.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
 	.page-heading h2 { margin: 0; font-size: 24px; letter-spacing: -.04em; }
 	.page-heading p:last-child { margin: 8px 0 0; color: var(--color-text-secondary); line-height: 1.6; }
-	.eyebrow { margin: 0 0 10px; color: var(--color-text-disabled); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+	.eyebrow { margin: 0 0 10px; color: var(--color-text-muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 	.add-user { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 2px; border: 0; background: transparent; padding: 8px 0; color: var(--color-text-primary); font: inherit; cursor: pointer; white-space: nowrap; }
 	.add-user:hover { opacity: .72; }
 	.add-user:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: 4px; }
 
 	.user-list { display: grid; gap: 2px; margin: 36px 0 0; padding: 0; list-style: none; }
 	.user-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 64px; }
+	.user-row:focus { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: 8px; }
 	.glyph { display: grid; place-items: center; width: 36px; height: 36px; color: var(--color-text-secondary); }
 	.user-copy { display: grid; gap: 4px; min-width: 0; }
-	.user-copy strong { overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+	.user-copy strong { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
 	.meta { display: flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: 12px; }
-	.meta .disabled { color: var(--color-text-disabled); }
+	.meta .disabled { color: var(--color-text-muted); }
 
 	.row-actions { position: relative; }
 	.icon-action { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
 	.icon-action:hover, .icon-action[aria-expanded='true'] { color: var(--color-text-primary); }
 	.icon-action:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-	.menu { position: absolute; z-index: 10; top: calc(100% + 2px); right: 0; min-width: 176px; padding: 6px; border-radius: 12px; background: var(--color-elevated); box-shadow: 0 14px 34px #0009; }
+	.menu { position: absolute; z-index: 10; top: calc(100% + 2px); right: 0; min-width: 176px; padding: 6px; border-radius: 12px; background: var(--color-elevated); box-shadow: var(--shadow-menu); }
 	.menu-item { display: flex; align-items: center; width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: transparent; padding: 8px 10px; color: var(--color-text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 	.menu-item:hover, .menu-item:focus-visible { background: var(--color-input); }
 	.menu-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
@@ -757,8 +789,9 @@
 	.more { margin-top: 16px; }
 	.more-error { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin-top: 20px; color: var(--color-danger); }
 	.more-error p { margin: 0; font-size: 13px; line-height: 1.5; }
-	.notice { margin: 28px 0 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.5; }
+	.notice { margin: 18px 0 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.5; }
 	.notice.error { color: var(--color-danger); }
+	.row-notice { grid-column: 1 / -1; margin: 0 0 8px; padding-left: 48px; overflow-wrap: anywhere; }
 	.empty { margin-top: 44px; color: var(--color-text-secondary); line-height: 1.6; }
 	.state { display: grid; justify-items: start; gap: 8px; margin-top: 40px; color: var(--color-text-secondary); line-height: 1.6; }
 	.state p { margin: 0; }
@@ -779,8 +812,8 @@
 
 	.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-	.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: #0008; }
-	.dialog { width: min(100%, 440px); max-height: calc(100svh - 40px); overflow-y: auto; border-radius: 16px; background: var(--color-elevated); padding: 24px; box-shadow: 0 18px 50px #0008; }
+	.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: var(--color-scrim); }
+	.dialog { width: min(100%, 440px); max-height: calc(100svh - 40px); overflow-y: auto; border-radius: 16px; background: var(--color-elevated); padding: 24px; box-shadow: var(--shadow-dialog); }
 	.dialog h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
 	.dialog > p { margin: 8px 0 0; color: var(--color-text-secondary); line-height: 1.6; font-size: 13px; }
 	.form { display: grid; gap: 16px; margin-top: 22px; }
@@ -789,7 +822,7 @@
 	input { min-height: 44px; border: 0; border-radius: 9px; background: var(--color-input); padding: 10px 12px; color: var(--color-text-primary); }
 	input:focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 	input[aria-invalid='true'] { outline: 1px solid var(--color-danger); outline-offset: 0; }
-	.hint { margin: 0; color: var(--color-text-disabled); font-size: 12px; line-height: 1.45; }
+	.hint { margin: 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.45; }
 	.field-error, .form-error { margin: 0; color: var(--color-danger); font-size: 12px; line-height: 1.45; }
 	.dialog-actions { display: flex; justify-content: flex-end; gap: 20px; margin-top: 4px; }
 	:global(.spin) { animation: spin 900ms linear infinite; }

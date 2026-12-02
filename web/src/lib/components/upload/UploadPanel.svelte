@@ -215,7 +215,7 @@
 		padding: 12px 16px 16px;
 		border-radius: 14px;
 		background: var(--color-elevated);
-		box-shadow: 0 12px 30px #0008;
+		box-shadow: var(--shadow-panel);
 		animation: panel-in var(--duration-panel) var(--ease-out) both;
 	}
 
@@ -234,7 +234,7 @@
 		border-radius: 12px;
 		color: var(--color-text-primary);
 		background: var(--color-elevated);
-		box-shadow: 0 12px 30px #0008;
+		box-shadow: var(--shadow-panel);
 		cursor: pointer;
 	}
 
@@ -309,8 +309,8 @@
 	}
 
 	.icon.small {
-		width: 36px;
-		height: 36px;
+		width: 44px;
+		height: 44px;
 	}
 
 	.progress {
@@ -347,8 +347,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		min-height: 32px;
-		padding: 0 4px;
+		min-height: 44px;
+		padding: 0 8px;
 		border: 0;
 		color: var(--color-text-primary);
 		background: none;

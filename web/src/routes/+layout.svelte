@@ -4,10 +4,12 @@
 	import SessionGate from '#lib/components/SessionGate.svelte';
 	import ToastHost from '#lib/components/ToastHost.svelte';
 	import { session } from '#lib/session';
+	import { theme } from '#lib/theme';
 
 	let { children } = $props();
 
 	onMount(() => {
+		theme.initialize();
 		void session.bootstrap();
 	});
 </script>

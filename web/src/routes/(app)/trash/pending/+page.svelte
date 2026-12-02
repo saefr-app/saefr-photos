@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ChevronRight, RefreshCw } from '@lucide/svelte';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import {
 		ApiRequestError,
 		retryDeletion,
@@ -30,6 +30,8 @@
 
 	let sentinel = $state<HTMLDivElement | null>(null);
 	let observer: IntersectionObserver | null = null;
+	let list = $state<HTMLUListElement | null>(null);
+	let stateHeading = $state<HTMLHeadingElement | null>(null);
 
 	function errorOf(caught: unknown): ApiError {
 		if (caught instanceof ApiRequestError) return caught.api;
@@ -44,10 +46,46 @@
 		itemErrors = { ...itemErrors, [id]: message };
 	}
 
+	function receiptIndex(id: string): number {
+		return deletions.items.findIndex((receipt) => receipt.asset_id === id);
+	}
+
+	function rowControl(row: HTMLElement): HTMLElement | null {
+		return (
+			row.querySelector<HTMLElement>('[data-receipt-retry]') ??
+			row.querySelector<HTMLElement>('[data-receipt-link]')
+		);
+	}
+
+	/**
+	 * The pressed Retry is disabled while the request runs, so the browser drops
+	 * focus to <body>. Once busy clears, put focus back on a visible control:
+	 * the same row when it survives, otherwise the row that took its place.
+	 */
+	async function focusAfterRetry(id: string, removedIndex: number): Promise<void> {
+		await tick();
+		const sameRow = list?.querySelector<HTMLElement>(`[data-receipt-id="${id}"]`);
+		if (sameRow) {
+			rowControl(sameRow)?.focus();
+			return;
+		}
+		const rows = list
+			? Array.from(list.querySelectorAll<HTMLElement>('[data-receipt-id]'))
+			: [];
+		if (rows.length > 0) {
+			const target = rows[Math.min(Math.max(removedIndex, 0), rows.length - 1)];
+			rowControl(target)?.focus();
+			return;
+		}
+		stateHeading?.focus();
+	}
+
 	async function retryReceipt(receipt: DeletionReceipt): Promise<void> {
 		if (busyId || isCompleted(receipt)) return;
 		busyId = receipt.asset_id;
 		setItemError(receipt.asset_id, '');
+
+		const removedIndex = receiptIndex(receipt.asset_id);
 
 		try {
 			const result = await retryDeletion(receipt.asset_id);
@@ -79,19 +117,19 @@
 					title: 'Receipt not found',
 					description: 'That deletion receipt is no longer available.'
 				});
-				return;
-			}
-			if (api.status === 0) {
+			} else if (api.status === 0) {
 				setItemError(
 					receipt.asset_id,
 					'Could not reach Saefr to retry. The receipt status is unchanged.'
 				);
-				return;
+			} else {
+				setItemError(receipt.asset_id, api.message);
 			}
-			setItemError(receipt.asset_id, api.message);
 		} finally {
 			if (busyId === receipt.asset_id) busyId = null;
 		}
+
+		await focusAfterRetry(receipt.asset_id, removedIndex);
 	}
 
 	onMount(() => {
@@ -143,7 +181,7 @@
 
 	{#if !assetsAvailable}
 		<div class="state" role="status">
-			<h2>Pending deletions unavailable</h2>
+			<h2 tabindex="-1" bind:this={stateHeading} data-receipt-state-heading>Pending deletions unavailable</h2>
 			<p>This account does not have access to the photo library.</p>
 		</div>
 	{:else if !deletions.hasLoaded && (deletions.status === 'idle' || deletions.status === 'loading')}
@@ -155,7 +193,7 @@
 		</div>
 	{:else if deletions.status === 'error'}
 		<div class="state" role="alert">
-			<h2>Pending deletions could not be loaded</h2>
+			<h2 tabindex="-1" bind:this={stateHeading} data-receipt-state-heading>Pending deletions could not be loaded</h2>
 			<p>{deletions.error?.message ?? 'Try again in a moment.'}</p>
 			<button
 				type="button"
@@ -168,13 +206,13 @@
 		</div>
 	{:else if deletions.status === 'ready' && deletions.items.length === 0}
 		<div class="state">
-			<h2>No pending deletions</h2>
+			<h2 tabindex="-1" bind:this={stateHeading} data-receipt-state-heading>No pending deletions</h2>
 			<p>Accepted deletions that still need storage will appear here.</p>
 		</div>
 	{:else}
-		<ul class="receipt-list">
+		<ul class="receipt-list" bind:this={list}>
 			{#each deletions.items as receipt (receipt.asset_id)}
-				<li class="receipt">
+				<li class="receipt" data-receipt-id={receipt.asset_id}>
 					<div class="receipt-main">
 						<p class="receipt-id" title={receipt.asset_id}>
 							{receipt.asset_id}
@@ -195,6 +233,7 @@
 					<div class="receipt-actions">
 						<a
 							href={`/trash/pending/${encodeURIComponent(receipt.asset_id)}`}
+							data-receipt-link
 							aria-label={`View receipt ${receipt.asset_id}`}
 						>
 							<ChevronRight size={20} aria-hidden="true" />
@@ -203,6 +242,7 @@
 							<button
 								type="button"
 								class="text-action"
+								data-receipt-retry
 								disabled={busyId === receipt.asset_id}
 								aria-busy={busyId === receipt.asset_id}
 								aria-label={`Retry deletion ${receipt.asset_id}`}
@@ -269,6 +309,9 @@
 	}
 
 	.intro a {
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 		color: var(--color-text-primary);
 		text-underline-offset: 3px;
 	}
@@ -287,7 +330,7 @@
 		justify-content: space-between;
 		gap: 20px;
 		padding: 16px 4px;
-		border-bottom: 1px solid #ffffff0d;
+		border-bottom: 1px solid var(--color-border-subtle);
 	}
 
 	.receipt-main {
@@ -369,6 +412,12 @@
 		color: var(--color-text-primary);
 		font-size: 17px;
 		font-weight: 600;
+	}
+
+	.state h2:focus {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 3px;
+		border-radius: 2px;
 	}
 
 	.state p {

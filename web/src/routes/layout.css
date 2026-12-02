@@ -1,17 +1,81 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
-:root {
+/*
+ * One semantic palette, two themes. Components consume these tokens only; the
+ * inline script in app.html sets `data-theme` before first paint. `:root`
+ * keeps the original dark palette as a no-JavaScript fallback.
+ */
+:root,
+[data-theme='dark'] {
+	color-scheme: dark;
 	--color-canvas: #090b0b;
 	--color-viewer: #0d0f12;
 	--color-elevated: #1a1f1e;
 	--color-input: #202524;
+	--color-input-focus: #252b2a;
 	--color-text-primary: #f5f6f6;
 	--color-text-secondary: #9ba4a1;
+	--color-text-muted: #8e9894;
 	--color-text-disabled: #707a76;
 	--color-brand: #0f766e;
+	--color-brand-highlight: #5eead4;
+	--color-brand-foreground: #ffffff;
 	--color-danger: #f18b88;
+	--color-success: #22c55e;
 	--color-focus: #f5f6f6;
+	--palette-muted: #151a19;
+	--palette-accent: #23302e;
+	--color-border-subtle: #ffffff0d;
+	--color-selection: #5eead433;
+	--color-scrim: #00000073;
+	--color-drop-overlay: rgba(9, 11, 11, 0.62);
+	--color-viewer-control: #00000066;
+	--color-viewer-control-hover: #00000099;
+	--color-scrollbar-thumb: #38423f;
+	--color-scrollbar-thumb-hover: #53615c;
+	--color-tooltip-surface: #f5efe9;
+	--color-tooltip-ink: #1d1814;
+	--shadow-panel: 0 12px 30px #0008;
+	--shadow-menu: 0 16px 40px #0009;
+	--shadow-dialog: 0 18px 50px #000b;
+}
+
+[data-theme='light'] {
+	color-scheme: light;
+	--color-canvas: #f3f5f3;
+	--color-viewer: #e9ecea;
+	--color-elevated: #ffffff;
+	--color-input: #e6eae7;
+	--color-input-focus: #dde3df;
+	--color-text-primary: #121615;
+	--color-text-secondary: #4c5753;
+	--color-text-muted: #5c6661;
+	--color-text-disabled: #77827d;
+	--color-brand: #0f766e;
+	--color-brand-highlight: #0f766e;
+	--color-brand-foreground: #ffffff;
+	--color-danger: #b42318;
+	--color-success: #15803d;
+	--color-focus: #121615;
+	--palette-muted: #eef1ef;
+	--palette-accent: #dfe8e4;
+	--color-border-subtle: #12161514;
+	--color-selection: #0f766e26;
+	--color-scrim: #12161552;
+	--color-drop-overlay: rgba(243, 245, 243, 0.82);
+	--color-viewer-control: #ffffffb3;
+	--color-viewer-control-hover: #ffffffd9;
+	--color-scrollbar-thumb: #c3cbc7;
+	--color-scrollbar-thumb-hover: #a9b4ae;
+	--color-tooltip-surface: #1d1814;
+	--color-tooltip-ink: #f5efe9;
+	--shadow-panel: 0 12px 30px rgb(18 22 21 / 0.14);
+	--shadow-menu: 0 16px 40px rgb(18 22 21 / 0.16);
+	--shadow-dialog: 0 18px 50px rgb(18 22 21 / 0.2);
+}
+
+:root {
 	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 	--duration-fast: 140ms;
@@ -31,9 +95,9 @@
 	--color-popover-foreground: var(--color-text-primary);
 	--color-primary: var(--color-text-primary);
 	--color-primary-foreground: var(--color-canvas);
-	--color-muted: #151a19;
+	--color-muted: var(--palette-muted);
 	--color-muted-foreground: var(--color-text-secondary);
-	--color-accent: #23302e;
+	--color-accent: var(--palette-accent);
 	--color-accent-foreground: var(--color-text-primary);
 	--color-destructive: var(--color-danger);
 	--color-border: transparent;
@@ -64,6 +128,13 @@ input {
 	font: inherit;
 }
 
+/* Keep text entry readable and avoid focus zoom on mobile browsers. */
+@media (max-width: 599px), (any-pointer: coarse) {
+	input:is([type='text'], [type='password'], :not([type])) {
+		font-size: 16px;
+	}
+}
+
 button,
 a {
 	-webkit-tap-highlight-color: transparent;
@@ -75,7 +146,7 @@ a {
 }
 
 ::selection {
-	background: #5eead433;
+	background: var(--color-selection);
 	color: var(--color-text-primary);
 }
 
@@ -91,11 +162,11 @@ a {
 ::-webkit-scrollbar-thumb {
 	border: 3px solid var(--color-canvas);
 	border-radius: 999px;
-	background: #38423f;
+	background: var(--color-scrollbar-thumb);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-	background: #53615c;
+	background: var(--color-scrollbar-thumb-hover);
 }
 
 @media (prefers-reduced-motion: reduce) {

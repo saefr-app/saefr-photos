@@ -13,11 +13,17 @@
 		// Modifier and alternate-button activations leave this page; remembering
 		// its scroll snapshot or a viewer return would be wrong for those.
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-		gallery.markOpenedFromGallery();
+		gallery.markOpenedFromGallery(item.id);
 	}
 </script>
 
-<a class="tile" {href} aria-label={`Open ${item.filename}`} onclick={open}>
+<a
+	class="tile"
+	{href}
+	data-asset-id={item.id}
+	aria-label={`Open ${item.filename}`}
+	onclick={open}
+>
 	{#if failed}
 		<span class="placeholder" aria-hidden="true">
 			<ImageOff size={20} />
@@ -66,8 +72,14 @@
 		filter: brightness(1.12);
 	}
 
+	/*
+	 * Draw the ring in the 4px grid gutter, not over the photo. A dark ring on a
+	 * black thumbnail (Light) or a light ring on a white one (Dark) was
+	 * effectively invisible; the gutter always resolves to the themed canvas,
+	 * so the focus token keeps its contrast whatever the photo contains.
+	 */
 	.tile:focus-visible {
-		outline-offset: -2px;
+		outline-offset: 2px;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
