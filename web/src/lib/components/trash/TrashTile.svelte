@@ -19,7 +19,7 @@
 	let failed = $state(false);
 </script>
 
-<article class="tile-wrap" aria-busy={busy}>
+<article class="tile-wrap" aria-busy={busy} data-trash-item={item.id}>
 	<div class="tile">
 		{#if failed}
 			<span class="placeholder" aria-hidden="true">
@@ -38,11 +38,12 @@
 	</div>
 
 	<div class="meta">
-		<span class="name" title={item.filename}>{item.filename}</span>
+		<h3 class="name" tabindex="-1" data-trash-name>{item.filename}</h3>
 		<div class="actions">
 			<button
 				type="button"
 				class="icon-action"
+				data-trash-restore
 				aria-label={`Restore ${item.filename}`}
 				disabled={busy}
 				onclick={onrestore}
@@ -56,6 +57,7 @@
 			<button
 				type="button"
 				class="icon-action danger"
+				data-trash-delete
 				aria-label={`Permanently delete ${item.filename}`}
 				disabled={busy}
 				onclick={ondelete}
@@ -75,6 +77,8 @@
 
 <style>
 	.tile-wrap {
+		display: flex;
+		flex-direction: column;
 		min-width: 0;
 	}
 
@@ -110,24 +114,37 @@
 
 	.meta {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		flex: 1;
+		flex-direction: column;
 		gap: 2px;
-		padding: 4px 0 2px;
+		padding: 5px 0 2px;
 		color: var(--color-text-secondary);
 		font-size: 11px;
 	}
 
 	.name {
+		margin: 0;
 		min-width: 0;
-		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		font: inherit;
+		font-weight: 500;
+		line-height: 1.35;
+		/* A filename is chosen by the owner: it wraps to stay fully readable
+		   instead of being cut to a few characters on narrow tiles. */
+		overflow-wrap: anywhere;
+		white-space: normal;
+	}
+
+	.name:focus {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 3px;
+		border-radius: 2px;
 	}
 
 	.actions {
 		display: flex;
-		flex: 0 0 auto;
+		justify-content: flex-end;
+		/* Keep both row actions on one baseline when filenames wrap unevenly. */
+		margin-top: auto;
 	}
 
 	.icon-action {

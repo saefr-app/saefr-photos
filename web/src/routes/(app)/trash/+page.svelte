@@ -33,12 +33,57 @@
 
 	let sentinel = $state<HTMLDivElement | null>(null);
 	let observer: IntersectionObserver | null = null;
-	let gridAnchor = $state<HTMLHeadingElement | null>(null);
+	let grid = $state<HTMLDivElement | null>(null);
 
-	/** After a row is removed, keep focus on a stable, announced heading. */
-	async function focusTrashHeading(): Promise<void> {
+	function indexOfItem(id: string): number {
+		return trash.items.findIndex((item) => item.id === id);
+	}
+
+	function nameNodes(): HTMLElement[] {
+		if (!grid) return [];
+		return Array.from(grid.querySelectorAll<HTMLElement>('[data-trash-name]'));
+	}
+
+	/**
+	 * After a row leaves the list, move focus to the visible filename that took
+	 * its place. Never park focus on a clipped/sr-only heading: a sighted
+	 * keyboard user must see where the hand landed.
+	 */
+	async function focusAfterRemoval(removedIndex: number): Promise<void> {
 		await tick();
-		gridAnchor?.focus({ preventScroll: true });
+		const names = nameNodes();
+		const target = names[Math.min(Math.max(removedIndex, 0), names.length - 1)];
+		if (target) {
+			target.focus({ preventScroll: true });
+			return;
+		}
+		await focusStateHeading();
+	}
+
+	/** A refresh can replace the whole list; resume at its first row. */
+	async function focusAfterRefresh(): Promise<void> {
+		await tick();
+		const first = nameNodes()[0];
+		if (first) first.focus({ preventScroll: true });
+		else await focusStateHeading();
+	}
+
+	/** Fallback for an empty or failed list: its visible state heading. */
+	async function focusStateHeading(): Promise<void> {
+		await tick();
+		document
+			.querySelector<HTMLElement>('[data-trash-state-heading]')
+			?.focus({ preventScroll: true });
+	}
+
+	/** Put focus back on a still-present row control after an inline failure. */
+	async function focusItemControl(id: string, control: 'restore' | 'delete'): Promise<void> {
+		await tick();
+		const attribute = control === 'restore' ? '[data-trash-restore]' : '[data-trash-delete]';
+		grid
+			?.querySelector<HTMLElement>(`[data-trash-item="${id}"]`)
+			?.querySelector<HTMLElement>(attribute)
+			?.focus({ preventScroll: true });
 	}
 
 	function errorOf(caught: unknown): ApiError {
@@ -59,14 +104,17 @@
 		busyId = item.id;
 		setItemError(item.id, '');
 
+		const removedIndex = indexOfItem(item.id);
+		let refocusControl = false;
+
 		try {
 			await restoreAsset(item.id, lifecycleEtag(item.id, item.lifecycle_version));
 			trash.removeItem(item.id);
-			await focusTrashHeading();
 			toast.show({
 				title: 'Photo restored',
 				description: `${item.filename} is back in Photos.`
 			});
+			await focusAfterRemoval(removedIndex);
 		} catch (caught) {
 			const api = errorOf(caught);
 			if (api.status === 401) {
@@ -84,22 +132,30 @@
 						description:
 							'That photo changed since it was listed. Review it and try again.'
 					});
+					await focusAfterRefresh();
+				} else {
+					await focusStateHeading();
 				}
 				return;
 			}
 			if (api.status === 404) {
 				trash.removeItem(item.id);
-				await focusTrashHeading();
 				toast.show({
 					title: 'Photo not found',
 					description: 'That photo is no longer in your Trash.'
 				});
+				await focusAfterRemoval(removedIndex);
 				return;
 			}
 			setItemError(item.id, api.message);
+			// The pressed Restore button re-enables in `finally`; return focus to
+			// it so the keyboard user stays on the row that failed.
+			refocusControl = true;
 		} finally {
 			if (busyId === item.id) busyId = null;
 		}
+
+		if (refocusControl) await focusItemControl(item.id, 'restore');
 	}
 
 	function openDelete(item: TrashPageItem): void {
@@ -120,6 +176,8 @@
 		deleteBusy = true;
 		deleteError = '';
 
+		const removedIndex = indexOfItem(item.id);
+
 		try {
 			const result = await permanentlyDeleteAsset(
 				item.id,
@@ -130,7 +188,6 @@
 
 			trash.removeItem(item.id);
 			deleteTarget = null;
-			await focusTrashHeading();
 
 			if (pending) {
 				// 202 is accepted-but-unfinished. It is not a completed deletion and
@@ -147,6 +204,7 @@
 					description: `${item.filename} was deleted.`
 				});
 			}
+			await focusAfterRemoval(removedIndex);
 		} catch (caught) {
 			const api = errorOf(caught);
 			if (api.status === 401) {
@@ -163,6 +221,9 @@
 						title: 'Photo changed',
 						description: 'Trash was refreshed. Review it and try again.'
 					});
+					await focusAfterRefresh();
+				} else {
+					await focusStateHeading();
 				}
 				return;
 			}
@@ -175,17 +236,20 @@
 						description:
 							'That photo is no longer in Trash, so it cannot be permanently deleted from here.'
 					});
+					await focusAfterRefresh();
+				} else {
+					await focusStateHeading();
 				}
 				return;
 			}
 			if (api.status === 404) {
 				deleteTarget = null;
 				trash.removeItem(item.id);
-				await focusTrashHeading();
 				toast.show({
 					title: 'Photo not found',
 					description: 'That photo is no longer in your Trash.'
 				});
+				await focusAfterRemoval(removedIndex);
 				return;
 			}
 			if (api.status === 0) {
@@ -195,6 +259,8 @@
 					'We could not confirm whether the deletion was accepted. Check Pending deletions before retrying.';
 				return;
 			}
+			// The dialog stays open with this message; its own focus handling puts
+			// the keyboard user back on a dialog control once busy clears.
 			deleteError = api.message;
 		} finally {
 			deleteBusy = false;
@@ -242,7 +308,7 @@
 <svelte:head><title>Trash · Saefr</title></svelte:head>
 
 <GalleryShell title="Trash" active="trash">
-	<h2 class="sr-only" tabindex="-1" bind:this={gridAnchor}>Trash items</h2>
+	<h2 class="sr-only">Trash items</h2>
 
 	<div class="trash-intro">
 		<p class="hint">
@@ -266,7 +332,7 @@
 
 	{#if !assetsAvailable}
 		<div class="state" role="status">
-			<h2>Trash unavailable</h2>
+			<h2 tabindex="-1" data-trash-state-heading>Trash unavailable</h2>
 			<p>This account does not have access to the photo library.</p>
 		</div>
 	{:else if !trash.hasLoaded && (trash.status === 'idle' || trash.status === 'loading')}
@@ -278,7 +344,7 @@
 		</div>
 	{:else if trash.status === 'error'}
 		<div class="state" role="alert">
-			<h2>Trash could not be loaded</h2>
+			<h2 tabindex="-1" data-trash-state-heading>Trash could not be loaded</h2>
 			<p>{trash.error?.message ?? 'Try again in a moment.'}</p>
 			<button
 				type="button"
@@ -292,11 +358,11 @@
 	{:else if trash.status === 'ready' && trash.items.length === 0}
 		<div class="state">
 			<Check size={26} aria-hidden="true" />
-			<h2>Trash is empty</h2>
+			<h2 tabindex="-1" data-trash-state-heading>Trash is empty</h2>
 			<p>Photos you move to Trash will appear here.</p>
 		</div>
 	{:else}
-		<div class="grid">
+		<div class="grid" bind:this={grid}>
 			{#each trash.items as item (item.id)}
 				<TrashTile
 					{item}
@@ -363,12 +429,17 @@
 	}
 
 	.pending-link {
-		margin: 8px 0 0;
+		margin: 2px 0 0;
 		font-size: 13px;
 	}
 
 	.pending-link a,
 	.pending-notice a {
+		/* Inline links keep a full 44px touch height without changing the
+		   surrounding copy rhythm. */
+		display: inline-flex;
+		align-items: center;
+		min-height: 44px;
 		color: var(--color-text-primary);
 		text-underline-offset: 3px;
 	}
@@ -414,6 +485,12 @@
 		color: var(--color-text-primary);
 		font-size: 17px;
 		font-weight: 600;
+	}
+
+	.state h2:focus {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 3px;
+		border-radius: 2px;
 	}
 
 	.state p {

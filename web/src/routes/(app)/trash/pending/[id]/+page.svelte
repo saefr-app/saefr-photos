@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ArrowLeft, RefreshCw } from '@lucide/svelte';
 	import { page } from '$app/state';
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import {
 		ApiRequestError,
 		getDeletion,
@@ -25,6 +25,10 @@
 	let loadError = $state<ApiError | null>(null);
 	let retryBusy = $state(false);
 	let retryError = $state('');
+
+	let retryButton = $state<HTMLButtonElement | null>(null);
+	let statusBox = $state<HTMLDivElement | null>(null);
+	let notFoundHeading = $state<HTMLHeadingElement | null>(null);
 
 	let requestEpoch = 0;
 
@@ -75,6 +79,10 @@
 		retryBusy = true;
 		retryError = '';
 
+		// The Retry button disables while the request runs, so focus has to be
+		// restored deliberately once the busy state clears.
+		let focusTarget: 'retry' | 'status' | 'not-found' = 'retry';
+
 		try {
 			const result = await retryDeletion(current.asset_id);
 			// The route may have moved to another receipt while this ran; never
@@ -84,6 +92,7 @@
 			receipt = updated;
 
 			if (result.status === 200 || isCompleted(updated)) {
+				focusTarget = 'status';
 				toast.show({
 					title: 'Deletion completed',
 					description: 'Storage confirmed the deletion.'
@@ -105,17 +114,22 @@
 			if (api.status === 404) {
 				receipt = null;
 				status = 'not-found';
-				return;
-			}
-			if (api.status === 0) {
+				focusTarget = 'not-found';
+			} else if (api.status === 0) {
 				retryError =
 					'Could not reach Saefr to retry. The receipt status is unchanged.';
-				return;
+			} else {
+				retryError = api.message;
 			}
-			retryError = api.message;
 		} finally {
 			retryBusy = false;
 		}
+
+		await tick();
+		if (focusTarget === 'status') statusBox?.focus({ preventScroll: true });
+		else if (focusTarget === 'not-found')
+			notFoundHeading?.focus({ preventScroll: true });
+		else retryButton?.focus({ preventScroll: true });
 	}
 
 	// SvelteKit can reuse this component when only the receipt id changes, so
@@ -144,7 +158,7 @@
 
 	{#if status === 'not-found'}
 		<div class="state" role="status">
-			<h2>Receipt not found</h2>
+			<h2 bind:this={notFoundHeading} tabindex="-1">Receipt not found</h2>
 			<p>This deletion receipt is not available in your account.</p>
 			<a class="text-link" href="/trash/pending">Back to pending deletions</a>
 		</div>
@@ -166,7 +180,12 @@
 			<p>Loading receipt…</p>
 		</div>
 	{:else}
-		<div class="status-box" data-status={receipt.status}>
+		<div
+			class="status-box"
+			data-status={receipt.status}
+			bind:this={statusBox}
+			tabindex="-1"
+		>
 			<strong>{isCompleted(receipt) ? 'Completed' : 'Pending'}</strong>
 			<p>
 				{isCompleted(receipt)
@@ -206,6 +225,7 @@
 			<button
 				type="button"
 				class="text-action retry"
+				bind:this={retryButton}
 				disabled={retryBusy}
 				aria-busy={retryBusy}
 				onclick={() => void retryReceipt()}
@@ -242,6 +262,11 @@
 		padding: 18px;
 		border-radius: 12px;
 		background: var(--color-elevated);
+	}
+
+	.status-box:focus {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 3px;
 	}
 
 	.status-box strong {
@@ -325,6 +350,12 @@
 		color: var(--color-text-primary);
 		font-size: 17px;
 		font-weight: 600;
+	}
+
+	.state h2:focus {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 3px;
+		border-radius: 2px;
 	}
 
 	.state p {

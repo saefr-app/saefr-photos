@@ -19,6 +19,7 @@
 	let dialog = $state<HTMLDivElement | null>(null);
 	let cancelButton = $state<HTMLButtonElement | null>(null);
 	let previouslyFocused: HTMLElement | null = null;
+	let wasBusy = false;
 
 	function focusables(): HTMLElement[] {
 		if (!dialog) return [];
@@ -43,19 +44,40 @@
 			event.preventDefault();
 			return;
 		}
-		const first = nodes[0];
-		const last = nodes[nodes.length - 1];
-		const active = document.activeElement;
-		if (event.shiftKey && (active === first || !dialog?.contains(active))) {
-			event.preventDefault();
-			last.focus();
+		const lastIndex = nodes.length - 1;
+		const index = nodes.indexOf(document.activeElement as HTMLElement);
+		if (event.shiftKey) {
+			// Wrap from the first control, and pull focus back if it ever sits on
+			// the dialog container itself.
+			if (index <= 0) {
+				event.preventDefault();
+				nodes[lastIndex].focus();
+			}
 			return;
 		}
-		if (!event.shiftKey && active === last) {
+		if (index === lastIndex || index === -1) {
 			event.preventDefault();
-			first.focus();
+			nodes[0].focus();
 		}
 	}
+
+	$effect(() => {
+		if (busy) {
+			// Both actions disable while the request runs, and the browser drops
+			// focus to <body> when the pressed button disables. That would let Tab
+			// walk into the page behind the open dialog. Keep focus on the dialog
+			// itself; the Tab branch above prevents leaving it.
+			wasBusy = true;
+			dialog?.focus({ preventScroll: true });
+			return;
+		}
+		if (!wasBusy) return;
+		// The request finished without closing the dialog (normally an error).
+		// Re-enable happened, but focus was not restored by the browser: put it
+		// back on a control so Escape and the Tab trap keep working.
+		wasBusy = false;
+		cancelButton?.focus({ preventScroll: true });
+	});
 
 	function onBackdropClick(event: MouseEvent) {
 		if (event.target !== event.currentTarget || busy) return;
