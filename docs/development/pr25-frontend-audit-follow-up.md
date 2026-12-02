@@ -46,6 +46,6 @@ At the baseline, a synthetic 503 after pressing Enter on **Delete permanently** 
 | `cd web` and `npm run build` | SvelteKit adapter-static generated `web/build/` |
 | Generated static fallback | Direct Settings deep link served `build/index.html` with its inline theme initialization. The HTML contained no nonce attribute or unexpanded SvelteKit placeholder. An unintercepted API request was denied. |
 | Appearance | Light and Dark survived selection, reload and eight deep links per theme. Checks included the first animation frame and the computed color scheme. Auto also followed live system-theme emulation. |
-| Browser probes | Trash and receipts 27/27, Auth and Settings 19/19, shell 9/9 and gallery, viewer and uploads 76/76. The independent 503 replay and mobile typography and appearance probes also passed. |
+| Browser probes | Trash and receipts 27/27, Auth and Settings 26/26, shell 9/9 and gallery, viewer and uploads 76/76. The independent 503 replay and mobile typography and appearance probes also passed. |
 
 Local checks used Node 26.3.0 and npm 12.0.2. The repository selects Node 24 for CI. The web package has no lint script.
