@@ -756,7 +756,7 @@
 		padding: 6px;
 		border-radius: 12px;
 		background: var(--color-elevated);
-		box-shadow: 0 16px 40px #0009;
+		box-shadow: var(--shadow-menu);
 	}
 
 	.menu-item {
@@ -798,14 +798,14 @@
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
-		background: #00000066;
+		background: var(--color-viewer-control);
 		color: var(--color-text-secondary);
 		cursor: pointer;
 		transform: translateY(-50%);
 	}
 
 	.nav-arrow:hover {
-		background: #00000099;
+		background: var(--color-viewer-control-hover);
 		color: var(--color-text-primary);
 	}
 
@@ -871,7 +871,7 @@
 		padding: 10px 14px;
 		border-radius: 12px;
 		background: var(--color-elevated);
-		box-shadow: 0 12px 30px #0008;
+		box-shadow: var(--shadow-panel);
 		color: var(--color-text-secondary);
 		font-size: 13px;
 		line-height: 1.4;

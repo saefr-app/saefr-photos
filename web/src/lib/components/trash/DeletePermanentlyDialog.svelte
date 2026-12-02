@@ -135,7 +135,7 @@
 		display: grid;
 		place-items: center;
 		padding: 20px;
-		background: #0009;
+		background: var(--color-scrim);
 	}
 
 	.dialog {
@@ -143,7 +143,7 @@
 		padding: 24px;
 		border-radius: 16px;
 		background: var(--color-elevated);
-		box-shadow: 0 18px 50px #000b;
+		box-shadow: var(--shadow-dialog);
 		color: var(--color-text-primary);
 	}
 

@@ -14,7 +14,7 @@ The interface is an original Saefr identity: quiet, dark, precise and content-fi
 ### Non-negotiable principles
 
 - Photographs are the primary content; chrome recedes.
-- Dark-first only. Do not ship a non-functional light theme or appearance toggle.
+- Light and dark themes are both first-class. `Auto` follows the system setting and updates when it changes; the choice is saved per browser (Issue #20). Neither theme is decorative or partially applied.
 - One continuous near-black canvas. No outer application frame, top rule, sidebar rule or dashboard-card shell.
 - Actions are borderless icon, text or icon-plus-text controls. Hit areas remain at least 44px.
 - Active navigation is soft white; inactive navigation is muted grey. No active pill, bar or teal navigation highlight.
@@ -41,6 +41,8 @@ Use one CSS-variable token layer. Components and Tailwind utilities must consume
 | `--color-brand-highlight` | `#5EEAD4` | Rare high-contrast accent |
 | `--color-danger` | `#F18B88` | Destructive actions and warnings |
 | `--color-focus` | `#F5F6F6` | Visible keyboard focus |
+
+The table records the dark palette. Light values use the same semantic token names under `[data-theme='light']` in `web/src/routes/layout.css`; component rules never branch on the theme. The inline script in `web/src/app.html` resolves and applies `data-theme` before first paint.
 
 Validate actual contrast in a browser. Body text must reach 4.5:1, large text 3:1. If a token fails in context, tune the token rather than weakening the hierarchy.
 
@@ -104,7 +106,7 @@ Validate actual contrast in a browser. Body text must reach 4.5:1, large text 3:
 
 - Authentication state is never stored in localStorage or sessionStorage.
 - Harmless UI preferences, such as sidebar collapse, may be persisted only if they do not contain authentication or private media data.
-- Viewer mode replaces the shell with the always-dark viewer surface.
+- Viewer mode replaces the shell with a dedicated viewer surface that follows the active theme.
 
 ## 4. Page and route map
 

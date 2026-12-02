@@ -742,7 +742,7 @@
 	.icon-action { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
 	.icon-action:hover, .icon-action[aria-expanded='true'] { color: var(--color-text-primary); }
 	.icon-action:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
-	.menu { position: absolute; z-index: 10; top: calc(100% + 2px); right: 0; min-width: 176px; padding: 6px; border-radius: 12px; background: var(--color-elevated); box-shadow: 0 14px 34px #0009; }
+	.menu { position: absolute; z-index: 10; top: calc(100% + 2px); right: 0; min-width: 176px; padding: 6px; border-radius: 12px; background: var(--color-elevated); box-shadow: var(--shadow-menu); }
 	.menu-item { display: flex; align-items: center; width: 100%; min-height: 44px; border: 0; border-radius: 8px; background: transparent; padding: 8px 10px; color: var(--color-text-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
 	.menu-item:hover, .menu-item:focus-visible { background: var(--color-input); }
 	.menu-item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
@@ -779,8 +779,8 @@
 
 	.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-	.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: #0008; }
-	.dialog { width: min(100%, 440px); max-height: calc(100svh - 40px); overflow-y: auto; border-radius: 16px; background: var(--color-elevated); padding: 24px; box-shadow: 0 18px 50px #0008; }
+	.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: var(--color-scrim); }
+	.dialog { width: min(100%, 440px); max-height: calc(100svh - 40px); overflow-y: auto; border-radius: 16px; background: var(--color-elevated); padding: 24px; box-shadow: var(--shadow-dialog); }
 	.dialog h3 { margin: 0; font-size: 18px; letter-spacing: -.02em; }
 	.dialog > p { margin: 8px 0 0; color: var(--color-text-secondary); line-height: 1.6; font-size: 13px; }
 	.form { display: grid; gap: 16px; margin-top: 22px; }

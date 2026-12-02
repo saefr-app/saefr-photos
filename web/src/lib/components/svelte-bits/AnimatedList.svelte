@@ -130,9 +130,9 @@
 				tabindex="-1"
 			>
 				<div
-					class="p-4 bg-[#222] rounded-lg {selectedIndex === index ? 'al-selected' : ''} {itemClass}"
+					class="p-4 bg-input rounded-lg {selectedIndex === index ? 'al-selected' : ''} {itemClass}"
 				>
-					<p class="text-white m-0">{item}</p>
+					<p class="text-foreground m-0">{item}</p>
 				</div>
 			</div>
 		{/each}
@@ -140,11 +140,11 @@
 	{#if showGradients}
 		<div
 			class="absolute top-0 left-0 right-0 h-[50px] pointer-events-none"
-			style="background: linear-gradient(to bottom, #14110E, transparent); opacity: {topGradientOpacity}; transition: opacity 0.3s ease;"
+			style="background: linear-gradient(to bottom, var(--color-canvas), transparent); opacity: {topGradientOpacity}; transition: opacity 0.3s ease;"
 		></div>
 		<div
 			class="absolute bottom-0 left-0 right-0 h-[100px] pointer-events-none"
-			style="background: linear-gradient(to top, #14110E, transparent); opacity: {bottomGradientOpacity}; transition: opacity 0.3s ease;"
+			style="background: linear-gradient(to top, var(--color-canvas), transparent); opacity: {bottomGradientOpacity}; transition: opacity 0.3s ease;"
 		></div>
 	{/if}
 </div>
@@ -152,16 +152,16 @@
 <style>
 	.al-scrollbar {
 		scrollbar-width: thin;
-		scrollbar-color: #222 #14110e;
+		scrollbar-color: var(--color-input) var(--color-canvas);
 	}
 	.al-scrollbar::-webkit-scrollbar {
 		width: 8px;
 	}
 	.al-scrollbar::-webkit-scrollbar-track {
-		background: #14110e;
+		background: var(--color-canvas);
 	}
 	.al-scrollbar::-webkit-scrollbar-thumb {
-		background: #222;
+		background: var(--color-input);
 		border-radius: 4px;
 	}
 	.al-scrollbar-hide {
@@ -171,6 +171,6 @@
 		display: none;
 	}
 	.al-selected {
-		background: #222 !important;
+		background: var(--color-input) !important;
 	}
 </style>

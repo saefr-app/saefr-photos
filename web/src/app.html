@@ -4,6 +4,50 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			// Apply the saved/system theme before the first paint so a reload never
+			// flashes the wrong palette. Keep the key and attribute names in sync
+			// with src/lib/theme/theme.ts.
+			(function () {
+				var key = 'saefr-theme';
+				var root = document.documentElement;
+				var media = window.matchMedia('(prefers-color-scheme: dark)');
+				var stored = 'auto';
+				try {
+					var saved = window.localStorage.getItem(key);
+					if (saved === 'auto' || saved === 'light' || saved === 'dark') stored = saved;
+				} catch (error) {
+					// Storage can be unavailable; Auto remains the safe default.
+				}
+
+				function preference() {
+					var value = root.getAttribute('data-theme-preference');
+					return value === 'light' || value === 'dark' ? value : 'auto';
+				}
+
+				function apply() {
+					var current = preference();
+					var resolved =
+						current === 'auto' ? (media.matches ? 'dark' : 'light') : current;
+					root.setAttribute('data-theme', resolved);
+					root.setAttribute('data-theme-preference', current);
+					root.style.colorScheme = resolved;
+				}
+
+				root.setAttribute('data-theme-preference', stored);
+				apply();
+
+				function onSystemChange() {
+					if (preference() === 'auto') apply();
+				}
+
+				if (typeof media.addEventListener === 'function') {
+					media.addEventListener('change', onSystemChange);
+				} else if (typeof media.addListener === 'function') {
+					media.addListener(onSystemChange);
+				}
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">

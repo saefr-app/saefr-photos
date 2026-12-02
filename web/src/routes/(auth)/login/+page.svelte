@@ -152,7 +152,7 @@
 	.auth-page { min-height: 100svh; display: grid; place-items: center; padding: 32px 20px; background: var(--color-canvas); }
 	.auth-content { width: min(100%, 380px); }
 	.brand { display: flex; align-items: center; gap: 10px; color: var(--color-text-primary); font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
-	.brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--color-brand); color: white; font-size: 16px; }
+	.brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--color-brand); color: var(--color-brand-foreground); font-size: 16px; }
 	.intro { margin: 52px 0 28px; }
 	.eyebrow { margin: 0 0 12px; color: var(--color-brand-highlight); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 	h1 { margin: 0 0 8px; font-size: 28px; font-weight: 600; letter-spacing: -0.035em; }
@@ -162,7 +162,7 @@
 	label { color: var(--color-text-primary); font-size: 13px; font-weight: 500; }
 	input { width: 100%; height: 46px; border: 0; border-radius: 9px; padding: 0 14px; color: var(--color-text-primary); background: var(--color-input); outline: none; transition: background 160ms ease, box-shadow 160ms ease; }
 	input::placeholder { color: var(--color-text-secondary); opacity: .8; }
-	input:focus { background: #252b2a; box-shadow: 0 0 0 2px var(--color-focus); }
+	input:focus { background: var(--color-input-focus); box-shadow: 0 0 0 2px var(--color-focus); }
 	input[aria-invalid='true'] { box-shadow: 0 0 0 1px var(--color-danger); }
 	.password-wrap { position: relative; }
 	.password-wrap input { padding-right: 50px; }

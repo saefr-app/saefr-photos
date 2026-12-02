@@ -57,7 +57,7 @@
 		padding: 20px;
 		border-radius: 14px;
 		background: var(--color-elevated);
-		box-shadow: 0 16px 40px #0009;
+		box-shadow: var(--shadow-menu);
 		animation: info-in var(--duration-panel) var(--ease-out) both;
 	}
 

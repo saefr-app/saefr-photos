@@ -8,6 +8,7 @@
 
 	const sections = $derived([
 		{ label: 'Account', href: '/settings/account', description: 'Identity and sign-out' },
+		{ label: 'Appearance', href: '/settings/appearance', description: 'Light, dark, or system' },
 		{ label: 'Security', href: '/settings/security', description: 'Password and access' },
 		{ label: 'Sessions', href: '/settings/sessions', description: 'Active sign-ins' },
 		...(session.isAdmin

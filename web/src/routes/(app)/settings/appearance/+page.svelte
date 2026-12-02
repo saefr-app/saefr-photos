@@ -1,0 +1,198 @@
+<script lang="ts">
+	import { Check, Monitor, Moon, Sun } from '@lucide/svelte';
+	import { theme, type ThemePreference } from '#lib/theme';
+
+	type ThemeOption = {
+		value: ThemePreference;
+		label: string;
+		description: string;
+		icon: typeof Sun;
+	};
+
+	const options: ThemeOption[] = [
+		{
+			value: 'auto',
+			label: 'Auto',
+			description: 'Follow this device and update when its theme changes.',
+			icon: Monitor
+		},
+		{
+			value: 'light',
+			label: 'Light',
+			description: 'Always use the light palette.',
+			icon: Sun
+		},
+		{
+			value: 'dark',
+			label: 'Dark',
+			description: 'Always use the dark palette.',
+			icon: Moon
+		}
+	];
+
+	const resolvedLabel = $derived(theme.resolved === 'dark' ? 'Dark' : 'Light');
+</script>
+
+<svelte:head><title>Appearance · Saefr</title></svelte:head>
+
+<section class="page">
+	<div class="page-heading">
+		<p class="eyebrow">Display</p>
+		<h2>Appearance</h2>
+		<p>
+			Choose how Saefr looks in this browser. Your photos and their colours are
+			never altered by the theme.
+		</p>
+	</div>
+
+	<fieldset class="theme-options">
+		<legend class="sr-only">Theme</legend>
+		{#each options as option (option.value)}
+			{@const Icon = option.icon}
+			<label class="theme-option" class:selected={theme.preference === option.value}>
+				<input
+					type="radio"
+					name="theme"
+					value={option.value}
+					checked={theme.preference === option.value}
+					onchange={() => theme.set(option.value)}
+				/>
+				<span class="option-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>
+				<span class="option-copy">
+					<strong>{option.label}</strong>
+					<span>{option.description}</span>
+				</span>
+				<span class="option-check" aria-hidden="true">
+					{#if theme.preference === option.value}<Check size={17} strokeWidth={2} />{/if}
+				</span>
+			</label>
+		{/each}
+	</fieldset>
+
+	<p class="status" role="status" aria-live="polite">
+		{#if theme.preference === 'auto'}
+			Following your system preference — currently {resolvedLabel}.
+		{:else}
+			Always using the {resolvedLabel.toLowerCase()} theme.
+		{/if}
+	</p>
+	<p class="hint">
+		Your choice is saved in this browser. It is remembered after reloads and
+		does not affect other devices.
+	</p>
+</section>
+
+<style>
+	.page {
+		max-width: 620px;
+	}
+	.page-heading h2 {
+		margin: 0;
+		font-size: 24px;
+		letter-spacing: -0.04em;
+	}
+	.page-heading p:last-child {
+		margin: 8px 0 0;
+		color: var(--color-text-secondary);
+		line-height: 1.6;
+	}
+	.eyebrow {
+		margin: 0 0 10px;
+		color: var(--color-text-disabled);
+		font-size: 12px;
+		letter-spacing: 0.14em;
+		text-transform: uppercase;
+	}
+
+	.theme-options {
+		display: grid;
+		gap: 6px;
+		margin: 36px 0 0;
+		padding: 0;
+		border: 0;
+	}
+	.theme-option {
+		position: relative;
+		display: grid;
+		grid-template-columns: 44px minmax(0, 1fr) 24px;
+		align-items: center;
+		gap: 14px;
+		min-height: 72px;
+		padding: 12px;
+		border-radius: 12px;
+		cursor: pointer;
+	}
+	.theme-option:hover,
+	.theme-option.selected {
+		background: var(--color-input);
+	}
+	.theme-option:has(input:focus-visible) {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
+	}
+	.theme-option input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
+	}
+	.option-icon {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		border-radius: 12px;
+		background: var(--color-elevated);
+		color: var(--color-text-secondary);
+	}
+	.theme-option.selected .option-icon {
+		color: var(--color-text-primary);
+	}
+	.option-copy {
+		display: grid;
+		gap: 4px;
+		min-width: 0;
+	}
+	.option-copy strong {
+		font-size: 14px;
+		font-weight: 500;
+	}
+	.option-copy span {
+		color: var(--color-text-secondary);
+		font-size: 12.5px;
+		line-height: 1.45;
+	}
+	.option-check {
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		color: var(--color-brand-highlight);
+	}
+
+	.status {
+		margin: 28px 0 0;
+		color: var(--color-text-secondary);
+		font-size: 13px;
+		line-height: 1.5;
+	}
+	.hint {
+		margin: 6px 0 0;
+		color: var(--color-text-disabled);
+		font-size: 12px;
+		line-height: 1.5;
+	}
+
+	@media (max-width: 599px) {
+		.theme-option {
+			grid-template-columns: 40px minmax(0, 1fr) 20px;
+			gap: 12px;
+			padding: 10px 8px;
+		}
+	}
+</style>

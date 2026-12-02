@@ -305,7 +305,7 @@
 		inset: 0;
 		display: grid;
 		place-items: center;
-		background: rgba(9, 11, 11, 0.62);
+		background: var(--color-drop-overlay);
 		backdrop-filter: blur(2px);
 		pointer-events: none;
 	}

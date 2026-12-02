@@ -287,7 +287,7 @@
 		justify-content: space-between;
 		gap: 20px;
 		padding: 16px 4px;
-		border-bottom: 1px solid #ffffff0d;
+		border-bottom: 1px solid var(--color-border-subtle);
 	}
 
 	.receipt-main {

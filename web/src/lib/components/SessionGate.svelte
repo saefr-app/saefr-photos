@@ -92,7 +92,7 @@
 		height: 30px;
 		border-radius: 9px;
 		background: var(--color-brand);
-		color: white;
+		color: var(--color-brand-foreground);
 		font-size: 16px;
 		font-weight: 600;
 	}
