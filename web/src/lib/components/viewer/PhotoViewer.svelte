@@ -830,8 +830,8 @@
 	.zoom-controls button {
 		display: grid;
 		place-items: center;
-		width: 40px;
-		height: 40px;
+		width: 44px;
+		height: 44px;
 		padding: 0;
 		border: 0;
 		color: var(--color-text-primary);
@@ -879,7 +879,7 @@
 
 	.notice .text-action {
 		flex: 0 0 auto;
-		min-height: 36px;
+		min-height: 44px;
 		color: var(--color-text-primary);
 	}
 
@@ -963,11 +963,6 @@
 
 		.filename {
 			font-size: 12px;
-		}
-
-		.nav-arrow {
-			width: 40px;
-			height: 40px;
 		}
 
 		.previous {

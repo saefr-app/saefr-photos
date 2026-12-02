@@ -78,6 +78,19 @@
 		return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 	}
 
+	/**
+	 * Returns keyboard focus to the tile the viewer was opened from. The scroll
+	 * offset is restored first and focus never scrolls the page, so a gallery
+	 * opened well below the fold keeps both its position and its focus target.
+	 */
+	function focusOpenedTile(assetId: string | null): void {
+		if (!assetId) return;
+		const tile = document.querySelector<HTMLElement>(
+			`a.tile[data-asset-id="${CSS.escape(assetId)}"]`
+		);
+		tile?.focus({ preventScroll: true });
+	}
+
 	onMount(() => {
 		if (!assetsAvailable) return;
 
@@ -89,6 +102,7 @@
 		const restoring =
 			returned && gallery.belongsToCurrentUser && gallery.hasLoaded;
 		const restoreY = gallery.scrollY;
+		const restoreFocusId = restoring ? gallery.openedTileId : null;
 
 		// SvelteKit may scroll the outgoing page to the top while mounting. Keep
 		// that transient position out of the remembered gallery offset.
@@ -111,6 +125,7 @@
 				window.scrollTo(0, restoreY);
 				await nextFrame();
 				suppressScroll = false;
+				focusOpenedTile(restoreFocusId);
 			})();
 		}
 

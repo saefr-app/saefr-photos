@@ -24,6 +24,10 @@ let loadingMore = $state(false);
 let loadMoreError = $state<ApiError | null>(null);
 let hasLoadedPages = $state(false);
 let scrollY = $state(0);
+// The tile a viewer was opened from, so the gallery can return keyboard focus
+// to it after the viewer closes. Cleared on an owner change with the rest of
+// the cache; a fresh (non-return) mount simply never reads it.
+let openedId = $state<string | null>(null);
 // A confirmed upload may land while the first page is already loading; queue
 // one more honest reload instead of silently dropping the new asset.
 let refreshQueued = false;
@@ -54,6 +58,7 @@ function clearState(): void {
 	loadMoreError = null;
 	hasLoadedPages = false;
 	scrollY = 0;
+	openedId = null;
 	refreshQueued = false;
 	returningFromGallery = false;
 }
@@ -187,10 +192,15 @@ function recordScroll(y: number): void {
 	scrollY = Math.max(0, y);
 }
 
-/** Snapshot the click-time position and mark a viewer return as expected. */
-function markOpenedFromGallery(): void {
+/**
+ * Snapshot the click-time position, remember the originating tile and mark a
+ * viewer return as expected. Keyboard and pointer activation both pass the id
+ * so the gallery can restore focus to that exact tile.
+ */
+function markOpenedFromGallery(id: string): void {
 	ensureOwner();
 	if (typeof window !== 'undefined') scrollY = window.scrollY;
+	openedId = id;
 	returningFromGallery = true;
 }
 
@@ -226,6 +236,10 @@ export const gallery = {
 	},
 	get scrollY(): number {
 		return owned() ? scrollY : 0;
+	},
+	/** Tile the current viewer return came from; `null` outside that return. */
+	get openedTileId(): string | null {
+		return owned() ? openedId : null;
 	},
 	get belongsToCurrentUser(): boolean {
 		return owned();

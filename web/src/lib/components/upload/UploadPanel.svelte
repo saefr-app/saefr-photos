@@ -309,8 +309,8 @@
 	}
 
 	.icon.small {
-		width: 36px;
-		height: 36px;
+		width: 44px;
+		height: 44px;
 	}
 
 	.progress {
@@ -347,8 +347,8 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 4px;
-		min-height: 32px;
-		padding: 0 4px;
+		min-height: 44px;
+		padding: 0 8px;
 		border: 0;
 		color: var(--color-text-primary);
 		background: none;
