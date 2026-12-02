@@ -85,6 +85,7 @@ Commands run from `web/`:
 | `npm run check` | same | PASS | `svelte-check`: 4597 files, 0 errors, 0 warnings |
 | `npm test` | same | PASS | 19 test files, 174 tests |
 | `npm run build` | same | PASS | Production client build completed; adapter-auto reported no production target, as before |
+| `npm run lint` | — | NOT AVAILABLE | `web/package.json` defines no lint script, and the Web CI workflow runs check, test and build only |
 
 Contrast ratios computed from the final palette (WCAG relative luminance):
 
