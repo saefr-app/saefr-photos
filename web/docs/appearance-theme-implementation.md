@@ -288,6 +288,27 @@ Manual browser check without touching real systems:
 3. Open `/settings/appearance`, switch Auto/Light/Dark, reload, and emulate
    `prefers-color-scheme` while Auto is selected.
 
+## Static build review follow-up
+
+PR #26 changed the web build to use `@sveltejs/adapter-static` with an
+`index.html` fallback. After merging `integration` at `32791d4` into
+the feature branch, the theme initializer's nonce placeholder was removed
+because a prerendered fallback cannot use a per-response nonce. The
+initializer remains the first script in the document head.
+
+Verified locally from `web/` on Windows with Node 26.3.0.
+
+| Command or check | Result |
+| --- | --- |
+| `npm ci` | Exit 0 |
+| `npm run check` | Exit 0, 0 errors and 0 warnings |
+| `npm run test` | Exit 0, 174 tests across 19 files |
+| `npm run build` | Exit 0, static adapter wrote `build/index.html` |
+| Generated fallback smoke check | Exit 0. The first script is in the head without a nonce. Running the generated script with stubbed browser APIs applied Light, Dark and Auto correctly, including a system preference change. |
+
+The fallback smoke check used the generated HTML and stubbed browser APIs.
+The earlier browser paint measurements were taken before the adapter change.
+
 ## Review gate
 
 - [ ] Maintainer reviewed diff
