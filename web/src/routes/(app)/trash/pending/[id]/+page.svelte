@@ -126,10 +126,10 @@
 		}
 
 		await tick();
-		if (focusTarget === 'status') statusBox?.focus({ preventScroll: true });
+		if (focusTarget === 'status') statusBox?.focus();
 		else if (focusTarget === 'not-found')
-			notFoundHeading?.focus({ preventScroll: true });
-		else retryButton?.focus({ preventScroll: true });
+			notFoundHeading?.focus();
+		else retryButton?.focus();
 	}
 
 	// SvelteKit can reuse this component when only the receipt id changes, so

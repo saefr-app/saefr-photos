@@ -31,6 +31,7 @@
 	let sentinel = $state<HTMLDivElement | null>(null);
 	let observer: IntersectionObserver | null = null;
 	let list = $state<HTMLUListElement | null>(null);
+	let stateHeading = $state<HTMLHeadingElement | null>(null);
 
 	function errorOf(caught: unknown): ApiError {
 		if (caught instanceof ApiRequestError) return caught.api;
@@ -65,7 +66,7 @@
 		await tick();
 		const sameRow = list?.querySelector<HTMLElement>(`[data-receipt-id="${id}"]`);
 		if (sameRow) {
-			rowControl(sameRow)?.focus({ preventScroll: true });
+			rowControl(sameRow)?.focus();
 			return;
 		}
 		const rows = list
@@ -73,12 +74,10 @@
 			: [];
 		if (rows.length > 0) {
 			const target = rows[Math.min(Math.max(removedIndex, 0), rows.length - 1)];
-			rowControl(target)?.focus({ preventScroll: true });
+			rowControl(target)?.focus();
 			return;
 		}
-		document
-			.querySelector<HTMLElement>('[data-receipt-state-heading]')
-			?.focus({ preventScroll: true });
+		stateHeading?.focus();
 	}
 
 	async function retryReceipt(receipt: DeletionReceipt): Promise<void> {
@@ -182,7 +181,7 @@
 
 	{#if !assetsAvailable}
 		<div class="state" role="status">
-			<h2 tabindex="-1" data-receipt-state-heading>Pending deletions unavailable</h2>
+			<h2 tabindex="-1" bind:this={stateHeading} data-receipt-state-heading>Pending deletions unavailable</h2>
 			<p>This account does not have access to the photo library.</p>
 		</div>
 	{:else if !deletions.hasLoaded && (deletions.status === 'idle' || deletions.status === 'loading')}
@@ -194,7 +193,7 @@
 		</div>
 	{:else if deletions.status === 'error'}
 		<div class="state" role="alert">
-			<h2 tabindex="-1" data-receipt-state-heading>Pending deletions could not be loaded</h2>
+			<h2 tabindex="-1" bind:this={stateHeading} data-receipt-state-heading>Pending deletions could not be loaded</h2>
 			<p>{deletions.error?.message ?? 'Try again in a moment.'}</p>
 			<button
 				type="button"
@@ -207,7 +206,7 @@
 		</div>
 	{:else if deletions.status === 'ready' && deletions.items.length === 0}
 		<div class="state">
-			<h2 tabindex="-1" data-receipt-state-heading>No pending deletions</h2>
+			<h2 tabindex="-1" bind:this={stateHeading} data-receipt-state-heading>No pending deletions</h2>
 			<p>Accepted deletions that still need storage will appear here.</p>
 		</div>
 	{:else}

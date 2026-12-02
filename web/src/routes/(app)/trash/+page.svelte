@@ -34,6 +34,7 @@
 	let sentinel = $state<HTMLDivElement | null>(null);
 	let observer: IntersectionObserver | null = null;
 	let grid = $state<HTMLDivElement | null>(null);
+	let stateHeading = $state<HTMLHeadingElement | null>(null);
 
 	function indexOfItem(id: string): number {
 		return trash.items.findIndex((item) => item.id === id);
@@ -54,7 +55,7 @@
 		const names = nameNodes();
 		const target = names[Math.min(Math.max(removedIndex, 0), names.length - 1)];
 		if (target) {
-			target.focus({ preventScroll: true });
+			target.focus();
 			return;
 		}
 		await focusStateHeading();
@@ -64,16 +65,14 @@
 	async function focusAfterRefresh(): Promise<void> {
 		await tick();
 		const first = nameNodes()[0];
-		if (first) first.focus({ preventScroll: true });
+		if (first) first.focus();
 		else await focusStateHeading();
 	}
 
 	/** Fallback for an empty or failed list: its visible state heading. */
 	async function focusStateHeading(): Promise<void> {
 		await tick();
-		document
-			.querySelector<HTMLElement>('[data-trash-state-heading]')
-			?.focus({ preventScroll: true });
+		stateHeading?.focus();
 	}
 
 	/** Put focus back on a still-present row control after an inline failure. */
@@ -83,7 +82,7 @@
 		grid
 			?.querySelector<HTMLElement>(`[data-trash-item="${id}"]`)
 			?.querySelector<HTMLElement>(attribute)
-			?.focus({ preventScroll: true });
+			?.focus();
 	}
 
 	function errorOf(caught: unknown): ApiError {
@@ -332,7 +331,7 @@
 
 	{#if !assetsAvailable}
 		<div class="state" role="status">
-			<h2 tabindex="-1" data-trash-state-heading>Trash unavailable</h2>
+			<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash unavailable</h2>
 			<p>This account does not have access to the photo library.</p>
 		</div>
 	{:else if !trash.hasLoaded && (trash.status === 'idle' || trash.status === 'loading')}
@@ -344,7 +343,7 @@
 		</div>
 	{:else if trash.status === 'error'}
 		<div class="state" role="alert">
-			<h2 tabindex="-1" data-trash-state-heading>Trash could not be loaded</h2>
+			<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash could not be loaded</h2>
 			<p>{trash.error?.message ?? 'Try again in a moment.'}</p>
 			<button
 				type="button"
@@ -358,7 +357,7 @@
 	{:else if trash.status === 'ready' && trash.items.length === 0}
 		<div class="state">
 			<Check size={26} aria-hidden="true" />
-			<h2 tabindex="-1" data-trash-state-heading>Trash is empty</h2>
+			<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash is empty</h2>
 			<p>Photos you move to Trash will appear here.</p>
 		</div>
 	{:else}
