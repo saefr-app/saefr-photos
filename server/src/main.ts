@@ -1,23 +1,38 @@
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
 import { type NestFastifyApplication } from '@nestjs/platform-fastify';
 
-import { RuntimeConfigError } from './runtime-config.js';
+import { parseTrustProxy, RuntimeConfigError } from './runtime-config.js';
 import { safeErrorCode } from './errors/safe-error-code.js';
 import { registerAssetAccess } from './auth/asset-lockdown.js';
 import { AuthSessionService } from './auth/auth-session.service.js';
 import { M12ApplicationReadinessService } from './storage/m12-application-readiness.service.js';
 import { createHttpAdapter } from './http-adapter.js';
 
+/** Mirror ConfigModule's env files before Fastify is constructed. */
+function loadEnvironmentFiles(): void {
+  for (const path of [
+    resolve(process.cwd(), '../.env'),
+    resolve(process.cwd(), '.env'),
+  ]) {
+    if (existsSync(path)) process.loadEnvFile(path);
+  }
+}
+
 async function bootstrap(): Promise<void> {
   let app: NestFastifyApplication | undefined;
 
   try {
+    loadEnvironmentFiles();
+    const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
     const { AppModule } = await import('./app.module.js');
 
     app = await NestFactory.create<NestFastifyApplication>(
       AppModule,
-      createHttpAdapter(),
+      createHttpAdapter(trustProxy),
       { abortOnError: false },
     );
 

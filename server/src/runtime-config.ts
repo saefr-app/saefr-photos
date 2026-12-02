@@ -57,6 +57,45 @@ function hostname(value: string): boolean {
   );
 }
 
+export type TrustProxySetting = false | string[];
+
+function proxyEntry(value: string): boolean {
+  if (value === 'loopback' || value === 'uniquelocal') return true;
+
+  const [address, prefix, ...rest] = value.split('/');
+  const version = isIP(address ?? '');
+
+  if (rest.length > 0 || version === 0) return false;
+  if (prefix === undefined) return true;
+  if (!/^[0-9]+$/.test(prefix)) return false;
+
+  const length = Number(prefix);
+  return length >= 0 && length <= (version === 4 ? 32 : 128);
+}
+
+/**
+ * Proxy trust is opt-in and narrow. Boolean `true` and `*` would trust an
+ * arbitrary internet peer's X-Forwarded-For chain, so they fail closed.
+ */
+export function parseTrustProxy(value: string | undefined): TrustProxySetting {
+  if (value === undefined) return false;
+
+  const normalized = value.trim();
+  if (normalized === 'false') return false;
+
+  const entries = normalized.split(',').map((entry) => entry.trim());
+  if (
+    entries.length === 0 ||
+    entries.some((entry) => entry === '' || !proxyEntry(entry))
+  ) {
+    throw new RuntimeConfigError(
+      'TRUST_PROXY must be false, loopback, uniquelocal or an explicit CIDR/IP list',
+    );
+  }
+
+  return entries;
+}
+
 export function validateRuntimeConfig(
   env: Record<string, unknown>,
 ): Record<string, unknown> {
@@ -81,6 +120,8 @@ export function validateRuntimeConfig(
       'POSTGRES_HOST must be an IP address or hostname',
     );
   }
+
+  const trustProxy = parseTrustProxy(optional(env, 'TRUST_PROXY', 'false'));
 
   const storageRoot = optional(
     env,
@@ -124,5 +165,6 @@ export function validateRuntimeConfig(
     POSTGRES_PASSWORD: required(env, 'POSTGRES_PASSWORD'),
     STORAGE_ROOT: resolve(storageRoot),
     APP_ORIGIN: origin,
+    TRUST_PROXY: trustProxy,
   };
 }
