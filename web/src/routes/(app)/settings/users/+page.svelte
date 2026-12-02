@@ -725,7 +725,7 @@
 	.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
 	.page-heading h2 { margin: 0; font-size: 24px; letter-spacing: -.04em; }
 	.page-heading p:last-child { margin: 8px 0 0; color: var(--color-text-secondary); line-height: 1.6; }
-	.eyebrow { margin: 0 0 10px; color: var(--color-text-disabled); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+	.eyebrow { margin: 0 0 10px; color: var(--color-text-muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
 	.add-user { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 2px; border: 0; background: transparent; padding: 8px 0; color: var(--color-text-primary); font: inherit; cursor: pointer; white-space: nowrap; }
 	.add-user:hover { opacity: .72; }
 	.add-user:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: 4px; }
@@ -736,7 +736,7 @@
 	.user-copy { display: grid; gap: 4px; min-width: 0; }
 	.user-copy strong { overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 	.meta { display: flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: 12px; }
-	.meta .disabled { color: var(--color-text-disabled); }
+	.meta .disabled { color: var(--color-text-muted); }
 
 	.row-actions { position: relative; }
 	.icon-action { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--color-text-secondary); cursor: pointer; }
@@ -789,7 +789,7 @@
 	input { min-height: 44px; border: 0; border-radius: 9px; background: var(--color-input); padding: 10px 12px; color: var(--color-text-primary); }
 	input:focus { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 	input[aria-invalid='true'] { outline: 1px solid var(--color-danger); outline-offset: 0; }
-	.hint { margin: 0; color: var(--color-text-disabled); font-size: 12px; line-height: 1.45; }
+	.hint { margin: 0; color: var(--color-text-muted); font-size: 12px; line-height: 1.45; }
 	.field-error, .form-error { margin: 0; color: var(--color-danger); font-size: 12px; line-height: 1.45; }
 	.dialog-actions { display: flex; justify-content: flex-end; gap: 20px; margin-top: 4px; }
 	:global(.spin) { animation: spin 900ms linear infinite; }

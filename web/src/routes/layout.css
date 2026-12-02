@@ -16,6 +16,7 @@
 	--color-input-focus: #252b2a;
 	--color-text-primary: #f5f6f6;
 	--color-text-secondary: #9ba4a1;
+	--color-text-muted: #8e9894;
 	--color-text-disabled: #707a76;
 	--color-brand: #0f766e;
 	--color-brand-highlight: #5eead4;
@@ -49,6 +50,7 @@
 	--color-input-focus: #dde3df;
 	--color-text-primary: #121615;
 	--color-text-secondary: #4c5753;
+	--color-text-muted: #5c6661;
 	--color-text-disabled: #77827d;
 	--color-brand: #0f766e;
 	--color-brand-highlight: #0f766e;

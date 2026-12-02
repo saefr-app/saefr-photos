@@ -98,7 +98,7 @@
 	}
 	.eyebrow {
 		margin: 0 0 10px;
-		color: var(--color-text-disabled);
+		color: var(--color-text-muted);
 		font-size: 12px;
 		letter-spacing: 0.14em;
 		text-transform: uppercase;
@@ -183,7 +183,7 @@
 	}
 	.hint {
 		margin: 6px 0 0;
-		color: var(--color-text-disabled);
+		color: var(--color-text-muted);
 		font-size: 12px;
 		line-height: 1.5;
 	}

@@ -2,7 +2,7 @@
 
 - **Status:** Awaiting review
 - **Branch and base commit:** `feat/web-appearance-theme` from `origin/integration` (`e252a57`)
-- **Implemented commit:** pending review
+- **Implementation commits:** `a12c642` (theme support), `79c2c2b` (docs), `db51df2` (first-paint CSP nonce); contrast follow-up commit on this branch
 - **Date:** 2026-12-02
 - **Issue:** <https://github.com/saefr-app/saefr-photos/issues/20>
 
@@ -131,6 +131,118 @@ Verified behaviour:
 - The restore toast was verified through DOM/computed styles immediately after the click.
   Screenshot capture latency exceeded the 3.6 s toast lifetime in some runs, so the
   software evidence is the computed-style check rather than a toast screenshot.
+
+## Follow-up: Issue #20 contrast DoD fix
+
+An independent Chromium pass confirmed the palette, routes and pre-paint timing,
+but found `--color-text-disabled` used for informative 12px labels and hints as
+well as disabled controls. Measured ratios were Light canvas 3.63, elevated 3.98,
+input 3.28; Dark canvas 4.45, elevated 3.76, input 3.50 — all below the 4.5:1
+normal-text requirement. WCAG 1.4.3 exempts inactive components, so the fix
+separates the two meanings instead of raising the disabled colour.
+
+New semantic token in `web/src/routes/layout.css`:
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--color-text-muted` | `#5C6661` | `#8E9894` | Informative low-emphasis labels, hints and metadata |
+
+Switched from `--color-text-disabled` to `--color-text-muted`: the Settings
+eyebrow and section descriptions (`settings/+layout.svelte`), the Account eyebrow
+and `dt` labels, the Appearance eyebrow and hint, the Security eyebrow and
+password hint, the Sessions eyebrow, and the Administration eyebrow, the
+`Disabled` account-status label and dialog hints (`settings/users`).
+`--color-text-disabled` remains only on genuinely disabled controls
+(`:disabled` submit, text and icon actions), where WCAG 1.4.3 sets no minimum.
+The decorative failed-thumbnail placeholders (`PhotoTile`, `TrashTile`) were
+audited and left on the disabled token: they are `aria-hidden` icons, not text,
+and already exceed 3:1 non-text contrast on their surfaces (Light 3.28, Dark
+3.50).
+
+Static WCAG ratios for the new token across every semantic surface:
+
+| Surface | Light | Dark |
+| --- | --- | --- |
+| canvas | 5.43 | 6.64 |
+| viewer | 5.00 | 6.46 |
+| elevated | 5.95 | 5.62 |
+| input | 4.90 | 5.23 |
+| input-focus | 4.57 | 4.85 |
+| palette-muted | 5.23 | 5.92 |
+| palette-accent | 4.76 | 4.61 |
+| **minimum** | **4.57** | **4.61** |
+
+The review's suggested candidates (`#5F6964` / `#848E8A`) clear 4.5:1 on the
+surfaces where this text actually appears, but fall to 4.37 (Light
+`input-focus`) and 4.05 (Dark `palette-accent`). The shipped values were nudged
+only enough to clear 4.5:1 on every semantic surface, so the token is safe
+wherever it is composed.
+
+### Browser contrast audit
+
+Method: Chrome DevTools MCP against the same in-memory synthetic API, served on
+a unique free port (`127.0.0.1:61319`) with Vite on a unique free port
+(`localhost:52485`). For each route the audit walks every rendered text node,
+composites its computed colour over the nearest opaque ancestor background
+(including alpha layers), and compares against the 4.5:1 normal-text / 3:1
+large-text thresholds. Transitions and animations are disabled while the
+resolved `data-theme` is switched, so measurements are settled rather than
+mid-transition. Disabled controls are recorded but exempt. The `/settings/users`
+pass was additionally reloaded from a real persisted `saefr-theme=dark`
+preference (`data-theme=dark` with `localStorage.saefr-theme=dark`) and
+produced the same numbers.
+
+| Surface | Text nodes | Failures Light | Failures Dark |
+| --- | --- | --- | --- |
+| `/settings/account` | 31 | 0 | 0 |
+| `/settings/account` + sign-out modal | 35 | 0 | 0 |
+| `/settings/appearance` | 28 | 0 | 0 |
+| `/settings/security` | 30 | 0 | 0 |
+| `/settings/security` + logout modal | 34 | 0 | 0 |
+| `/settings/sessions` | 28 | 0 | 0 |
+| `/settings/users` | 30 | 0 | 0 |
+| `/settings/users` + Add-user modal | 39 | 0 | 0 |
+| `/photos` | 9 | 0 | 0 |
+| `/photos` + upload panel (error row) | 11 | 0 | 0 |
+| `/photos/[id]` viewer | 2 | 0 | 0 |
+| `/trash` | 10 | 0 | 0 |
+| `/trash/pending` | 13 | 0 | 0 |
+| `/login` (anonymous, 401 `/me`) | 7 | 0 | 0 |
+
+Representative measured ratios (computed style, both themes):
+
+| Element | Light | Dark |
+| --- | --- | --- |
+| Settings eyebrow and nav description (canvas) | 5.43 | 6.64 |
+| Account `dt` (canvas) | 5.43 | 6.64 |
+| Appearance hint (canvas) | 5.43 | 6.64 |
+| Security password hint (canvas) | 5.43 | 6.64 |
+| `Disabled` status label (canvas) | 5.43 | 6.64 |
+| Users dialog hint (elevated) | 5.95 | 5.62 |
+| Login eyebrow (brand) | 5.00 | 13.34 |
+
+Limits of this pass:
+
+- Both palettes are attribute-scoped under `[data-theme]`, so switching
+  `data-theme` on a loaded document is equivalent to a reload for computed
+  colours; the dark values were also confirmed after a real dark-preference
+  reload on `/settings/users`.
+- Pre-paint timing was not re-recorded here; the earlier explicit Light
+  (22 ms / FP372), Dark (21 ms / FP212) and Auto (63 ms / FP348) measurements on
+  Vite dev remain the evidence for the first-paint script.
+- Disabled controls remain below 4.5:1 by design and are exempt under WCAG
+  1.4.3; they are not counted as failures.
+- The audit covers rendered text in the desktop viewport; mobile layout reuses
+  the same tokens and was not separately re-measured in this follow-up.
+
+### Automated checks after the fix
+
+| Command | Environment | Outcome |
+| --- | --- | --- |
+| `npm ci` | Windows 11, Node v26.3.0, npm 12.0.2 | PASS — 90 packages |
+| `npm run check` | same | PASS — 4597 files, 0 errors, 0 warnings |
+| `npm test` | same | PASS — 19 files, 174 tests |
+| `npm run build` | same | PASS — adapter-auto reports no production target, as before |
 
 ## Security and data safety
 

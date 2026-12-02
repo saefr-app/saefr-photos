@@ -34,7 +34,8 @@ Use one CSS-variable token layer. Components and Tailwind utilities must consume
 | `--color-viewer` | `#0D0F12` | Immersive viewer surface |
 | `--color-text-primary` | `#F5F6F6` | Headings, active chrome, primary actions |
 | `--color-text-secondary` | `#9BA4A1` | Supporting copy, inactive labels |
-| `--color-text-disabled` | `#707A76` | Disabled and unavailable controls only |
+| `--color-text-muted` | `#8E9894` | Informative low-emphasis labels, hints and metadata; still meets 4.5:1 |
+| `--color-text-disabled` | `#707A76` | Genuinely disabled controls only (WCAG 1.4.3 inactive exemption) |
 | `--color-elevated` | `#1A1F1E` | Menus, dialogs, upload panel, toasts |
 | `--color-input` | `#202524` | Borderless filled fields |
 | `--color-brand` | `#0F766E` | Sparse intentional brand emphasis |
