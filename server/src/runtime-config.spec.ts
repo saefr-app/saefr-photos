@@ -112,6 +112,43 @@ describe('validateRuntimeConfig', () => {
     ).toThrow(RuntimeConfigError);
   });
 
+  it('disables proxy trust by default', () => {
+    expect(validateRuntimeConfig(required).TRUST_PROXY).toBe(false);
+    expect(
+      validateRuntimeConfig({ ...required, TRUST_PROXY: 'false' }).TRUST_PROXY,
+    ).toBe(false);
+  });
+
+  it.each([
+    ['loopback', ['loopback']],
+    ['uniquelocal', ['uniquelocal']],
+    ['127.0.0.1,172.16.0.0/12', ['127.0.0.1', '172.16.0.0/12']],
+    ['loopback,uniquelocal', ['loopback', 'uniquelocal']],
+    ['::1,fd00::/8', ['::1', 'fd00::/8']],
+    [' 10.0.0.0/8 , 192.168.0.1 ', ['10.0.0.0/8', '192.168.0.1']],
+  ])('accepts narrow TRUST_PROXY value %s', (value, expected) => {
+    expect(
+      validateRuntimeConfig({ ...required, TRUST_PROXY: value }).TRUST_PROXY,
+    ).toEqual(expected);
+  });
+
+  it.each([
+    'true',
+    '*',
+    'TRUE',
+    '0.0.0.0/33',
+    '::1/129',
+    '127.0.0.1/abc',
+    'not-an-ip',
+    'loopback,',
+    'loopback,,uniquelocal',
+    'all',
+  ])('rejects unsafe or malformed TRUST_PROXY value %s', (value) => {
+    expect(() =>
+      validateRuntimeConfig({ ...required, TRUST_PROXY: value }),
+    ).toThrow(RuntimeConfigError);
+  });
+
   it('requires HTTPS origin in production', () => {
     expect(() =>
       validateRuntimeConfig({ ...required, NODE_ENV: 'production' }),
