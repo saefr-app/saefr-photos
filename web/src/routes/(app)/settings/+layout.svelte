@@ -58,7 +58,12 @@
 	.settings-link small { grid-column: 1 / -1; color: var(--color-text-muted); font-size: 12px; }
 	.settings-link.active small { color: var(--color-text-secondary); }
 	.settings-main { min-width: 0; }
-	@media (max-width: 899px) {
+	/*
+	 * The shell sidebar expands to 216px at 900px. Keeping the two-column
+	 * settings grid there left only a 356px content column, so stack the
+	 * section nav until the shell has room for both columns (1104px+).
+	 */
+	@media (max-width: 1103px) {
 		.settings-layout { display: block; }
 		.settings-nav { flex-flow: row wrap; gap: 0 20px; margin-bottom: 28px; }
 		.settings-nav .eyebrow { width: 100%; margin-bottom: 4px; }

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle } from '@lucide/svelte';
+	import { goto } from '$app/navigation';
 	import type { ApiError } from '#lib/api';
 	import {
 		PASSWORD_MAX_LENGTH,
@@ -17,6 +18,8 @@
 	let show = $state({ current: false, next: false, confirm: false });
 	let formState = $state<FormState>('idle');
 	let message = $state('');
+	let signingOut = $state(false);
+	let signOutError = $state('');
 
 	const fields: Array<{ field: Field; label: string; inputName: string }> = [
 		{ field: 'current', label: 'Current password', inputName: 'current' },
@@ -81,6 +84,20 @@
 		formState = 'success';
 		message = 'Password changed. Your session has been cleared; sign in again to continue.';
 	}
+
+	async function signOut() {
+		signingOut = true;
+		signOutError = '';
+		const result = await session.signOut();
+		signingOut = false;
+		if (!result.ok) {
+			signOutError = result.error.message;
+			return;
+		}
+		// The guard would otherwise send an anonymous visitor on this route to
+		// /login with this path as `next`; go straight to a clean login instead.
+		await goto('/login', { replaceState: true });
+	}
 </script>
 
 <svelte:head><title>Change password · Saefr</title></svelte:head>
@@ -123,6 +140,16 @@
 				{#if formState === 'loading'}<LoaderCircle class="spin" size={18} aria-hidden="true" /><span>Saving…</span>{:else}<span>Change password</span><ArrowRight size={18} aria-hidden="true" />{/if}
 			</button>
 		</form>
+
+		{#if forced}
+			<div class="switch-account">
+				<p>Need to use another account? Sign out and return to the sign-in screen.</p>
+				<button type="button" class="signout-button" onclick={signOut} disabled={signingOut || formState === 'loading'}>
+					{signingOut ? 'Signing out…' : 'Sign out'}
+				</button>
+				{#if signOutError}<p class="form-message" role="alert">{signOutError}</p>{/if}
+			</div>
+		{/if}
 	</section>
 </main>
 
@@ -151,6 +178,11 @@
 	.submit-button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; margin-top: 4px; border: 0; border-radius: 9px; color: var(--color-canvas); background: var(--color-text-primary); font-weight: 600; cursor: pointer; transition: opacity 160ms ease; }
 	.submit-button:hover:not(:disabled) { opacity: .82; }
 	.submit-button:disabled { color: var(--color-text-disabled); background: var(--color-input); cursor: wait; }
+	.switch-account { display: grid; justify-items: start; gap: 8px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--color-border-subtle); }
+	.switch-account p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.5; }
+	.signout-button { display: inline-flex; align-items: center; min-height: 44px; border: 0; background: transparent; padding: 8px 0; color: var(--color-text-primary); font: inherit; font-weight: 600; cursor: pointer; }
+	.signout-button:hover:not(:disabled) { opacity: .72; }
+	.signout-button:disabled { color: var(--color-text-disabled); cursor: default; }
 	:global(.spin) { animation: spin 900ms linear infinite; }
 	@keyframes spin { to { transform: rotate(360deg); } }
 	@media (max-width: 480px) { .auth-page { padding: 24px 16px; } .intro { margin-top: 44px; } }

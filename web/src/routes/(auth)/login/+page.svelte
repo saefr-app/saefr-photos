@@ -161,7 +161,8 @@
 	.field { display: grid; gap: 8px; }
 	label { color: var(--color-text-primary); font-size: 13px; font-weight: 500; }
 	input { width: 100%; height: 46px; border: 0; border-radius: 9px; padding: 0 14px; color: var(--color-text-primary); background: var(--color-input); outline: none; transition: background 160ms ease, box-shadow 160ms ease; }
-	input::placeholder { color: var(--color-text-secondary); opacity: .8; }
+	/* Full-opacity secondary keeps placeholder text at 6.1:1 in both themes. */
+	input::placeholder { color: var(--color-text-secondary); opacity: 1; }
 	input:focus { background: var(--color-input-focus); box-shadow: 0 0 0 2px var(--color-focus); }
 	input[aria-invalid='true'] { box-shadow: 0 0 0 1px var(--color-danger); }
 	.password-wrap { position: relative; }
