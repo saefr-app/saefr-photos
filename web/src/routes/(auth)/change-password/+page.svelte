@@ -60,6 +60,7 @@
 	}
 
 	async function changePassword() {
+		if (signingOut) return;
 		formState = 'idle';
 		message = '';
 		if (
@@ -136,14 +137,13 @@
 
 			<p class="requirements"><KeyRound size={14} aria-hidden="true" /> Use {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters. A successful change signs you out on this device.</p>
 			{#if message}<p class:success={formState === 'success'} class="form-message" role={formState === 'failure' ? 'alert' : 'status'} aria-live="polite">{message}</p>{/if}
-			<button class="submit-button" type="submit" disabled={formState === 'loading' || formState === 'success'}>
+			<button class="submit-button" type="submit" disabled={signingOut || formState === 'loading' || formState === 'success'}>
 				{#if formState === 'loading'}<LoaderCircle class="spin" size={18} aria-hidden="true" /><span>Saving…</span>{:else}<span>Change password</span><ArrowRight size={18} aria-hidden="true" />{/if}
 			</button>
 		</form>
 
 		{#if forced}
 			<div class="switch-account">
-				<p>Need to use another account? Sign out and return to the sign-in screen.</p>
 				<button type="button" class="signout-button" onclick={signOut} disabled={signingOut || formState === 'loading'}>
 					{signingOut ? 'Signing out…' : 'Sign out'}
 				</button>

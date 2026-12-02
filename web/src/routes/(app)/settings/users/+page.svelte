@@ -791,7 +791,7 @@
 	.more-error p { margin: 0; font-size: 13px; line-height: 1.5; }
 	.notice { margin: 18px 0 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.5; }
 	.notice.error { color: var(--color-danger); }
-	.row-notice { grid-column: 1 / -1; margin: 0 0 8px; padding-left: 48px; }
+	.row-notice { grid-column: 1 / -1; margin: 0 0 8px; padding-left: 48px; overflow-wrap: anywhere; }
 	.empty { margin-top: 44px; color: var(--color-text-secondary); line-height: 1.6; }
 	.state { display: grid; justify-items: start; gap: 8px; margin-top: 40px; color: var(--color-text-secondary); line-height: 1.6; }
 	.state p { margin: 0; }

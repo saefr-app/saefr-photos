@@ -98,11 +98,10 @@
 
 		// The gallery reuses its owner-scoped cache when this mount is the
 		// return from the viewer; every other mount starts a fresh first page.
-		const returned = gallery.consumeReturnedFromGallery();
+		const restoreFocusId = gallery.consumeReturnedFromGallery();
 		const restoring =
-			returned && gallery.belongsToCurrentUser && gallery.hasLoaded;
+			restoreFocusId !== null && gallery.belongsToCurrentUser && gallery.hasLoaded;
 		const restoreY = gallery.scrollY;
-		const restoreFocusId = restoring ? gallery.openedTileId : null;
 
 		// SvelteKit may scroll the outgoing page to the top while mounting. Keep
 		// that transient position out of the remembered gallery offset.
@@ -124,6 +123,7 @@
 				if (disposed) return;
 				window.scrollTo(0, restoreY);
 				await nextFrame();
+				if (disposed) return;
 				suppressScroll = false;
 				focusOpenedTile(restoreFocusId);
 			})();
