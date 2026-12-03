@@ -71,6 +71,8 @@ describe('login transport', () => {
 		expect(headers['Content-Type']).toBe('application/json');
 		expect(headers['X-Saefr-Login']).toBe('1');
 		expect(headers['X-CSRF-Token']).toBeUndefined();
+		// This proves only that the app does not add a Cookie header. The
+		// browser still attaches same-origin cookies outside the fetch init.
 		expect(headers.Cookie).toBeUndefined();
 		expect(result.csrfToken).toBe('csrf-from-login');
 		expect(fetchMock).toHaveBeenCalledTimes(1);

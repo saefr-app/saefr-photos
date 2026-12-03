@@ -35,6 +35,7 @@ import {
   type ActorRequest,
   clearSessionCookie,
   exactOrigin,
+  hasSessionCookie,
   PublicRoute,
   sessionCookie,
 } from './request-auth.js';
@@ -113,7 +114,7 @@ export class AuthController {
       request.headers['content-type']?.split(';', 1)[0].trim().toLowerCase() !==
         'application/json' ||
       request.headers.authorization !== undefined ||
-      request.headers.cookie !== undefined
+      hasSessionCookie(request, this.config)
     )
       throw new BadRequestException('Invalid request');
     const body = bodyFields(request.body, ['username', 'password']);

@@ -18,6 +18,7 @@ import {
   clearSessionCookie,
   cookieName,
   exactOrigin,
+  hasSessionCookie,
   sessionCookie,
   sessionCredential,
 } from './request-auth.js';
@@ -75,6 +76,69 @@ describe('browser credential policy', () => {
         development,
       ),
     ).toThrow();
+  });
+
+  it('detects only the active session cookie name', () => {
+    const productionName = cookieName(production);
+    const developmentName = cookieName(development);
+
+    expect(
+      hasSessionCookie(
+        request({ cookie: `${productionName}=token` }),
+        production,
+      ),
+    ).toBe(true);
+    expect(
+      hasSessionCookie(
+        request({ cookie: `foreign=1; ${productionName}=token; other=2` }),
+        production,
+      ),
+    ).toBe(true);
+    expect(
+      hasSessionCookie(
+        request({ cookie: `${productionName}=a; ${productionName}=b` }),
+        production,
+      ),
+    ).toBe(true);
+    expect(hasSessionCookie(request({}), production)).toBe(false);
+    expect(hasSessionCookie(request({ cookie: '' }), production)).toBe(false);
+    expect(
+      hasSessionCookie(request({ cookie: 'unrelated=1' }), production),
+    ).toBe(false);
+    expect(
+      hasSessionCookie(
+        request({ cookie: `${developmentName}=token` }),
+        production,
+      ),
+    ).toBe(false);
+    expect(
+      hasSessionCookie(
+        request({ cookie: `foreign=${productionName}` }),
+        production,
+      ),
+    ).toBe(false);
+
+    expect(
+      hasSessionCookie(
+        request({ cookie: `${developmentName}=token` }),
+        development,
+      ),
+    ).toBe(true);
+    expect(
+      hasSessionCookie(
+        request({ cookie: `${developmentName}=a; ${developmentName}=b` }),
+        development,
+      ),
+    ).toBe(true);
+    expect(
+      hasSessionCookie(
+        request({ cookie: `${productionName}=token` }),
+        development,
+      ),
+    ).toBe(false);
+    expect(
+      hasSessionCookie(request({ cookie: 'unrelated=1' }), development),
+    ).toBe(false);
   });
 });
 
