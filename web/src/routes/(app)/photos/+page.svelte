@@ -109,11 +109,24 @@
 
 		if (!restoring) void gallery.reload();
 
+		const main = document.querySelector<HTMLElement>('main');
+		const mainStyle = main ? getComputedStyle(main) : null;
+		const scrollTarget: HTMLElement | null =
+			main &&
+			mainStyle &&
+			(mainStyle.overflowY === 'auto' || mainStyle.overflowY === 'scroll')
+				? main
+				: null;
+
 		function onScroll() {
 			if (suppressScroll) return;
-			gallery.recordScroll(window.scrollY);
+			gallery.recordScroll(scrollTarget ? scrollTarget.scrollTop : window.scrollY);
 		}
-		window.addEventListener('scroll', onScroll, { passive: true });
+		if (scrollTarget) {
+			scrollTarget.addEventListener('scroll', onScroll, { passive: true });
+		} else {
+			window.addEventListener('scroll', onScroll, { passive: true });
+		}
 
 		if (restoring) {
 			void (async () => {
@@ -121,7 +134,8 @@
 				await nextFrame();
 				await nextFrame();
 				if (disposed) return;
-				window.scrollTo(0, restoreY);
+				if (scrollTarget) scrollTarget.scrollTo(0, restoreY);
+				else window.scrollTo(0, restoreY);
 				await nextFrame();
 				if (disposed) return;
 				suppressScroll = false;
@@ -136,14 +150,18 @@
 					if (entries.some((entry) => entry.isIntersecting))
 						void gallery.loadMore();
 				},
-				{ rootMargin: '900px 0px' }
+				{ root: scrollTarget, rootMargin: '900px 0px' }
 			);
 			observer.observe(sentinel);
 		}
 
 		return () => {
 			disposed = true;
-			window.removeEventListener('scroll', onScroll);
+			if (scrollTarget) {
+				scrollTarget.removeEventListener('scroll', onScroll);
+			} else {
+				window.removeEventListener('scroll', onScroll);
+			}
 			observer?.disconnect();
 			observer = null;
 		};

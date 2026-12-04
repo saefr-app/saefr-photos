@@ -96,7 +96,13 @@ describe('GalleryShell sticky topbar and sidebar navigation', () => {
 		await tick();
 
 		const header = document.querySelector('header.topbar');
+		const shellBody = document.querySelector('.shell-body');
+		const sidebar = shellBody?.querySelector('aside.sidebar');
+		const main = shellBody?.querySelector('main');
 		expect(header).not.toBeNull();
+		expect(shellBody).not.toBeNull();
+		expect(sidebar).not.toBeNull();
+		expect(main).not.toBeNull();
 		expect(header?.querySelector('a.wordmark')?.getAttribute('href')).toBe('/photos');
 		expect(header?.querySelector('a.wordmark')?.textContent).toContain('Saefr');
 

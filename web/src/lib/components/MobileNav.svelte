@@ -40,7 +40,7 @@
 			display: grid;
 			grid-template-columns: repeat(3, 1fr);
 			padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
-			background: var(--color-canvas);
+			background: var(--color-shell);
 		}
 
 		.mobile-nav a {

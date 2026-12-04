@@ -231,6 +231,15 @@
 		let disposed = false;
 		void trash.reload();
 
+		const main = document.querySelector<HTMLElement>('main');
+		const mainStyle = main ? getComputedStyle(main) : null;
+		const scrollRoot =
+			main &&
+			mainStyle &&
+			(mainStyle.overflowY === 'auto' || mainStyle.overflowY === 'scroll')
+				? main
+				: null;
+
 		if (sentinel) {
 			observer = new IntersectionObserver(
 				(entries) => {
@@ -238,7 +247,7 @@
 					if (entries.some((entry) => entry.isIntersecting))
 						void trash.loadMore();
 				},
-				{ rootMargin: '900px 0px' }
+				{ root: scrollRoot, rootMargin: '900px 0px' }
 			);
 			observer.observe(sentinel);
 		}
