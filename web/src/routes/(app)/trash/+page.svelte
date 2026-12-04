@@ -5,14 +5,15 @@
 		ApiRequestError,
 		lifecycleEtag,
 		permanentlyDeleteAsset,
-		restoreAsset,
 		type ApiError,
 		type TrashPageItem
 	} from '#lib/api';
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
 	import DeletePermanentlyDialog from '#lib/components/trash/DeletePermanentlyDialog.svelte';
 	import TrashTile from '#lib/components/trash/TrashTile.svelte';
+	import PhotoViewer from '#lib/components/viewer/PhotoViewer.svelte';
 	import { toast } from '#lib/feedback/toast.svelte';
+	import { neighborAssets } from '#lib/gallery/navigation';
 	import { session } from '#lib/session';
 	import { trash } from '#lib/trash/trash.svelte';
 
@@ -24,8 +25,7 @@
 		trash.status === 'ready' && trash.nextCursor !== null
 	);
 
-	let busyId = $state<string | null>(null);
-	let itemErrors = $state<Record<string, string>>({});
+	let viewerAssetId = $state<string | null>(null);
 	let deleteTarget = $state<TrashPageItem | null>(null);
 	let deleteBusy = $state(false);
 	let deleteError = $state('');
@@ -36,37 +36,9 @@
 	let grid = $state<HTMLDivElement | null>(null);
 	let stateHeading = $state<HTMLHeadingElement | null>(null);
 
-	function indexOfItem(id: string): number {
-		return trash.items.findIndex((item) => item.id === id);
-	}
-
-	function nameNodes(): HTMLElement[] {
+	function tileNodes(): HTMLElement[] {
 		if (!grid) return [];
-		return Array.from(grid.querySelectorAll<HTMLElement>('[data-trash-name]'));
-	}
-
-	/**
-	 * After a row leaves the list, move focus to the visible filename that took
-	 * its place. Never park focus on a clipped/sr-only heading: a sighted
-	 * keyboard user must see where the hand landed.
-	 */
-	async function focusAfterRemoval(removedIndex: number): Promise<void> {
-		await tick();
-		const names = nameNodes();
-		const target = names[Math.min(Math.max(removedIndex, 0), names.length - 1)];
-		if (target) {
-			target.focus();
-			return;
-		}
-		await focusStateHeading();
-	}
-
-	/** A refresh can replace the whole list; resume at its first row. */
-	async function focusAfterRefresh(): Promise<void> {
-		await tick();
-		const first = nameNodes()[0];
-		if (first) first.focus();
-		else await focusStateHeading();
+		return Array.from(grid.querySelectorAll<HTMLElement>('[data-trash-item]'));
 	}
 
 	/** Fallback for an empty or failed list: its visible state heading. */
@@ -75,14 +47,28 @@
 		stateHeading?.focus();
 	}
 
-	/** Put focus back on a still-present row control after an inline failure. */
-	async function focusItemControl(id: string, control: 'restore' | 'delete'): Promise<void> {
+	/** A refresh can replace the whole list; resume at its first tile. */
+	async function focusAfterRefresh(): Promise<void> {
 		await tick();
-		const attribute = control === 'restore' ? '[data-trash-restore]' : '[data-trash-delete]';
-		grid
-			?.querySelector<HTMLElement>(`[data-trash-item="${id}"]`)
-			?.querySelector<HTMLElement>(attribute)
-			?.focus();
+		const first = tileNodes()[0];
+		if (first) first.focus();
+		else await focusStateHeading();
+	}
+
+	async function focusAfterViewerClose(targetId: string | null): Promise<void> {
+		await tick();
+		if (targetId && grid) {
+			const tile = grid.querySelector<HTMLElement>(
+				`[data-trash-item="${CSS.escape(targetId)}"]`
+			);
+			if (tile) {
+				tile.focus({ preventScroll: true });
+				return;
+			}
+		}
+		const first = tileNodes()[0];
+		if (first) first.focus({ preventScroll: true });
+		else await focusStateHeading();
 	}
 
 	function errorOf(caught: unknown): ApiError {
@@ -94,71 +80,17 @@
 		};
 	}
 
-	function setItemError(id: string, message: string): void {
-		itemErrors = { ...itemErrors, [id]: message };
+	function openViewer(item: TrashPageItem): void {
+		viewerAssetId = item.id;
 	}
 
-	async function restoreItem(item: TrashPageItem): Promise<void> {
-		if (busyId) return;
-		busyId = item.id;
-		setItemError(item.id, '');
-
-		const removedIndex = indexOfItem(item.id);
-		let refocusControl = false;
-
-		try {
-			await restoreAsset(item.id, lifecycleEtag(item.id, item.lifecycle_version));
-			trash.removeItem(item.id);
-			toast.show({
-				title: 'Photo restored',
-				description: `${item.filename} is back in Photos.`
-			});
-			await focusAfterRemoval(removedIndex);
-		} catch (caught) {
-			const api = errorOf(caught);
-			if (api.status === 401) {
-				session.expire();
-				return;
-			}
-			if (api.status === 412) {
-				// The listed version is stale. Refresh and let the owner reconfirm;
-				// never force a transition with an old validator.
-				await trash.reload();
-				// Only claim a refresh when it actually produced a ready list.
-				if (trash.status === 'ready') {
-					toast.show({
-						title: 'Trash refreshed',
-						description:
-							'That photo changed since it was listed. Review it and try again.'
-					});
-					await focusAfterRefresh();
-				} else {
-					await focusStateHeading();
-				}
-				return;
-			}
-			if (api.status === 404) {
-				trash.removeItem(item.id);
-				toast.show({
-					title: 'Photo not found',
-					description: 'That photo is no longer in your Trash.'
-				});
-				await focusAfterRemoval(removedIndex);
-				return;
-			}
-			setItemError(item.id, api.message);
-			// The pressed Restore button re-enables in `finally`; return focus to
-			// it so the keyboard user stays on the row that failed.
-			refocusControl = true;
-		} finally {
-			if (busyId === item.id) busyId = null;
-		}
-
-		if (refocusControl) await focusItemControl(item.id, 'restore');
+	async function closeViewer(): Promise<void> {
+		const closingId = viewerAssetId;
+		viewerAssetId = null;
+		await focusAfterViewerClose(closingId);
 	}
 
 	function openDelete(item: TrashPageItem): void {
-		setItemError(item.id, '');
 		deleteError = '';
 		deleteTarget = item;
 	}
@@ -175,7 +107,9 @@
 		deleteBusy = true;
 		deleteError = '';
 
-		const removedIndex = indexOfItem(item.id);
+		const neighbors = neighborAssets(trash.items, item.id);
+		const nextViewerId =
+			neighbors?.next?.id ?? neighbors?.previous?.id ?? null;
 
 		try {
 			const result = await permanentlyDeleteAsset(
@@ -203,7 +137,13 @@
 					description: `${item.filename} was deleted.`
 				});
 			}
-			await focusAfterRemoval(removedIndex);
+
+			if (viewerAssetId === item.id) {
+				viewerAssetId = nextViewerId;
+				if (nextViewerId === null) await focusStateHeading();
+			} else if (trash.items.length === 0) {
+				await focusStateHeading();
+			}
 		} catch (caught) {
 			const api = errorOf(caught);
 			if (api.status === 401) {
@@ -220,8 +160,15 @@
 						title: 'Photo changed',
 						description: 'Trash was refreshed. Review it and try again.'
 					});
-					await focusAfterRefresh();
+					if (
+						viewerAssetId &&
+						!trash.items.some((entry) => entry.id === viewerAssetId)
+					) {
+						viewerAssetId = null;
+						await focusAfterRefresh();
+					}
 				} else {
+					viewerAssetId = null;
 					await focusStateHeading();
 				}
 				return;
@@ -235,8 +182,15 @@
 						description:
 							'That photo is no longer in Trash, so it cannot be permanently deleted from here.'
 					});
-					await focusAfterRefresh();
+					if (
+						viewerAssetId &&
+						!trash.items.some((entry) => entry.id === viewerAssetId)
+					) {
+						viewerAssetId = null;
+						await focusAfterRefresh();
+					}
 				} else {
+					viewerAssetId = null;
 					await focusStateHeading();
 				}
 				return;
@@ -248,7 +202,12 @@
 					title: 'Photo not found',
 					description: 'That photo is no longer in your Trash.'
 				});
-				await focusAfterRemoval(removedIndex);
+				if (viewerAssetId === item.id) {
+					viewerAssetId = nextViewerId;
+					if (nextViewerId === null) await focusStateHeading();
+				} else if (trash.items.length === 0) {
+					await focusStateHeading();
+				}
 				return;
 			}
 			if (api.status === 0) {
@@ -306,104 +265,111 @@
 
 <svelte:head><title>Trash · Saefr</title></svelte:head>
 
-<GalleryShell title="Trash" active="trash">
-	<h2 class="sr-only">Trash items</h2>
+<div inert={viewerAssetId !== null}>
+	<GalleryShell title="Trash" active="trash">
+		<h2 class="sr-only">Trash items</h2>
 
-	<div class="trash-intro">
-		<p class="hint">
-			Items here show owner-authorized Trash thumbnails. Originals are not
-			exposed.
-		</p>
-		<p class="pending-link">
-			<a href="/trash/pending">Pending deletions</a>
-		</p>
-	</div>
+		<div class="trash-intro">
+			<p class="hint">
+				Items here show owner-authorized Trash thumbnails. Originals are not
+				exposed.
+			</p>
+			<p class="pending-link">
+				<a href="/trash/pending">Pending deletions</a>
+			</p>
+		</div>
 
-	{#if pendingNotice}
-		<div class="pending-notice" role="status">
-			<span>
-				A permanent deletion is waiting for storage. Saefr will not retry it
-				automatically.
-			</span>
-			<a href="/trash/pending">View Pending deletions</a>
-		</div>
-	{/if}
+		{#if pendingNotice}
+			<div class="pending-notice" role="status">
+				<span>
+					A permanent deletion is waiting for storage. Saefr will not retry it
+					automatically.
+				</span>
+				<a href="/trash/pending">View Pending deletions</a>
+			</div>
+		{/if}
 
-	{#if !assetsAvailable}
-		<div class="state" role="status">
-			<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash unavailable</h2>
-			<p>This account does not have access to the photo library.</p>
-		</div>
-	{:else if !trash.hasLoaded && (trash.status === 'idle' || trash.status === 'loading')}
-		<div class="grid skeleton" aria-busy="true" role="status">
-			<span class="sr-only">Loading Trash…</span>
-			{#each Array(10) as _, index (index)}
-				<div class="skeleton-tile" aria-hidden="true"></div>
-			{/each}
-		</div>
-	{:else if trash.status === 'error'}
-		<div class="state" role="alert">
-			<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash could not be loaded</h2>
-			<p>{trash.error?.message ?? 'Try again in a moment.'}</p>
-			<button
-				type="button"
-				class="text-action"
-				onclick={() => void trash.reload()}
-			>
-				<RefreshCw size={15} aria-hidden="true" />
-				<span>Retry</span>
-			</button>
-		</div>
-	{:else if trash.status === 'ready' && trash.items.length === 0}
-		<div class="state">
-			<Check size={26} aria-hidden="true" />
-			<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash is empty</h2>
-			<p>Photos you move to Trash will appear here.</p>
-		</div>
-	{:else}
-		<div class="grid" bind:this={grid}>
-			{#each trash.items as item (item.id)}
-				<TrashTile
-					{item}
-					busy={busyId === item.id}
-					error={itemErrors[item.id] ?? ''}
-					onrestore={() => void restoreItem(item)}
-					ondelete={() => openDelete(item)}
-				/>
-			{/each}
-		</div>
-	{/if}
+		{#if !assetsAvailable}
+			<div class="state" role="status">
+				<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash unavailable</h2>
+				<p>This account does not have access to the photo library.</p>
+			</div>
+		{:else if !trash.hasLoaded && (trash.status === 'idle' || trash.status === 'loading')}
+			<div class="grid skeleton" aria-busy="true" role="status">
+				<span class="sr-only">Loading Trash…</span>
+				{#each Array(10) as _, index (index)}
+					<div class="skeleton-tile" aria-hidden="true"></div>
+				{/each}
+			</div>
+		{:else if trash.status === 'error'}
+			<div class="state" role="alert">
+				<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash could not be loaded</h2>
+				<p>{trash.error?.message ?? 'Try again in a moment.'}</p>
+				<button
+					type="button"
+					class="text-action"
+					onclick={() => void trash.reload()}
+				>
+					<RefreshCw size={15} aria-hidden="true" />
+					<span>Retry</span>
+				</button>
+			</div>
+		{:else if trash.status === 'ready' && trash.items.length === 0}
+			<div class="state">
+				<Check size={26} aria-hidden="true" />
+				<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash is empty</h2>
+				<p>Photos you move to Trash will appear here.</p>
+			</div>
+		{:else}
+			<div class="grid" bind:this={grid}>
+				{#each trash.items as item (item.id)}
+					<TrashTile {item} onopen={openViewer} />
+				{/each}
+			</div>
+		{/if}
 
-	<div bind:this={sentinel} class="sentinel" aria-hidden="true"></div>
+		<div bind:this={sentinel} class="sentinel" aria-hidden="true"></div>
 
-	{#if canLoadMore}
-		<div class="pagination">
-			{#if trash.loadingMore}
-				<p role="status">Loading more…</p>
-			{:else if trash.loadMoreError}
-				<div class="notice" role="alert">
-					<span>{trash.loadMoreError.message}</span>
+		{#if canLoadMore}
+			<div class="pagination">
+				{#if trash.loadingMore}
+					<p role="status">Loading more…</p>
+				{:else if trash.loadMoreError}
+					<div class="notice" role="alert">
+						<span>{trash.loadMoreError.message}</span>
+						<button
+							type="button"
+							class="text-action"
+							onclick={() => void trash.loadMore()}
+						>
+							<RefreshCw size={15} aria-hidden="true" />
+							<span>Retry</span>
+						</button>
+					</div>
+				{:else}
 					<button
 						type="button"
 						class="text-action"
 						onclick={() => void trash.loadMore()}
 					>
-						<RefreshCw size={15} aria-hidden="true" />
-						<span>Retry</span>
+						Load more
 					</button>
-				</div>
-			{:else}
-				<button
-					type="button"
-					class="text-action"
-					onclick={() => void trash.loadMore()}
-				>
-					Load more
-				</button>
-			{/if}
-		</div>
-	{/if}
-</GalleryShell>
+				{/if}
+			</div>
+		{/if}
+	</GalleryShell>
+</div>
+
+{#if viewerAssetId}
+	<PhotoViewer
+		id={viewerAssetId}
+		mode="trash"
+		modalOpen={deleteTarget !== null}
+		onclose={() => void closeViewer()}
+		onselect={(nextId) => (viewerAssetId = nextId)}
+		onpermanentdelete={openDelete}
+	/>
+{/if}
 
 {#if deleteTarget}
 	<DeletePermanentlyDialog
