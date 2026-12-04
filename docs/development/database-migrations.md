@@ -1,5 +1,13 @@
 # Database migrations
 
+## M14 metadata extraction schema (Phase 1; on `feat/metadata-phase1-schema`)
+
+The immutable `202612050001_asset_metadata` version adds nullable `asset.taken_at` for EXIF capture-time ordering and the active timeline expression index `asset_active_owner_timeline_id_idx` on `(owner_id, COALESCE(taken_at, created_at) DESC, id DESC) WHERE trashed_at IS NULL`. Existing rows keep `taken_at = NULL`, so the index falls back to `created_at` and no upload or API contract changes.
+
+It also adds the optional 1-to-1 `public.asset_metadata` table keyed by `asset_id` with `ON DELETE CASCADE` to `public.asset`. The row carries extraction status (`pending`/`completed`/`failed`), sanitized error codes, timezone offset, orientation, EXIF dimensions, camera/lens labels, exposure values and coordinates. CHECK constraints bound status, orientation, coordinate ranges, positive numeric values and bounded text lengths. A partial index on `(status, updated_at) WHERE status = 'pending'` supports the Phase 3 backfill sweep. No metadata row is required or created by the migration, so pre-existing assets remain valid.
+
+The runner dispatches to the exact M14 inspector after this version is recorded and rejects missing, changed or extra columns, constraints, indexes and relation substitutions. The M13 and earlier inspectors remain frozen. This phase does not install EXIF parsing, change asset sorting, touch BullMQ or modify media, Docker or web code. **Do not run migration commands against the development database or media.**
+
 ## M12 lifecycle foundation (M12B merged; later M12 phases on a draft feature branch)
 
 The immutable `202610260001_asset_lifecycle` version adds `asset.trashed_at` and `asset.lifecycle_version`, the `asset_deletion` journal and an initially empty database-wide `storage_binding` singleton table. The history-aware runner dispatches to a separate exact M12 inspector and retains the historical M8/M10/M11 migrations and inspectors. Fresh installs, M11 upgrades and explicitly baselined legacy upgrades are tested on disposable PostgreSQL 18. Repeated and concurrent execution, schema drift rejection, historical-row preservation and an adopted singleton's preservation are covered. The migration does not assign legacy owners, inspect media or adopt storage.

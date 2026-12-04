@@ -5,6 +5,7 @@ import * as authenticationFoundation from './versions/202610210001_authenticatio
 import * as assetOwnership from './versions/202610220001_asset_ownership.js';
 import * as assetLifecycle from './versions/202610260001_asset_lifecycle.js';
 import * as maintenanceRecovery from './versions/202610290001_maintenance_recovery.js';
+import * as assetMetadata from './versions/202612050001_asset_metadata.js';
 
 export const INITIAL_ASSET_MIGRATION = '202610170001_initial_asset';
 export const AUTHENTICATION_MIGRATION =
@@ -13,6 +14,7 @@ export const ASSET_OWNERSHIP_MIGRATION = '202610220001_asset_ownership';
 export const ASSET_LIFECYCLE_MIGRATION = '202610260001_asset_lifecycle';
 export const MAINTENANCE_RECOVERY_MIGRATION =
   '202610290001_maintenance_recovery';
+export const ASSET_METADATA_MIGRATION = '202612050001_asset_metadata';
 
 // Explicit imports work identically in compiled ESM and Vitest. Append new
 // immutable version files here; never rename or edit an applied migration.
@@ -30,6 +32,7 @@ export function createMigrationProvider(
         [ASSET_OWNERSHIP_MIGRATION]: assetOwnership,
         [ASSET_LIFECYCLE_MIGRATION]: assetLifecycle,
         [MAINTENANCE_RECOVERY_MIGRATION]: maintenanceRecovery,
+        [ASSET_METADATA_MIGRATION]: assetMetadata,
       };
     },
   };
