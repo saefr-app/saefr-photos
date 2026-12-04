@@ -289,10 +289,6 @@
 		<h2 class="sr-only">Trash items</h2>
 
 		<div class="trash-intro">
-			<p class="hint">
-				Items here show owner-authorized Trash thumbnails. Originals are not
-				exposed.
-			</p>
 			<p class="pending-link">
 				<a href="/trash/pending">Pending deletions</a>
 			</p>
@@ -402,18 +398,11 @@
 
 <style>
 	.trash-intro {
-		margin: -4px 0 22px;
-	}
-
-	.hint {
-		margin: 0;
-		color: var(--color-text-secondary);
-		font-size: 13px;
-		line-height: 1.45;
+		margin: -10px 0 18px;
 	}
 
 	.pending-link {
-		margin: 2px 0 0;
+		margin: 0;
 		font-size: 13px;
 	}
 
