@@ -1,5 +1,5 @@
 <script lang="ts">
-	import '@fontsource-variable/plus-jakarta-sans';
+	import '@fontsource-variable/google-sans';
 	import './layout.css';
 	import { onMount } from 'svelte';
 	import SessionGate from '#lib/components/SessionGate.svelte';
