@@ -302,11 +302,15 @@
 	dt {
 		color: var(--color-text-secondary);
 		font-size: 12px;
+		font-weight: 400;
+		letter-spacing: 0.1px;
 	}
 
 	dd {
 		margin: 5px 0 0;
 		font-size: 14px;
+		font-weight: 400;
+		line-height: 1.55;
 	}
 
 	dd.identity {
@@ -352,8 +356,11 @@
 	.state h2 {
 		margin: 0;
 		color: var(--color-text-primary);
-		font-size: 17px;
+		font-family: var(--font-heading);
+		font-size: var(--text-card-title);
 		font-weight: 600;
+		line-height: 1.3;
+		letter-spacing: -0.2px;
 	}
 
 	.state h2:focus {
@@ -365,8 +372,9 @@
 	.state p {
 		max-width: 42ch;
 		margin: 0;
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: 14px;
+		font-weight: 400;
+		line-height: 1.55;
 	}
 
 	@media (max-width: 599px) {

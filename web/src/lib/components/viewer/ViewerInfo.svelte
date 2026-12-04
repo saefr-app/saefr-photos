@@ -80,9 +80,11 @@
 
 	h2 {
 		margin: 0;
-		font-size: 15px;
+		font-family: var(--font-heading);
+		font-size: var(--text-small-title);
 		font-weight: 600;
-		letter-spacing: -0.01em;
+		line-height: 1.4;
+		letter-spacing: -0.2px;
 	}
 
 	.icon-action {
@@ -116,12 +118,15 @@
 	dt {
 		color: var(--color-text-secondary);
 		font-size: 12px;
+		font-weight: 400;
+		letter-spacing: 0.1px;
 	}
 
 	dd {
 		margin: 0;
-		font-size: 13px;
-		line-height: 1.45;
+		font-size: 14px;
+		font-weight: 400;
+		line-height: 1.55;
 		overflow-wrap: anywhere;
 	}
 

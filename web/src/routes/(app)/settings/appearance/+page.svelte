@@ -88,19 +88,28 @@
 	}
 	.page-heading h2 {
 		margin: 0;
-		font-size: 24px;
-		letter-spacing: -0.04em;
+		font-family: var(--font-heading);
+		font-size: var(--text-section-title);
+		font-weight: 600;
+		line-height: 1.25;
+		letter-spacing: -0.4px;
 	}
 	.page-heading p:last-child {
 		margin: 8px 0 0;
 		color: var(--color-text-secondary);
-		line-height: 1.6;
+		font-size: 15px;
+		font-weight: 400;
+		line-height: 1.65;
+		letter-spacing: 0;
 	}
 	.eyebrow {
 		margin: 0 0 10px;
 		color: var(--color-text-muted);
+		font-family: var(--font-heading);
 		font-size: 12px;
-		letter-spacing: 0.14em;
+		font-weight: 600;
+		line-height: 1.4;
+		letter-spacing: 1.8px;
 		text-transform: uppercase;
 	}
 
@@ -159,13 +168,18 @@
 		min-width: 0;
 	}
 	.option-copy strong {
-		font-size: 14px;
-		font-weight: 500;
+		font-family: var(--font-heading);
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.4;
+		letter-spacing: -0.2px;
 	}
 	.option-copy span {
 		color: var(--color-text-secondary);
-		font-size: 12.5px;
-		line-height: 1.45;
+		font-size: 14px;
+		font-weight: 400;
+		line-height: 1.55;
+		letter-spacing: 0;
 	}
 	.option-check {
 		display: grid;
@@ -178,14 +192,17 @@
 	.status {
 		margin: 28px 0 0;
 		color: var(--color-text-secondary);
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: 14px;
+		font-weight: 400;
+		line-height: 1.55;
 	}
 	.hint {
 		margin: 6px 0 0;
 		color: var(--color-text-muted);
 		font-size: 12px;
+		font-weight: 400;
 		line-height: 1.5;
+		letter-spacing: 0.1px;
 	}
 
 	@media (max-width: 599px) {

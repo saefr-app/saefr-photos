@@ -353,7 +353,9 @@
 		margin: 3px 0;
 		color: var(--color-text-secondary);
 		font-size: 12px;
-		line-height: 1.45;
+		font-weight: 400;
+		line-height: 1.5;
+		letter-spacing: 0.1px;
 	}
 
 	.status {
@@ -416,8 +418,11 @@
 	.state h2 {
 		margin: 0;
 		color: var(--color-text-primary);
-		font-size: 17px;
+		font-family: var(--font-heading);
+		font-size: var(--text-card-title);
 		font-weight: 600;
+		line-height: 1.3;
+		letter-spacing: -0.2px;
 	}
 
 	.state h2:focus {
@@ -429,8 +434,9 @@
 	.state p {
 		max-width: 42ch;
 		margin: 0;
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: 14px;
+		font-weight: 400;
+		line-height: 1.55;
 	}
 
 	.sentinel {

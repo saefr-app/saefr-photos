@@ -240,10 +240,10 @@
 <style>
 	.shell { height:100dvh; display:flex; flex-direction:column; overflow:hidden; background:var(--color-shell); color:var(--color-text-primary); }
 	.topbar { position:sticky; top:0; z-index:30; flex:0 0 auto; height:64px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 20px 0 22px; background:var(--color-shell); }
-	.wordmark { display:inline-flex; align-items:center; gap:9px; min-width:44px; min-height:44px; padding:0 6px; margin-left:-6px; color:var(--color-text-primary); font-family:var(--font-heading); font-size:18px; font-weight:600; letter-spacing:-.03em; text-decoration:none; }
+	.wordmark { display:inline-flex; align-items:center; gap:9px; min-width:44px; min-height:44px; padding:0 6px; margin-left:-6px; color:var(--color-text-primary); font-family:var(--font-heading); font-size:19px; font-weight:600; letter-spacing:-0.3px; text-decoration:none; }
 	.brand-logo { display:block; width:36px; height:25px; object-fit:contain; flex:0 0 auto; }
 	.topbar-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
-	.topbar-upload { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-width:44px; min-height:40px; padding:0 12px; border:1px solid var(--color-border-subtle); border-radius:10px; color:var(--color-text-primary); background:var(--color-surface); font-size:13px; font-weight:500; cursor:pointer; transition:background-color var(--duration-ui) var(--ease-out), color var(--duration-ui) var(--ease-out); }
+	.topbar-upload { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-width:44px; min-height:40px; padding:0 12px; border:1px solid var(--color-border-subtle); border-radius:10px; color:var(--color-text-primary); background:var(--color-surface); font-family:var(--font-body); font-size:14px; font-weight:500; line-height:1.4; cursor:pointer; transition:background-color var(--duration-ui) var(--ease-out), color var(--duration-ui) var(--ease-out); }
 	.topbar-upload:hover:not(:disabled) { background:var(--color-input); }
 	.topbar-upload:disabled { color:var(--color-text-disabled); background:transparent; cursor:default; opacity:.65; }
 	.icon-action { display:grid; place-items:center; min-width:44px; min-height:44px; color:var(--color-text-secondary); background:none; border:0; border-radius:10px; cursor:pointer; }
@@ -251,9 +251,9 @@
 	.account-wrap { position:relative; }
 	.account-panel { position:absolute; z-index:40; top:calc(100% + 4px); right:0; display:grid; gap:2px; width:min(248px, calc(100vw - 24px)); padding:8px; border-radius:12px; background:var(--color-elevated); box-shadow:var(--shadow-menu); }
 	.account-identity { display:grid; gap:3px; padding:8px 10px 10px; }
-	.account-identity strong { min-width:0; font-size:14px; font-weight:600; line-height:1.3; overflow-wrap:anywhere; }
-	.account-identity span { color:var(--color-text-secondary); font-size:12px; }
-	.account-panel a, .account-action { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 10px; border:0; border-radius:8px; color:var(--color-text-secondary); background:transparent; font:inherit; font-size:13px; text-align:left; text-decoration:none; cursor:pointer; }
+	.account-identity strong { min-width:0; font-family:var(--font-heading); font-size:15px; font-weight:600; line-height:1.3; overflow-wrap:anywhere; }
+	.account-identity span { color:var(--color-text-secondary); font-size:12px; font-weight:400; letter-spacing:0.1px; }
+	.account-panel a, .account-action { display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 10px; border:0; border-radius:8px; color:var(--color-text-secondary); background:transparent; font-family:var(--font-body); font-size:14px; font-weight:500; line-height:1.4; text-align:left; text-decoration:none; cursor:pointer; }
 	.account-panel a:hover, .account-action:hover { color:var(--color-text-primary); background:var(--color-input); }
 	.account-panel a :global(svg), .account-action :global(svg) { flex:0 0 auto; }
 	.sign-out { color:var(--color-danger); }
@@ -261,7 +261,7 @@
 	.shell-body { flex:1 1 0; min-height:0; display:flex; padding:0 14px 14px 0; }
 	.sidebar { flex:0 0 216px; display:flex; flex-direction:column; overflow-y:auto; padding:8px 14px 20px; background:var(--color-shell); }
 	.sidebar nav { display:flex; flex-direction:column; gap:4px; width:100%; }
-	nav a { display:flex; align-items:center; gap:12px; min-height:44px; width:100%; padding:0 12px; border-radius:10px; color:var(--color-text-secondary); font-weight:400; text-decoration:none; transition:color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out), opacity var(--duration-ui) var(--ease-out); }
+	nav a { display:flex; align-items:center; gap:12px; min-height:44px; width:100%; padding:0 12px; border-radius:10px; color:var(--color-text-secondary); font-family:var(--font-body); font-size:16px; font-weight:500; line-height:1.5; letter-spacing:0; text-decoration:none; transition:color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out), opacity var(--duration-ui) var(--ease-out); }
 	nav a:hover { background:var(--color-input); }
 	nav a :global(svg) { flex:0 0 19px; }
 	nav a span { line-height:1; }
@@ -271,7 +271,7 @@
 	}
 	main { flex:1 1 auto; min-width:0; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:24px 28px 48px; border:1px solid var(--color-border-subtle); border-radius:18px; background:var(--color-surface); }
 	.mobile-heading { display:flex; justify-content:space-between; align-items:end; margin-bottom:24px; }
-	h1 { font-size:24px; line-height:1.15; margin:0; letter-spacing:-.03em; }
+	h1 { font-family:var(--font-heading); font-size:var(--text-page-title); font-weight:600; line-height:1.2; margin:0; letter-spacing:-0.7px; }
 	.mobile-title { display:none; }
 	@media (max-width: 899px) { .shell-body { padding:0 12px 12px 0; } .sidebar { flex:0 0 68px; padding:8px 10px 20px; } .sidebar nav a { justify-content:center; padding:0; } .sidebar nav a :global(svg) { flex-basis:20px; } .sidebar nav span { display:none; } }
 	@media (max-width: 599px) {
