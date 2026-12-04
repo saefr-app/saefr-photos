@@ -7,7 +7,9 @@
 		formatMimeType
 	} from '#lib/gallery/format';
 
-	let { asset, onclose }: { asset: Asset; onclose: () => void } = $props();
+	type ViewerAsset = Asset & { trashed_at?: string };
+
+	let { asset, onclose }: { asset: ViewerAsset; onclose: () => void } = $props();
 </script>
 
 <aside id="photo-information" class="info" aria-label="Photo information">
@@ -41,6 +43,12 @@
 			<dt>Date added</dt>
 			<dd>{formatDateAdded(asset.created_at)}</dd>
 		</div>
+		{#if asset.trashed_at}
+			<div class="field">
+				<dt>Moved to Trash</dt>
+				<dd>{formatDateAdded(asset.trashed_at)}</dd>
+			</div>
+		{/if}
 	</dl>
 </aside>
 
@@ -55,8 +63,10 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		padding: 20px;
+		border: 1px solid var(--color-border-subtle);
 		border-radius: 14px;
 		background: var(--color-elevated);
+		color: var(--color-text-primary);
 		box-shadow: var(--shadow-menu);
 		animation: info-in var(--duration-panel) var(--ease-out) both;
 	}
