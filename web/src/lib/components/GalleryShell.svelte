@@ -240,7 +240,7 @@
 <style>
 	.shell { height:100dvh; display:flex; flex-direction:column; overflow:hidden; background:var(--color-shell); color:var(--color-text-primary); }
 	.topbar { position:sticky; top:0; z-index:30; flex:0 0 auto; height:64px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 20px 0 22px; background:var(--color-shell); }
-	.wordmark { display:inline-flex; align-items:center; gap:9px; min-width:44px; min-height:44px; padding:0 6px; margin-left:-6px; color:var(--color-text-primary); font-size:18px; font-weight:600; letter-spacing:-.03em; text-decoration:none; }
+	.wordmark { display:inline-flex; align-items:center; gap:9px; min-width:44px; min-height:44px; padding:0 6px; margin-left:-6px; color:var(--color-text-primary); font-family:var(--font-heading); font-size:18px; font-weight:600; letter-spacing:-.03em; text-decoration:none; }
 	.brand-logo { display:block; width:36px; height:25px; object-fit:contain; flex:0 0 auto; }
 	.topbar-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
 	.topbar-upload { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-width:44px; min-height:40px; padding:0 12px; border:1px solid var(--color-border-subtle); border-radius:10px; color:var(--color-text-primary); background:var(--color-surface); font-size:13px; font-weight:500; cursor:pointer; transition:background-color var(--duration-ui) var(--ease-out), color var(--duration-ui) var(--ease-out); }

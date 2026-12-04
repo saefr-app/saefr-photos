@@ -85,7 +85,9 @@
 	--duration-fast: 140ms;
 	--duration-ui: 180ms;
 	--duration-panel: 240ms;
-	font-family: 'Google Sans Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--font-heading: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--font-body: 'Zen Maru Gothic', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	font-family: var(--font-body);
 	color: var(--color-text-primary);
 	background: var(--color-canvas);
 }
@@ -138,8 +140,22 @@ body {
 
 button,
 a,
-input {
-	font: inherit;
+input,
+select,
+textarea {
+	font-family: inherit;
+	font-size: inherit;
+	font-weight: inherit;
+	line-height: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: var(--font-heading);
 }
 
 /* Keep text entry readable and avoid focus zoom on mobile browsers. */

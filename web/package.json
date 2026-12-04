@@ -31,7 +31,8 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"dependencies": {
-		"@fontsource-variable/google-sans": "^5.3.2",
+		"@fontsource-variable/figtree": "^5.3.0",
+		"@fontsource/zen-maru-gothic": "^5.3.1",
 		"@lucide/svelte": "^1.64.0",
 		"clsx": "^2.1.1",
 		"gsap": "^3.15.0",
