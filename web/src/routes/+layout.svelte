@@ -1,4 +1,8 @@
 <script lang="ts">
+	import '@fontsource/poppins/400.css';
+	import '@fontsource/poppins/500.css';
+	import '@fontsource/poppins/600.css';
+	import '@fontsource/poppins/700.css';
 	import './layout.css';
 	import { onMount } from 'svelte';
 	import SessionGate from '#lib/components/SessionGate.svelte';

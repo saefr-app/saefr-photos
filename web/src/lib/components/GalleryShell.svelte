@@ -120,7 +120,7 @@
 <div class="shell">
 	<header class="topbar">
 		<a class="wordmark" href="/photos" aria-label="Saefr home">
-			<img class="brand-logo" src={saefrLogo} alt="" width="34" height="26" />
+			<img class="brand-logo" src={saefrLogo} alt="" width="36" height="25" />
 			<span>Saefr</span>
 		</a>
 		<div class="mobile-title">{title}</div>
@@ -241,7 +241,7 @@
 	.shell { height:100dvh; display:flex; flex-direction:column; overflow:hidden; background:var(--color-shell); color:var(--color-text-primary); }
 	.topbar { position:sticky; top:0; z-index:30; flex:0 0 auto; height:64px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 20px 0 22px; background:var(--color-shell); }
 	.wordmark { display:inline-flex; align-items:center; gap:9px; min-width:44px; min-height:44px; padding:0 6px; margin-left:-6px; color:var(--color-text-primary); font-size:18px; font-weight:600; letter-spacing:-.03em; text-decoration:none; }
-	.brand-logo { display:block; width:34px; height:26px; object-fit:contain; flex:0 0 auto; }
+	.brand-logo { display:block; width:36px; height:25px; object-fit:contain; flex:0 0 auto; }
 	.topbar-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
 	.topbar-upload { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-width:44px; min-height:40px; padding:0 12px; border:1px solid var(--color-border-subtle); border-radius:10px; color:var(--color-text-primary); background:var(--color-surface); font-size:13px; font-weight:500; cursor:pointer; transition:background-color var(--duration-ui) var(--ease-out), color var(--duration-ui) var(--ease-out); }
 	.topbar-upload:hover:not(:disabled) { background:var(--color-input); }
@@ -261,7 +261,7 @@
 	.shell-body { flex:1 1 0; min-height:0; display:flex; padding:0 14px 14px 0; }
 	.sidebar { flex:0 0 216px; display:flex; flex-direction:column; overflow-y:auto; padding:8px 14px 20px; background:var(--color-shell); }
 	.sidebar nav { display:flex; flex-direction:column; gap:4px; width:100%; }
-	nav a { display:flex; align-items:center; gap:12px; min-height:44px; width:100%; padding:0 12px; border-radius:10px; color:var(--color-text-secondary); font-weight:450; text-decoration:none; transition:color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out), opacity var(--duration-ui) var(--ease-out); }
+	nav a { display:flex; align-items:center; gap:12px; min-height:44px; width:100%; padding:0 12px; border-radius:10px; color:var(--color-text-secondary); font-weight:400; text-decoration:none; transition:color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out), opacity var(--duration-ui) var(--ease-out); }
 	nav a:hover { background:var(--color-input); }
 	nav a :global(svg) { flex:0 0 19px; }
 	nav a span { line-height:1; }
@@ -276,7 +276,7 @@
 	.mobile-title { display:none; }
 	@media (max-width: 899px) { .shell-body { padding:0 12px 12px 0; } .sidebar { flex:0 0 68px; padding:8px 10px 20px; } .sidebar nav a { justify-content:center; padding:0; } .sidebar nav a :global(svg) { flex-basis:20px; } .sidebar nav span { display:none; } }
 	@media (max-width: 599px) {
-		.topbar { height:60px; padding:0 12px; } .wordmark { font-size:16px; gap:7px; } .brand-logo { width:29px; height:22px; } .mobile-title { display:block; font-weight:500; margin:auto; }
+		.topbar { height:60px; padding:0 12px; } .wordmark { font-size:16px; gap:7px; } .brand-logo { width:31px; height:21px; } .mobile-title { display:block; font-weight:500; margin:auto; }
 		.topbar-actions { margin-left:0; gap:2px; }
 		.topbar-upload { min-height:44px; padding:0 10px; border:0; background:transparent; }
 		.upload-label { display:none; }
