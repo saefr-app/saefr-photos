@@ -139,6 +139,11 @@ describe('AssetsRepository with disposable PostgreSQL 18', () => {
         data_type: 'bigint',
         is_nullable: 'NO',
       },
+      {
+        column_name: 'taken_at',
+        data_type: 'timestamp with time zone',
+        is_nullable: 'YES',
+      },
     ]);
   });
 

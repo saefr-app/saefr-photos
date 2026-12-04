@@ -5,6 +5,7 @@ import { Pool } from 'pg';
 import { Migrator } from 'kysely/migration';
 import {
   createMigrationProvider,
+  ASSET_METADATA_MIGRATION,
   MAINTENANCE_RECOVERY_MIGRATION,
 } from '../src/database/migrations/migration-provider.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -841,8 +842,13 @@ describe('Dormant M13B.4.1 shared admission on disposable PostgreSQL', () => {
     });
     try {
       const all = await createMigrationProvider().getMigrations();
-      const { [MAINTENANCE_RECOVERY_MIGRATION]: excluded, ...m12 } = all;
-      expect(excluded).toBeDefined();
+      const {
+        [MAINTENANCE_RECOVERY_MIGRATION]: excludedMaintenance,
+        [ASSET_METADATA_MIGRATION]: excludedMetadata,
+        ...m12
+      } = all;
+      expect(excludedMaintenance).toBeDefined();
+      expect(excludedMetadata).toBeDefined();
       const migrated = await new Migrator({
         db,
         migrationTableSchema: 'public',
@@ -854,7 +860,7 @@ describe('Dormant M13B.4.1 shared admission on disposable PostgreSQL', () => {
         .selectAll()
         .execute();
       await expect(DormantDeletionAdmissionRepository.open(db)).rejects.toThrow(
-        'exact M13 schema',
+        'exact M14 schema',
       );
       expect(
         await db.selectFrom('asset_deletion').selectAll().execute(),

@@ -207,9 +207,19 @@ export async function inspectMaintenanceSchema<DB>(
     indexes.rows.some((index) => !index.valid)
   )
     throw incompatible();
+  await inspectMaintenanceSchemaTables(db);
+  return true;
+}
+
+/**
+ * Validate the M12/M13 relations without re-checking the evolving asset
+ * columns, so a later version inspector can reuse the frozen table contract.
+ */
+export async function inspectMaintenanceSchemaTables<DB>(
+  db: Kysely<DB>,
+): Promise<void> {
   await inspectLifecycleTables(db);
   await inspectNewMaintenanceTables(db);
-  return true;
 }
 
 async function inspectLifecycleTables<DB>(db: Kysely<DB>): Promise<void> {

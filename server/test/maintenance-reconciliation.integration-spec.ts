@@ -104,7 +104,7 @@ describe('M13B.3 finite reconciliation on disposable PostgreSQL', () => {
   });
 
   beforeEach(async () => {
-    await sql`truncate public.asset, public.asset_deletion, public.maintenance_retry_state,
+    await sql`truncate public.asset_metadata, public.asset, public.asset_deletion, public.maintenance_retry_state,
       public.maintenance_takeover_clearance`.execute(first);
     await sql`update public.maintenance_reconciliation set leader_epoch = 0, leader_token = null,
       leader_expires_at = null, pass_status = 'complete', pass_id = null, pass_owner_epoch = null,
