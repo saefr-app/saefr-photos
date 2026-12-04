@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
 	clampPanOffset,
 	clampZoom,
+	wheelZoom,
 	ZOOM_MAX,
 	ZOOM_MIN,
 	ZOOM_STEP,
 	zoomIn,
-	zoomOut
+	zoomOut,
+	zoomPanAroundPoint
 } from './zoom';
 
 describe('zoom levels', () => {
@@ -64,6 +66,44 @@ describe('clampPanOffset', () => {
 
 	it('clamps zoom below the minimum to no pan', () => {
 		expect(clampPanOffset(10, 10, 1000, 500, 0.5)).toEqual({
+			x: 0,
+			y: 0
+		});
+	});
+});
+
+describe('wheelZoom', () => {
+	it('zooms in when scrolling up and out when scrolling down', () => {
+		const zoomedIn = wheelZoom(1, -120);
+		expect(zoomedIn).toBeGreaterThan(1);
+		expect(zoomedIn).toBeLessThanOrEqual(ZOOM_MAX);
+
+		const zoomedOut = wheelZoom(zoomedIn, 60);
+		expect(zoomedOut).toBeLessThan(zoomedIn);
+		expect(zoomedOut).toBeGreaterThan(1);
+	});
+
+	it('clamps to ZOOM_MAX and snaps back to ZOOM_MIN when zoomed out', () => {
+		expect(wheelZoom(3.9, -2000)).toBe(ZOOM_MAX);
+		expect(wheelZoom(1.03, 120)).toBe(ZOOM_MIN);
+		expect(wheelZoom(1, 120)).toBe(ZOOM_MIN);
+	});
+
+	it('scales line and page delta modes and ignores zero or non-finite deltas', () => {
+		expect(wheelZoom(2, 0)).toBe(2);
+		expect(wheelZoom(2, Number.NaN)).toBe(2);
+		expect(wheelZoom(1, -3, 1)).toBeGreaterThan(1);
+		expect(wheelZoom(1, -1, 2)).toBeGreaterThan(1);
+	});
+});
+
+describe('zoomPanAroundPoint', () => {
+	it('anchors cursor-relative offset and clamps within scaled bounds', () => {
+		expect(zoomPanAroundPoint({ x: 0, y: 0 }, 1, 2, 100, -50, 1000, 500)).toEqual({
+			x: -100,
+			y: 50
+		});
+		expect(zoomPanAroundPoint({ x: -100, y: 50 }, 2, 1, 100, -50, 1000, 500)).toEqual({
 			x: 0,
 			y: 0
 		});
