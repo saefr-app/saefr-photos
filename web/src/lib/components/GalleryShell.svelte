@@ -221,7 +221,7 @@
 		<MobileNav active={currentNav} />
 		<main>
 			<div class="mobile-heading">
-				<div><p class="eyebrow">Library</p><h1>{title}</h1></div>
+				<h1>{title}</h1>
 			</div>
 			{@render children()}
 		</main>
@@ -271,7 +271,6 @@
 	}
 	main { flex:1 1 auto; min-width:0; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:24px 28px 48px; border:1px solid var(--color-border-subtle); border-radius:18px; background:var(--color-surface); }
 	.mobile-heading { display:flex; justify-content:space-between; align-items:end; margin-bottom:24px; }
-	.eyebrow { color:var(--color-text-secondary); font-size:12px; margin:0 0 4px; }
 	h1 { font-size:24px; line-height:1.15; margin:0; letter-spacing:-.03em; }
 	.mobile-title { display:none; }
 	@media (max-width: 899px) { .shell-body { padding:0 12px 12px 0; } .sidebar { flex:0 0 68px; padding:8px 10px 20px; } .sidebar nav a { justify-content:center; padding:0; } .sidebar nav a :global(svg) { flex-basis:20px; } .sidebar nav span { display:none; } }
@@ -282,7 +281,7 @@
 		.upload-label { display:none; }
 		.sidebar { display:none; }
 		.shell-body { padding:0 8px calc(68px + env(safe-area-inset-bottom)); }
-		main { padding:18px 12px 32px; border-radius:16px; } .mobile-heading { margin-bottom:20px; } .mobile-heading .eyebrow { display:none; }
+		main { padding:18px 12px 32px; border-radius:16px; } .mobile-heading { margin-bottom:20px; }
 		.account { min-width:44px; }
 	}
 </style>
