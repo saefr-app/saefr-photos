@@ -38,6 +38,7 @@
 
 <style>
 	.tile {
+		position: relative;
 		display: block;
 		width: 100%;
 		padding: 0;
@@ -47,6 +48,16 @@
 		border-radius: 3px;
 		background: var(--color-input);
 		cursor: pointer;
+	}
+
+	.tile::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.28);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
 	img,
@@ -64,7 +75,12 @@
 
 	.tile:hover img,
 	.tile:focus-visible img {
-		filter: saturate(0.9) brightness(1.1);
+		filter: saturate(0.9);
+	}
+
+	.tile:hover::after,
+	.tile:focus-visible::after {
+		opacity: 1;
 	}
 
 	.placeholder {
@@ -78,7 +94,8 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		img {
+		img,
+		.tile::after {
 			transition: none;
 		}
 	}

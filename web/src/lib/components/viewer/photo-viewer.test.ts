@@ -140,7 +140,8 @@ describe('PhotoViewer refinements', () => {
 		expect(viewer).not.toBeNull();
 		expect(viewer?.style.background || getComputedStyle(viewer!).backgroundColor).toBeTruthy();
 
-		// No filename in topbar, no overflow menu, no zoom controls.
+		// No filename in topbar, no overflow menu, no zoom controls, and tab title stays section-scoped.
+		expect(document.title).toBe('Photos · Saefr');
 		expect(document.querySelector('.filename')).toBeNull();
 		expect(document.querySelector('button[aria-label="More photo actions"]')).toBeNull();
 		expect(document.querySelector('.zoom-controls')).toBeNull();
@@ -229,6 +230,13 @@ describe('PhotoViewer refinements', () => {
 		await Promise.resolve();
 		await tick();
 
+		expect(mocks.toastShow).toHaveBeenCalledWith(
+			expect.objectContaining({
+				title: 'Moved to Trash',
+				variant: 'success',
+				duration: 6500
+			})
+		);
 		expect(mocks.trashAsset).toHaveBeenCalledWith(ASSET_1, `"asset-lifecycle:${ASSET_1}:1"`);
 		expect(mocks.galleryItems.map((i) => i.id)).toEqual([ASSET_2]);
 		expect(mocks.goto).toHaveBeenCalledWith(`/photos/${encodeURIComponent(ASSET_2)}`, {
@@ -265,7 +273,8 @@ describe('PhotoViewer refinements', () => {
 		});
 		await tick();
 
-		// Trash mode must not call library metadata or render Download.
+		// Trash mode must keep Trash tab title, not call library metadata, and hide Download.
+		expect(document.title).toBe('Trash · Saefr');
 		expect(mocks.getAssetWithEtag).not.toHaveBeenCalled();
 		expect(document.querySelector('button[aria-label="Download original"]')).toBeNull();
 		const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('.stage img'));
@@ -285,6 +294,13 @@ describe('PhotoViewer refinements', () => {
 		await Promise.resolve();
 		await tick();
 
+		expect(mocks.toastShow).toHaveBeenCalledWith(
+			expect.objectContaining({
+				title: 'Photo restored',
+				variant: 'success',
+				duration: 4500
+			})
+		);
 		expect(mocks.restoreAsset).toHaveBeenCalledWith(ASSET_1, `"asset-lifecycle:${ASSET_1}:1"`);
 		expect(mocks.trashItems.map((i) => i.id)).toEqual([ASSET_2]);
 		expect(onselect).toHaveBeenCalledWith(ASSET_2);

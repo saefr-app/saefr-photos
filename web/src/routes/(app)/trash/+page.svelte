@@ -129,12 +129,16 @@
 				toast.show({
 					title: 'Deletion accepted',
 					description:
-						'Storage has not confirmed completion. Track it in Pending deletions.'
+						'Storage has not confirmed completion. Track it in Pending deletions.',
+					variant: 'error',
+					duration: 0
 				});
 			} else {
 				toast.show({
 					title: 'Photo deleted permanently',
-					description: `${item.filename} was deleted.`
+					description: `${item.filename} was deleted.`,
+					variant: 'success',
+					duration: 4500
 				});
 			}
 
@@ -158,7 +162,9 @@
 				if (trash.status === 'ready') {
 					toast.show({
 						title: 'Photo changed',
-						description: 'Trash was refreshed. Review it and try again.'
+						description: 'Trash was refreshed. Review it and try again.',
+						variant: 'error',
+						duration: 0
 					});
 					if (
 						viewerAssetId &&
@@ -180,7 +186,9 @@
 					toast.show({
 						title: 'Not in Trash',
 						description:
-							'That photo is no longer in Trash, so it cannot be permanently deleted from here.'
+							'That photo is no longer in Trash, so it cannot be permanently deleted from here.',
+						variant: 'error',
+						duration: 0
 					});
 					if (
 						viewerAssetId &&
@@ -200,7 +208,9 @@
 				trash.removeItem(item.id);
 				toast.show({
 					title: 'Photo not found',
-					description: 'That photo is no longer in your Trash.'
+					description: 'That photo is no longer in your Trash.',
+					variant: 'info',
+					duration: 4500
 				});
 				if (viewerAssetId === item.id) {
 					viewerAssetId = nextViewerId;

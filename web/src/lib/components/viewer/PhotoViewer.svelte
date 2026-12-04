@@ -310,7 +310,8 @@
 				onAction: returned
 					? () => void undoTrash(currentId, returned, filename)
 					: undefined,
-				duration: 8000
+				variant: 'success',
+				duration: 6500
 			});
 			if (fallbackTarget) {
 				goTo(fallbackTarget, true);
@@ -375,7 +376,9 @@
 			infoOpen = false;
 			toast.show({
 				title: 'Photo restored',
-				description: `${filename} is back in Photos.`
+				description: `${filename} is back in Photos.`,
+				variant: 'success',
+				duration: 4500
 			});
 			if (fallbackTarget) {
 				goTo(fallbackTarget, true);
@@ -394,7 +397,9 @@
 					toast.show({
 						title: 'Trash refreshed',
 						description:
-							'That photo changed since it was listed. Review it and try again.'
+							'That photo changed since it was listed. Review it and try again.',
+						variant: 'error',
+						duration: 0
 					});
 					if (!trash.items.some((item) => item.id === currentId)) {
 						closeViewer();
@@ -409,7 +414,9 @@
 				infoOpen = false;
 				toast.show({
 					title: 'Photo not found',
-					description: 'That photo is no longer in your Trash.'
+					description: 'That photo is no longer in your Trash.',
+					variant: 'info',
+					duration: 4500
 				});
 				if (fallbackTarget) goTo(fallbackTarget, true);
 				else closeViewer();
@@ -438,7 +445,9 @@
 			await restoreAsset(assetId, lifecycleEtag(assetId, version));
 			toast.show({
 				title: 'Photo restored',
-				description: `${filename} is back in Photos.`
+				description: `${filename} is back in Photos.`,
+				variant: 'success',
+				duration: 4500
 			});
 			void gallery.reload();
 		} catch (caught) {
@@ -456,7 +465,8 @@
 			toast.show({
 				title: 'Could not restore',
 				description: message,
-				duration: 6000
+				variant: 'error',
+				duration: 0
 			});
 		}
 	}
@@ -559,7 +569,7 @@
 <svelte:window onkeydown={handleKeydown} />
 
 <svelte:head>
-	<title>{asset ? `${asset.filename} · Saefr` : 'Photo · Saefr'}</title>
+	<title>{mode === 'trash' ? 'Trash · Saefr' : 'Photos · Saefr'}</title>
 </svelte:head>
 
 <div

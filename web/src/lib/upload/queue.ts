@@ -237,6 +237,19 @@ export class UploadQueue {
 		return true;
 	}
 
+	/**
+	 * Dismisses any settled batch (all succeeded or settled errors/halted)
+	 * while refusing to clear while files are actively uploading.
+	 */
+	dismissSettled(): boolean {
+		if (this.snapshot().active) return false;
+		this.items = [];
+		this.block = null;
+		this.duplicateCount = 0;
+		this.notify();
+		return true;
+	}
+
 	clearDuplicateNotice(): void {
 		if (this.duplicateCount === 0) return;
 		this.duplicateCount = 0;

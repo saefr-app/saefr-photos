@@ -380,6 +380,8 @@ describe('selection rules', () => {
 		expect(queue.canClose()).toBe(false);
 		expect(queue.dismissAll()).toBe(false);
 		expect(queue.snapshot().items).toHaveLength(1);
+		expect(queue.dismissSettled()).toBe(true);
+		expect(queue.snapshot().items).toEqual([]);
 	});
 });
 

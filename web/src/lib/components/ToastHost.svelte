@@ -1,10 +1,11 @@
 <script lang="ts">
-	import { toast } from '#lib/feedback/toast.svelte';
+	import { resolveToastDuration, toast } from '#lib/feedback/toast.svelte';
 	import SwipeToast from './svelte-bits/SwipeToast.svelte';
 </script>
 
 {#if toast.current}
 	{@const current = toast.current}
+	{@const isError = current.variant === 'error'}
 	{#key current.id}
 		<SwipeToast
 			open={true}
@@ -13,7 +14,11 @@
 			actionLabel={current.actionLabel ?? ''}
 			onAction={current.onAction}
 			onClose={() => toast.dismiss(current.id)}
-			duration={current.duration ?? 3600}
+			duration={resolveToastDuration(current)}
+			closeButton={true}
+			pauseOnHover={true}
+			role={isError ? 'alert' : 'status'}
+			ariaLive={isError ? 'assertive' : 'polite'}
 			fuse="none"
 			background="var(--color-elevated)"
 			color="var(--color-text-primary)"

@@ -96,13 +96,17 @@
 			if (result.status === 200 || isCompleted(updated)) {
 				toast.show({
 					title: 'Deletion completed',
-					description: 'Storage confirmed the deletion.'
+					description: 'Storage confirmed the deletion.',
+					variant: 'success',
+					duration: 4500
 				});
 			} else {
 				toast.show({
 					title: 'Still pending',
 					description:
-						'Storage has not completed this deletion. Saefr will not retry automatically.'
+						'Storage has not completed this deletion. Saefr will not retry automatically.',
+					variant: 'error',
+					duration: 0
 				});
 			}
 		} catch (caught) {
@@ -115,7 +119,9 @@
 				deletions.removeItem(receipt.asset_id);
 				toast.show({
 					title: 'Receipt not found',
-					description: 'That deletion receipt is no longer available.'
+					description: 'That deletion receipt is no longer available.',
+					variant: 'info',
+					duration: 4500
 				});
 			} else if (api.status === 0) {
 				setItemError(
