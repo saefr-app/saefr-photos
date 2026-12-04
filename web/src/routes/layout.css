@@ -85,7 +85,7 @@
 	--duration-fast: 140ms;
 	--duration-ui: 180ms;
 	--duration-panel: 240ms;
-	font-family: 'Poppins', ui-sans-serif, system-ui, sans-serif;
+	font-family: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
 	color: var(--color-text-primary);
 	background: var(--color-canvas);
 }
