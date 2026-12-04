@@ -52,6 +52,7 @@
     "@nestjs/swagger": "^12.0.2",
     "argon2": "^0.45.1",
     "bullmq": "5.81.5",
+    "exifreader": "^4.57.0",
     "kysely": "^0.29.6",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
