@@ -11,6 +11,7 @@
 		Upload,
 		UserRound
 	} from '@lucide/svelte';
+	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
 	import { session } from '#lib/session';
 	import { upload } from '#lib/upload/upload.svelte';
@@ -18,11 +19,19 @@
 	import UploadPanel from './upload/UploadPanel.svelte';
 	import WarmTooltip from './svelte-bits/WarmTooltip.svelte';
 
+	type NavKey = 'photos' | 'trash' | 'settings';
+
 	type ShellProps = {
 		title?: string;
-		active?: 'photos' | 'trash' | 'settings';
+		active?: NavKey;
 		children: Snippet;
 	};
+
+	const navItems = [
+		{ key: 'photos', label: 'Photos', href: '/photos', icon: Camera },
+		{ key: 'trash', label: 'Trash', href: '/trash', icon: Trash2 },
+		{ key: 'settings', label: 'Settings', href: '/settings/account', icon: Settings }
+	] as const;
 
 	let { title = 'Photos', active = 'photos', children }: ShellProps = $props();
 	let accountOpen = $state(false);
@@ -31,6 +40,14 @@
 	let fileInput = $state<HTMLInputElement | null>(null);
 	let signingOut = $state(false);
 	let signOutError = $state('');
+
+	const currentNav = $derived.by<NavKey>(() => {
+		const pathname = page.url?.pathname ?? '';
+		if (pathname === '/trash' || pathname.startsWith('/trash/')) return 'trash';
+		if (pathname === '/settings' || pathname.startsWith('/settings/')) return 'settings';
+		if (pathname === '/photos' || pathname.startsWith('/photos/')) return 'photos';
+		return active;
+	});
 
 	const user = $derived(session.user);
 	const roleLabel = $derived(user?.role === 'admin' ? 'Administrator' : 'User');
@@ -101,9 +118,24 @@
 
 <div class="shell">
 	<header class="topbar">
-		<a class="wordmark" href="/photos" aria-label="Saefr home">saefr</a>
+		<a class="wordmark" href="/photos" aria-label="Saefr home">
+			<span class="brand-mark" aria-hidden="true">S</span>
+			<span>Saefr</span>
+		</a>
 		<div class="mobile-title">{title}</div>
-		<div class="account-wrap">
+		<div class="topbar-actions">
+			<button
+				type="button"
+				class="topbar-upload"
+				aria-label="Upload"
+				disabled={!assetsAvailable}
+				title={assetsAvailable ? 'Upload photos' : 'Uploads are unavailable for this account'}
+				onclick={openPicker}
+			>
+				<Upload size={17} aria-hidden="true" />
+				<span class="upload-label">Upload</span>
+			</button>
+			<div class="account-wrap">
 			<WarmTooltip
 				content="Account"
 				shortcut="⌘ ,"
@@ -162,32 +194,32 @@
 				</div>
 			{/if}
 		</div>
+		</div>
 	</header>
 	<aside class="sidebar" aria-label="Primary navigation">
 		<nav>
-			<a class:active={active === 'photos'} href="/photos" aria-label="Photos"><Camera size={19} /><span>Photos</span></a>
-			<a class:active={active === 'trash'} href="/trash" aria-label="Trash"><Trash2 size={19} /><span>Trash</span></a>
-			<a class:active={active === 'settings'} href="/settings/account" aria-label="Settings"><Settings size={19} /><span>Settings</span></a>
+			{#each navItems as item (item.key)}
+				{@const Icon = item.icon}
+				{@const isActive = currentNav === item.key}
+				<a
+					class:active={isActive}
+					href={item.href}
+					aria-label={item.label}
+					aria-current={isActive ? 'page' : undefined}
+				>
+					<Icon size={19} strokeWidth={isActive ? 2.4 : 1.75} aria-hidden="true" />
+					<span>{item.label}</span>
+				</a>
+			{/each}
 		</nav>
 	</aside>
 	<!-- Primary mobile navigation comes before the page content so keyboard
 	     users reach it before the grid's tile actions (S7). It is fixed
 	     positioned, so document order does not change the visual layout. -->
-	<MobileNav {active} />
+	<MobileNav active={currentNav} />
 	<main>
 		<div class="mobile-heading">
 			<div><p class="eyebrow">Library</p><h1>{title}</h1></div>
-			{#if active === 'photos'}
-				<button
-					type="button"
-					class="text-action"
-					disabled={!assetsAvailable}
-					title={assetsAvailable ? undefined : 'Uploads are unavailable for this account'}
-					onclick={openPicker}
-				>
-					<Upload size={17} aria-hidden="true" /> Upload
-				</button>
-			{/if}
 		</div>
 		{@render children()}
 	</main>
@@ -204,11 +236,16 @@
 
 <style>
 	.shell { min-height: 100vh; background: var(--color-canvas); color: var(--color-text-primary); }
-	.topbar { height: 72px; display:flex; align-items:center; justify-content:space-between; padding: 0 28px 0 30px; }
-	.wordmark { display:inline-flex; align-items:center; min-width:44px; min-height:44px; padding:0 6px; margin-left:-6px; color:var(--color-text-primary); font-size:20px; font-weight:600; letter-spacing:-.05em; text-decoration:none; }
-	.icon-action { display:grid; place-items:center; min-width:44px; min-height:44px; color:var(--color-text-secondary); background:none; border:0; cursor:pointer; }
-	.icon-action:hover, .text-action:hover, nav a:hover { color:var(--color-text-primary); }
-	.account-wrap { position:relative; margin-left:auto; }
+	.topbar { position:sticky; top:0; z-index:30; height:72px; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 28px 0 24px; background:var(--color-canvas); border-bottom:1px solid var(--color-border-subtle); }
+	.wordmark { display:inline-flex; align-items:center; gap:10px; min-width:44px; min-height:44px; padding:0 6px; margin-left:-6px; color:var(--color-text-primary); font-size:18px; font-weight:600; letter-spacing:-.03em; text-decoration:none; }
+	.brand-mark { display:grid; place-items:center; width:28px; height:28px; border-radius:8px; background:var(--color-brand); color:var(--color-brand-foreground); font-size:15px; font-weight:600; letter-spacing:0; }
+	.topbar-actions { display:flex; align-items:center; gap:8px; margin-left:auto; }
+	.topbar-upload { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-width:44px; min-height:40px; padding:0 12px; border:1px solid var(--color-border-subtle); border-radius:10px; color:var(--color-text-primary); background:var(--color-elevated); font-size:13px; font-weight:500; cursor:pointer; transition:background-color var(--duration-ui) var(--ease-out), color var(--duration-ui) var(--ease-out); }
+	.topbar-upload:hover:not(:disabled) { background:var(--color-input); }
+	.topbar-upload:disabled { color:var(--color-text-disabled); background:transparent; cursor:default; opacity:.65; }
+	.icon-action { display:grid; place-items:center; min-width:44px; min-height:44px; color:var(--color-text-secondary); background:none; border:0; border-radius:10px; cursor:pointer; }
+	.icon-action:hover, nav a:hover { color:var(--color-text-primary); }
+	.account-wrap { position:relative; }
 	.account-panel { position:absolute; z-index:40; top:calc(100% + 4px); right:0; display:grid; gap:2px; width:min(248px, calc(100vw - 24px)); padding:8px; border-radius:12px; background:var(--color-elevated); box-shadow:var(--shadow-menu); }
 	.account-identity { display:grid; gap:3px; padding:8px 10px 10px; }
 	.account-identity strong { min-width:0; font-size:14px; font-weight:600; line-height:1.3; overflow-wrap:anywhere; }
@@ -218,23 +255,27 @@
 	.account-panel a :global(svg), .account-action :global(svg) { flex:0 0 auto; }
 	.sign-out { color:var(--color-danger); }
 	.account-error { margin:4px 4px 2px; padding:0 6px; color:var(--color-danger); font-size:12px; line-height:1.45; }
-	.sidebar { position:fixed; top:72px; left:0; bottom:0; width:216px; padding:28px 20px; }
-	.sidebar nav { display:grid; gap:4px; width:100%; }
-	nav a { display:flex; align-items:center; gap:12px; min-height:44px; width:100%; padding:0 12px; color:var(--color-text-secondary); text-decoration:none; transition:color var(--duration-ui) var(--ease-out), opacity var(--duration-ui) var(--ease-out), transform var(--duration-ui) var(--ease-out); }
+	.sidebar { position:fixed; top:72px; left:0; bottom:0; z-index:20; width:216px; display:flex; flex-direction:column; padding:24px 16px; background:var(--color-canvas); border-right:1px solid var(--color-border-subtle); }
+	.sidebar nav { display:flex; flex-direction:column; gap:4px; width:100%; }
+	nav a { display:flex; align-items:center; gap:12px; min-height:44px; width:100%; padding:0 12px; border-radius:10px; color:var(--color-text-secondary); font-weight:450; text-decoration:none; transition:color var(--duration-ui) var(--ease-out), background-color var(--duration-ui) var(--ease-out), opacity var(--duration-ui) var(--ease-out); }
+	nav a:hover { background:var(--color-input); }
 	nav a :global(svg) { flex:0 0 19px; }
 	nav a span { line-height:1; }
-	nav a.active { color:var(--color-text-primary); }
+	nav a.active, nav a[aria-current='page'] { color:var(--color-text-primary); background:var(--palette-accent); font-weight:700; }
+	@media (forced-colors: active) {
+		nav a.active, nav a[aria-current='page'] { outline:2px solid Highlight; }
+	}
 	main { margin-left:216px; padding: 26px 28px 64px; }
 	.mobile-heading { display:flex; justify-content:space-between; align-items:end; margin-bottom:28px; }
 	.eyebrow { color:var(--color-text-secondary); font-size:12px; margin:0 0 4px; }
 	h1 { font-size:24px; line-height:1.15; margin:0; letter-spacing:-.03em; }
-	.text-action { display:flex; align-items:center; gap:8px; min-height:44px; color:var(--color-text-primary); background:none; border:0; cursor:pointer; }
-	.text-action:disabled { color:var(--color-text-disabled); cursor:default; }
-	.text-action:disabled:hover { color:var(--color-text-disabled); }
 	.mobile-title { display:none; }
-	@media (max-width: 899px) { .sidebar { width:68px; padding:28px 12px; } .sidebar nav a { justify-content:center; padding:0; } .sidebar nav a :global(svg) { flex-basis:20px; } .sidebar nav span { display:none; } main { margin-left:68px; } }
+	@media (max-width: 899px) { .sidebar { width:68px; padding:20px 10px; } .sidebar nav a { justify-content:center; padding:0; } .sidebar nav a :global(svg) { flex-basis:20px; } .sidebar nav span { display:none; } main { margin-left:68px; } }
 	@media (max-width: 599px) {
-		.topbar { height:60px; padding:0 12px; } .wordmark { font-size:18px; } .mobile-title { display:block; font-weight:500; margin:auto; }
+		.topbar { height:60px; padding:0 12px; } .wordmark { font-size:16px; gap:8px; } .brand-mark { width:24px; height:24px; font-size:13px; border-radius:7px; } .mobile-title { display:block; font-weight:500; margin:auto; }
+		.topbar-actions { margin-left:0; gap:2px; }
+		.topbar-upload { min-height:44px; padding:0 10px; border:0; background:transparent; }
+		.upload-label { display:none; }
 		.sidebar { display:none; }
 		main { margin:0; padding:18px 10px calc(88px + env(safe-area-inset-bottom)); } .mobile-heading { margin-bottom:22px; } .mobile-heading .eyebrow { display:none; }
 		.account { min-width:44px; }

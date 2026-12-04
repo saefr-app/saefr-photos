@@ -109,6 +109,10 @@
 	box-sizing: border-box;
 }
 
+html {
+	scroll-padding-top: 72px;
+}
+
 html,
 body {
 	margin: 0;
@@ -119,7 +123,13 @@ body {
 
 body {
 	font-size: 14px;
-	overflow-x: hidden;
+	overflow-x: clip;
+}
+
+@media (max-width: 599px) {
+	html {
+		scroll-padding-top: 60px;
+	}
 }
 
 button,

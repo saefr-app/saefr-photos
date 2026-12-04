@@ -13,12 +13,13 @@
 <nav class="mobile-nav" aria-label="Primary navigation">
 	{#each items as item}
 		{@const Icon = item.icon}
+		{@const isActive = active === item.key}
 		<a
 			href={item.href}
-			class:active={active === item.key}
-			aria-current={active === item.key ? 'page' : undefined}
+			class:active={isActive}
+			aria-current={isActive ? 'page' : undefined}
 		>
-			<Icon size={20} aria-hidden="true" />
+			<Icon size={20} strokeWidth={isActive ? 2.4 : 1.75} aria-hidden="true" />
 			<span>{item.label}</span>
 		</a>
 	{/each}
@@ -57,6 +58,7 @@
 
 		.mobile-nav a.active {
 			color: var(--color-text-primary);
+			font-weight: 700;
 		}
 
 		.mobile-nav a:focus-visible {
