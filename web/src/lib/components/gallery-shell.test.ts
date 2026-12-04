@@ -104,6 +104,7 @@ describe('GalleryShell sticky topbar and sidebar navigation', () => {
 		expect(sidebar).not.toBeNull();
 		expect(main).not.toBeNull();
 		expect(header?.querySelector('a.wordmark')?.getAttribute('href')).toBe('/photos');
+		expect(header?.querySelector('a.wordmark img.brand-logo')).not.toBeNull();
 		expect(header?.querySelector('a.wordmark')?.textContent).toContain('Saefr');
 
 		const uploadBtn = header?.querySelector<HTMLButtonElement>('button[aria-label="Upload"]');
