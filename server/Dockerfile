@@ -39,8 +39,9 @@ COPY --from=builder --chown=node:node /app/dist ./dist
 COPY --from=builder --chown=node:node /app/package.json ./package.json
 
 COPY docker/saefr-entrypoint.sh /usr/local/bin/saefr-entrypoint.sh
+COPY docker/saefr-worker-entrypoint.sh /usr/local/bin/saefr-worker-entrypoint.sh
 COPY docker/saefr-setup.sh /usr/local/bin/saefr-setup.sh
-RUN chmod 0755 /usr/local/bin/saefr-entrypoint.sh /usr/local/bin/saefr-setup.sh
+RUN chmod 0755 /usr/local/bin/saefr-entrypoint.sh /usr/local/bin/saefr-worker-entrypoint.sh /usr/local/bin/saefr-setup.sh
 
 USER node
 

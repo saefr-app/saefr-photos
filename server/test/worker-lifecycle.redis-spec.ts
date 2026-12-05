@@ -96,11 +96,17 @@ describe('actual BullMQ initialization and WorkerRuntime shutdown barriers', () 
       'worker-runtime.js',
       'worker.module.js',
       'maintenance-composition.js',
+      'metadata-composition.js',
     ])
       await symlink(join(dist, name), join(mutant, 'worker', name));
     await symlink(
       join(process.cwd(), 'dist/errors'),
       join(mutant, 'errors'),
+      'dir',
+    );
+    await symlink(
+      join(process.cwd(), 'dist/metadata'),
+      join(mutant, 'metadata'),
       'dir',
     );
     await symlink(
