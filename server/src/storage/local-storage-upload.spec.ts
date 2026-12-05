@@ -59,6 +59,61 @@ describe('LocalStorageService image uploads', () => {
     });
   });
 
+  it.each([
+    {
+      name: 'landscape',
+      width: 1600,
+      height: 900,
+      orientation: 1,
+      thumbWidth: 300,
+      thumbHeight: 169,
+    },
+    {
+      name: 'portrait',
+      width: 900,
+      height: 1600,
+      orientation: 1,
+      thumbWidth: 169,
+      thumbHeight: 300,
+    },
+    {
+      name: 'landscape with EXIF rotation',
+      width: 1600,
+      height: 900,
+      orientation: 6,
+      thumbWidth: 169,
+      thumbHeight: 300,
+    },
+    {
+      name: 'small image',
+      width: 80,
+      height: 45,
+      orientation: 1,
+      thumbWidth: 80,
+      thumbHeight: 45,
+    },
+  ])(
+    'preserves the display framing of $name',
+    async ({ width, height, orientation, thumbWidth, thumbHeight }) => {
+      const source = await sharp({
+        create: { width, height, channels: 3, background: '#336699' },
+      })
+        .withMetadata({ orientation })
+        .jpeg()
+        .toBuffer();
+      await storage.saveImage(assetId, 'image/jpeg', Readable.from([source]));
+      const thumbnail = await sharp(
+        join(root, 'thumbnails', `${assetId}.jpg`),
+      ).metadata();
+      expect(thumbnail).toMatchObject({
+        format: 'jpeg',
+        width: thumbWidth,
+        height: thumbHeight,
+      });
+      expect(thumbnail.orientation).toBeUndefined();
+    },
+  );
+
   it('preserves originals and generates thumbnails', async () => {
     const stored = await storage.saveImage(
       assetId,

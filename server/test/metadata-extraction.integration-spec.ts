@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { sql } from 'kysely';
+import sharp from 'sharp';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AssetsRepository } from '../src/assets/assets.repository.js';
@@ -187,15 +188,18 @@ describe('metadata extraction on disposable PostgreSQL 18', () => {
     expect(asset.taken_at).toEqual(new Date(Date.UTC(2026, 4, 4, 3, 2, 1)));
   });
 
-  it('completes a stripped JPEG with null metadata and no capture date', async () => {
+  it('stores dimensions for a stripped JPEG without inventing a capture date', async () => {
     const id = assetId();
     const file = join(root, `${id}.jpg`);
-    await writeFile(file, buildJpeg());
+    const jpeg = await sharp({
+      create: { width: 640, height: 360, channels: 3, background: '#336699' },
+    }).jpeg().toBuffer();
+    await writeFile(file, jpeg);
     await assets.createForActor(actor, {
       id,
       filename: 'plain.jpg',
       mime_type: 'image/jpeg',
-      size: 1,
+      size: jpeg.length,
       storage_path: `/isolated/originals/${id}.jpg`,
       created_at: new Date(),
     });
@@ -216,7 +220,12 @@ describe('metadata extraction on disposable PostgreSQL 18', () => {
       .where('asset_id', '=', id)
       .executeTakeFirstOrThrow();
     expect(row.status).toBe('completed');
-    expect(row.camera_make).toBeNull();
+    expect(row).toMatchObject({
+      exif_width: 640,
+      exif_height: 360,
+      orientation: null,
+      camera_make: null,
+    });
     const asset = await database.db
       .selectFrom('asset')
       .select('taken_at')
