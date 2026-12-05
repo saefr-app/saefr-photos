@@ -50,10 +50,17 @@ export type AssetFileRecord = Pick<
   'id' | 'mime_type' | 'storage_path'
 >;
 
-export type NewAsset = Omit<Insertable<AssetTable>, 'owner_id'>;
+// M14 capture time is written only after the transaction confirms that the
+// metadata schema exists. Callers can never smuggle a pre-M14 column reference.
+export type NewAsset = Omit<Insertable<AssetTable>, 'owner_id' | 'taken_at'>;
+
+export interface UploadMetadata {
+  /** Best-effort EXIF capture time; `null` when absent or unreadable. */
+  takenAt: Date | null;
+}
 
 export type AssetPersistenceResult =
-  | { status: 'committed'; asset: AssetRecord }
+  | { status: 'committed'; asset: AssetRecord; metadataPending: boolean }
   | { status: 'not_started'; error: unknown }
   | { status: 'rolled_back'; error: unknown }
   | { status: 'uncertain'; error: unknown };
@@ -72,6 +79,15 @@ export class AssetsRepository {
     const result = await sql<{ present: boolean }>`select exists (
       select 1 from public.kysely_migration where name = ${ASSET_LIFECYCLE_MIGRATION}
     ) as present`.execute(this.database.db);
+    return result.rows[0]?.present === true;
+  }
+
+  /** Probe the optional M14 relation before referencing `taken_at`. */
+  async hasMetadataSchema(): Promise<boolean> {
+    const result = await sql<{ present: boolean }>`select
+      to_regclass('public.asset_metadata') is not null as present`.execute(
+      this.database.db,
+    );
     return result.rows[0]?.present === true;
   }
 
@@ -284,6 +300,7 @@ export class AssetsRepository {
   async createForActor(
     actor: AuthenticatedActor,
     asset: NewAsset,
+    metadata?: UploadMetadata,
   ): Promise<AssetPersistenceResult> {
     let callbackEntered = false;
     let callbackAbort: CallbackAbort | undefined;
@@ -347,11 +364,39 @@ export class AssetsRepository {
               throw new UnauthorizedException('Unauthorized');
             }
 
-            return await transaction
+            // Probe inside the transaction so a pre-M14 schema never sees a
+            // reference to the optional `taken_at` column or metadata table.
+            const schema = await sql<{ present: boolean }>`select
+              to_regclass('public.asset_metadata') is not null as present`.execute(
+              transaction,
+            );
+            const metadataPresent = schema.rows[0]?.present === true;
+
+            const values: Insertable<AssetTable> = {
+              ...asset,
+              owner_id: actor.userId,
+            };
+            if (metadataPresent) values.taken_at = metadata?.takenAt ?? null;
+
+            const created = await transaction
               .insertInto('asset')
-              .values({ ...asset, owner_id: actor.userId })
+              .values(values)
               .returning(['id', 'filename', 'mime_type', 'size', 'created_at'])
               .executeTakeFirstOrThrow();
+
+            if (metadataPresent) {
+              // Same transaction as the asset row: the worker either sees a
+              // pending row or no asset at all. Re-uploads cannot duplicate it.
+              await transaction
+                .insertInto('asset_metadata')
+                .values({ asset_id: created.id, status: 'pending' })
+                .onConflict((conflict) =>
+                  conflict.column('asset_id').doNothing(),
+                )
+                .execute();
+            }
+
+            return { created, metadataPending: metadataPresent };
           } catch (error: unknown) {
             callbackAbort = new CallbackAbort(error);
             throw callbackAbort;
@@ -359,7 +404,8 @@ export class AssetsRepository {
         });
       return {
         status: 'committed',
-        asset: { ...created, lifecycle_version: '0' },
+        asset: { ...created.created, lifecycle_version: '0' },
+        metadataPending: created.metadataPending,
       };
     } catch (error: unknown) {
       // Connection acquisition and BEGIN precede the callback. Without

@@ -80,6 +80,8 @@ services:
       SAEFR_REDIS_PASSWORD: ${SAEFR_REDIS_PASSWORD:?set SAEFR_REDIS_PASSWORD in docker/.env}
       SAEFR_REDIS_TLS: "false"
       SAEFR_REDIS_PREFIX: "saefr:alpha"
+      # Redis and PostgreSQL are reachable only on the internal network.
+      SAEFR_REDIS_INTERNAL_PLAINTEXT: "true"
     volumes:
       - "${SAEFR_STORAGE_ROOT:?set SAEFR_STORAGE_ROOT in docker/.env}:/var/lib/saefr/storage:${SAEFR_STORAGE_MOUNT_OPTS:-rw}"
       - config:/config
@@ -104,6 +106,63 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+      start_period: 30s
+
+  worker:
+    image: saefr-photos-server:alpha
+    restart: unless-stopped
+    user: "${SAEFR_UID:-1000}:${SAEFR_GID:-1000}"
+    entrypoint:
+      ["/usr/bin/tini", "--", "/usr/local/bin/saefr-worker-entrypoint.sh"]
+    environment:
+      NODE_ENV: production
+      POSTGRES_HOST: database
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in docker/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in docker/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/.env}
+      STORAGE_ROOT: /var/lib/saefr/storage
+      STORAGE_ORIGINALS_PROFILE: linux-ext4-v1
+      STORAGE_THUMBNAILS_PROFILE: linux-ext4-v1
+      SAEFR_REDIS_HOST: redis
+      SAEFR_REDIS_PORT: "6379"
+      SAEFR_REDIS_PASSWORD: ${SAEFR_REDIS_PASSWORD:?set SAEFR_REDIS_PASSWORD in docker/.env}
+      SAEFR_REDIS_TLS: "false"
+      SAEFR_REDIS_PREFIX: "saefr:alpha"
+      SAEFR_REDIS_INTERNAL_PLAINTEXT: "true"
+      SAEFR_METADATA_ENABLED: "true"
+      SAEFR_METADATA_CONCURRENCY: "2"
+      SAEFR_METADATA_HEARTBEAT_PATH: /tmp/metadata-worker.heartbeat
+    volumes:
+      # Originals are read-only in the worker; extraction never mutates media.
+      - "${SAEFR_STORAGE_ROOT:?set SAEFR_STORAGE_ROOT in docker/.env}:/var/lib/saefr/storage:ro"
+      - config:/config:ro
+    networks:
+      - internal
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const fs=require('node:fs');
+          try{const s=fs.statSync(process.env.SAEFR_METADATA_HEARTBEAT_PATH);
+          process.exit(Date.now()-s.mtimeMs<60000?0:1)}catch{process.exit(1)}
+      interval: 15s
+      timeout: 5s
+      retries: 4
       start_period: 30s
 
   web:

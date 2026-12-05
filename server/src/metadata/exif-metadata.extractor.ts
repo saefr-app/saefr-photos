@@ -28,7 +28,9 @@ import type {
 export const METADATA_CLOCK = Symbol('METADATA_CLOCK');
 
 const DEFAULT_READ_BYTES = 128 * 1024;
-const HARD_READ_BYTES = 512 * 1024;
+/** Upper bound reused by the non-fatal upload capture-time fast path. */
+export const MAX_METADATA_READ_BYTES = 512 * 1024;
+const HARD_READ_BYTES = MAX_METADATA_READ_BYTES;
 const READ_FLAGS = constants.O_RDONLY | constants.O_NOFOLLOW;
 
 const LOAD_OPTIONS = {

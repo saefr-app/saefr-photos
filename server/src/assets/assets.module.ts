@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { DatabaseModule } from '../database/database.module.js';
+import { MetadataModule } from '../metadata/metadata.module.js';
 import { StorageModule } from '../storage/storage.module.js';
 
 import { AssetsController } from './assets.controller.js';
@@ -12,7 +13,7 @@ import { AssetDeletionAcceptanceRepository } from './asset-deletion-acceptance.r
 import { AssetDeletionService } from './asset-deletion.service.js';
 
 @Module({
-  imports: [DatabaseModule, StorageModule],
+  imports: [DatabaseModule, StorageModule, MetadataModule],
   controllers: [AssetsController],
   providers: [
     AssetsService,

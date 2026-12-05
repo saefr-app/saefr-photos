@@ -1,11 +1,14 @@
 import { NestFactory } from '@nestjs/core';
 
 import { safeErrorCode } from '../errors/safe-error-code.js';
+import { MetadataConfigError } from '../metadata/metadata-config.js';
+import type { MetadataRuntime } from '../metadata/metadata-runtime.js';
 import { WorkerConfigError } from './worker-config.js';
 import { WorkerModule } from './worker.module.js';
 import { WorkerRuntime } from './worker-runtime.js';
 import { MAINTENANCE_RUNTIME } from './maintenance-composition.js';
 import type { MaintenanceRuntime } from './maintenance-runtime.js';
+import { METADATA_RUNTIME } from './metadata-composition.js';
 
 let closing = false;
 let runtime: WorkerRuntime | undefined;
@@ -13,6 +16,7 @@ let context:
   Awaited<ReturnType<typeof NestFactory.createApplicationContext>> | undefined;
 let starting: Promise<void>;
 let maintenance: MaintenanceRuntime | null = null;
+let metadata: MetadataRuntime | null = null;
 let syntheticTask: Promise<void> | undefined;
 let retryTimer: NodeJS.Timeout | undefined;
 let cancelRetry: (() => void) | undefined;
@@ -23,6 +27,7 @@ function shutdown(): Promise<void> {
   closing = true;
   runtime?.requestStop();
   maintenance?.requestStop();
+  metadata?.requestStop();
   clearTimeout(retryTimer);
   cancelRetry?.();
   shutdownTask = (async () => {
@@ -33,13 +38,19 @@ function shutdown(): Promise<void> {
     }, 15_000);
     try {
       await starting.catch(() => undefined);
-      const [complete, metadataComplete] = await Promise.all([
-        runtime?.stop(),
-        maintenance?.stop(),
-      ]);
+      const [complete, maintenanceComplete, metadataComplete] =
+        await Promise.all([
+          runtime?.stop(),
+          maintenance?.stop(),
+          metadata?.stop(),
+        ]);
       await syntheticTask;
       await context?.close();
-      if (complete === false || metadataComplete === false) {
+      if (
+        complete === false ||
+        maintenanceComplete === false ||
+        metadataComplete === false
+      ) {
         process.exitCode = 1;
         // A pending synthetic callback or socket may still hold the event loop.
         process.exit(1);
@@ -73,6 +84,13 @@ starting = (async () => {
   maintenance = context.get<MaintenanceRuntime | null>(MAINTENANCE_RUNTIME);
   maintenance?.start();
   if (maintenance) console.log('Maintenance metadata runtime started');
+  metadata = context.get<MetadataRuntime | null>(METADATA_RUNTIME);
+  if (metadata) {
+    // A failed metadata startup aborts this process; an opt-in extraction
+    // worker must not silently run without its database or Redis consumer.
+    await metadata.start();
+    if (!closing) console.log('Metadata extraction worker ready');
+  }
   const startedRuntime = context.get(WorkerRuntime);
   runtime = startedRuntime;
   if (maintenance) {
@@ -119,7 +137,7 @@ starting = (async () => {
 
 void starting.catch(async (error: unknown) => {
   console.error(
-    error instanceof WorkerConfigError
+    error instanceof WorkerConfigError || error instanceof MetadataConfigError
       ? error.message
       : `Synthetic worker startup failed; ${safeErrorCode(error)}`,
   );

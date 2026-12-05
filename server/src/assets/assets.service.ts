@@ -8,6 +8,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 
@@ -31,6 +32,12 @@ import {
 } from '../storage/local-storage.service.js';
 import { safeErrorCode } from '../errors/safe-error-code.js';
 import type { AuthenticatedActor } from '../auth/auth-session.service.js';
+import {
+  ExifMetadataExtractor,
+  MAX_METADATA_READ_BYTES,
+} from '../metadata/exif-metadata.extractor.js';
+import { METADATA_QUEUE } from '../metadata/metadata.module.js';
+import type { MetadataQueue } from '../metadata/metadata-queue.js';
 
 export interface AssetContent extends StoredFile {
   contentType: string;
@@ -87,10 +94,93 @@ export class AssetsService {
   constructor(
     private readonly assetsRepository: AssetsRepository,
     @Inject(LocalStorageService) private readonly storage: AssetImageStorage,
+    @Optional()
+    @Inject(ExifMetadataExtractor)
+    private readonly metadataExtractor?: ExifMetadataExtractor,
+    @Optional()
+    @Inject(METADATA_QUEUE)
+    private readonly metadataQueue?: MetadataQueue | null,
   ) {}
 
   async assertUploadReady(): Promise<void> {
     await this.storage.assertReady?.();
+  }
+
+  /**
+   * Best-effort schema probe. Older test doubles omit this method; metadata is
+   * optional, so a failed probe only disables the fast path.
+   */
+  private async metadataSchemaPresent(): Promise<boolean> {
+    if (typeof this.assetsRepository.hasMetadataSchema !== 'function')
+      return false;
+    try {
+      return await this.assetsRepository.hasMetadataSchema();
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Read at most 512 KiB of the verified original and reuse the worker's
+   * timestamp rules. Every failure is non-fatal: the upload still commits with
+   * `taken_at = null` and the background worker performs the full extraction.
+   */
+  private async uploadTakenAt(
+    assetId: string,
+    mimeType: string,
+    storagePath: string,
+  ): Promise<Date | null> {
+    if (!this.metadataExtractor) return null;
+    if (typeof this.storage.openOriginal !== 'function') return null;
+
+    let stream: Readable | undefined;
+    try {
+      const file = await this.storage.openOriginal(
+        assetId,
+        mimeType,
+        storagePath,
+      );
+      stream = file.stream;
+      const chunks: Buffer[] = [];
+      let total = 0;
+      for await (const chunk of stream) {
+        if (total >= MAX_METADATA_READ_BYTES) break;
+        const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        const take = Math.min(bytes.length, MAX_METADATA_READ_BYTES - total);
+        if (take > 0) {
+          chunks.push(bytes.subarray(0, take));
+          total += take;
+        }
+      }
+      if (total === 0) return null;
+      return this.metadataExtractor.extractTakenAtFromBuffer(
+        Buffer.concat(chunks, total),
+      ).takenAt;
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Upload metadata fast path skipped; ${safeErrorCode(error)}`,
+      );
+      return null;
+    } finally {
+      stream?.destroy();
+    }
+  }
+
+  /** Post-commit delivery is advisory; the pending sweep owns recovery. */
+  private async enqueueMetadata(assetId: string): Promise<void> {
+    if (!this.metadataQueue) return;
+    try {
+      const enqueued = await this.metadataQueue.enqueue(assetId);
+      if (!enqueued) {
+        this.logger.warn(
+          `Metadata enqueue deferred for ${assetId}; pending sweep will retry`,
+        );
+      }
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Metadata enqueue failed; ${safeErrorCode(error)}`,
+      );
+    }
   }
 
   async upload(
@@ -128,14 +218,26 @@ export class AssetsService {
       upload.verifyComplete,
     );
 
-    const result = await this.assetsRepository.createForActor(actor, {
+    // The fast path is meaningless without the extractor, and skipping the
+    // probe keeps legacy two-argument constructions free of extra pool work.
+    const metadataPresent = this.metadataExtractor
+      ? await this.metadataSchemaPresent()
+      : false;
+    const takenAt = metadataPresent
+      ? await this.uploadTakenAt(assetId, stored.mimeType, stored.storagePath)
+      : null;
+
+    const newAsset = {
       id: assetId,
       filename,
       mime_type: stored.mimeType,
       size: stored.size,
       storage_path: stored.storagePath,
       created_at: new Date(),
-    });
+    };
+    const result = metadataPresent
+      ? await this.assetsRepository.createForActor(actor, newAsset, { takenAt })
+      : await this.assetsRepository.createForActor(actor, newAsset);
 
     if (result.status === 'not_started' || result.status === 'rolled_back') {
       try {
@@ -174,6 +276,8 @@ export class AssetsService {
         `Unable to release upload staging after commit; ${safeErrorCode(error)}`,
       );
     }
+
+    if (result.metadataPending) await this.enqueueMetadata(assetId);
 
     return this.toResponse(result.asset);
   }
