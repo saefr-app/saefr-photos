@@ -1,3 +1,4 @@
+import sharp, { type Sharp } from 'sharp';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -6,6 +7,7 @@ import {
   buildWebp,
   buildXmp,
 } from '../../test/fixtures/exif-image-fixtures.js';
+import { resolveDisplayDimensions } from './display-dimensions.js';
 import { ExifMetadataExtractor } from './exif-metadata.extractor.js';
 import type { ExtractedAssetMetadata } from './exif-metadata.types.js';
 
@@ -49,8 +51,9 @@ function exifDate(date: Date): string {
 }
 
 describe('ExifMetadataExtractor buffer extraction', () => {
-  it('extracts the full JPEG EXIF contract, including signed GPS and negative altitude', () => {
+  it('extracts JPEG metadata and prefers the frame over conflicting EXIF dimensions', () => {
     const buffer = buildJpeg({
+      frame: { width: 6000, height: 4000 },
       exif: {
         make: 'Canon',
         model: 'EOS R5',
@@ -63,8 +66,8 @@ describe('ExifMetadataExtractor buffer extraction', () => {
         iso: 400,
         focalLength: [24, 1],
         flash: 1,
-        pixelXDimension: 6000,
-        pixelYDimension: 4000,
+        pixelXDimension: 4000,
+        pixelYDimension: 6000,
         latitude: [
           [12, 1],
           [30, 1],
@@ -110,7 +113,7 @@ describe('ExifMetadataExtractor buffer extraction', () => {
     expect(metadata.flash).toBe(false);
   });
 
-  it('extracts PNG eXIf metadata and falls back to IHDR dimensions', () => {
+  it('extracts PNG eXIf metadata and reads dimensions from IHDR', () => {
     const buffer = buildPng({
       width: 800,
       height: 600,
@@ -413,11 +416,121 @@ describe('ExifMetadataExtractor buffer extraction', () => {
     expect(metadata.orientation).toBeNull();
   });
 
-  it('returns a successful all-null result for stripped JPEG, PNG and WebP images', () => {
-    for (const buffer of [buildJpeg(), buildPng(), buildWebp()]) {
-      const metadata = metadataOf(extractor.extractFromBuffer(buffer));
-      expect(metadata).toEqual(EMPTY_METADATA);
-    }
+  it.each([
+    { format: 'JPEG', encode: (image: Sharp) => image.jpeg() },
+    {
+      format: 'progressive JPEG',
+      encode: (image: Sharp) => image.jpeg({ progressive: true }),
+    },
+    { format: 'PNG', encode: (image: Sharp) => image.png() },
+    {
+      format: 'WebP VP8',
+      encode: (image: Sharp) => image.webp(),
+      chunk: 'VP8 ',
+    },
+    {
+      format: 'WebP VP8L',
+      encode: (image: Sharp) => image.webp({ lossless: true }),
+      chunk: 'VP8L',
+    },
+    {
+      format: 'WebP VP8X',
+      encode: (image: Sharp) => image.ensureAlpha(0.5).webp(),
+      chunk: 'VP8X',
+    },
+  ])(
+    'extracts stored dimensions and leaves other fields empty for stripped $format',
+    async ({ encode, chunk }) => {
+      const buffer = await encode(
+        sharp({
+          create: {
+            width: 321,
+            height: 127,
+            channels: 3,
+            background: '#336699',
+          },
+        }),
+      ).toBuffer();
+      if (chunk) {
+        expect(buffer.toString('ascii', 12, 16)).toBe(chunk);
+        expect(buffer.includes(Buffer.from('EXIF'))).toBe(false);
+      }
+      expect(metadataOf(extractor.extractFromBuffer(buffer))).toEqual({
+        ...EMPTY_METADATA,
+        exifWidth: 321,
+        exifHeight: 127,
+      });
+    },
+  );
+
+  it.each([false, true])(
+    'reads a simple WebP header from a partial buffer (lossless=%s)',
+    async (lossless) => {
+      const image = await sharp({
+        create: { width: 321, height: 127, channels: 3, background: '#336699' },
+      })
+        .webp({ lossless })
+        .toBuffer();
+      const headerSize = lossless ? 25 : 30;
+      expect(image.length).toBeGreaterThan(headerSize);
+      expect(
+        metadataOf(extractor.extractFromBuffer(image.subarray(0, headerSize))),
+      ).toMatchObject({
+        exifWidth: 321,
+        exifHeight: 127,
+      });
+      expect(
+        metadataOf(
+          extractor.extractFromBuffer(image.subarray(0, headerSize - 1)),
+        ),
+      ).toMatchObject({
+        exifWidth: null,
+        exifHeight: null,
+      });
+    },
+  );
+
+  it.each([6, 8])(
+    'keeps a real JPEG with orientation %i in stored pixel order',
+    async (orientation) => {
+      const buffer = await sharp({
+        create: { width: 400, height: 300, channels: 3, background: '#336699' },
+      })
+        .withMetadata({ orientation })
+        .jpeg()
+        .toBuffer();
+      const {
+        exifWidth,
+        exifHeight,
+        orientation: storedOrientation,
+      } = metadataOf(extractor.extractFromBuffer(buffer));
+      expect({ exifWidth, exifHeight, storedOrientation }).toEqual({
+        exifWidth: 400,
+        exifHeight: 300,
+        storedOrientation: orientation,
+      });
+      expect(
+        resolveDisplayDimensions(exifWidth, exifHeight, storedOrientation),
+      ).toEqual({
+        width: 300,
+        height: 400,
+      });
+    },
+  );
+
+  it('leaves both axes empty when the header has no dimensions even if EXIF supplies them', () => {
+    const metadata = metadataOf(
+      extractor.extractFromBuffer(
+        buildJpeg({
+          exif: {
+            pixelXDimension: 3000,
+            pixelYDimension: 4000,
+            orientation: 6,
+          },
+        }),
+      ),
+    );
+    expect(metadata).toEqual({ ...EMPTY_METADATA, orientation: 6 });
   });
 
   it('rejects unsupported bytes without throwing', () => {

@@ -271,6 +271,7 @@ const APP0_PAYLOAD = Buffer.from(
 );
 
 export interface JpegFixtureOptions {
+  frame?: { width: number; height: number };
   exif?: ExifFixtureOptions;
   /** APP2 padding segments placed before APP1. */
   paddingBeforeExif?: number;
@@ -301,6 +302,12 @@ export function buildJpeg(options: JpegFixtureOptions = {}): Buffer {
         Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]),
       ),
     );
+  }
+  if (options.frame) {
+    const frame = Buffer.from([8, 0, 0, 0, 0, 1, 1, 0x11, 0]);
+    frame.writeUInt16BE(options.frame.height, 1);
+    frame.writeUInt16BE(options.frame.width, 3);
+    parts.push(appSegment(0xc0, frame));
   }
   parts.push(Buffer.from([0xff, 0xd9]));
   if (options.trailingZeros !== undefined) {

@@ -9,6 +9,7 @@ export interface ExtractedAssetMetadata {
   takenAt: Date | null;
   timezoneOffset: string | null;
   orientation: number | null;
+  /** Stored image dimensions before applying orientation, or both null. */
   exifWidth: number | null;
   exifHeight: number | null;
   cameraMake: string | null;

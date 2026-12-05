@@ -105,10 +105,73 @@ export function detectImageFormat(buffer: Uint8Array): ImageFormat | null {
   return null;
 }
 
+type PixelDimensions = { width: number; height: number };
+
 /**
- * True only when the bounded prefix ends before a JPEG APP1/PNG eXIf/WebP
- * EXIF or XMP chunk could start. A stripped file that reaches EOI/IEND/RIFF
- * end is not read again.
+ * ExifReader exposes VP8X canvas dimensions but does not decode dimensions
+ * from the simple VP8 or VP8L bitstream. In those files the image is the first
+ * RIFF chunk. Only its fixed-size header must fit in the bounded prefix.
+ */
+function readSimpleWebpDimensions(buffer: Uint8Array): PixelDimensions | null {
+  if (buffer.length < 20) return null;
+  const chunkSize = readUint32LE(buffer, 16);
+  const chunkEnd = 20 + chunkSize + (chunkSize % 2);
+  if (chunkEnd > 8 + readUint32LE(buffer, 4)) return null;
+
+  if (asciiAt(buffer, 12, 'VP8 ') && chunkSize >= 10 && buffer.length >= 30) {
+    // A WebP image starts with a VP8 key frame and its three-byte start code.
+    if (
+      (buffer[20] & 1) !== 0 ||
+      buffer[23] !== 0x9d ||
+      buffer[24] !== 0x01 ||
+      buffer[25] !== 0x2a
+    )
+      return null;
+    const width = (buffer[26] | (buffer[27] << 8)) & 0x3fff;
+    const height = (buffer[28] | (buffer[29] << 8)) & 0x3fff;
+    return width > 0 && height > 0 ? { width, height } : null;
+  }
+
+  if (asciiAt(buffer, 12, 'VP8L') && chunkSize >= 5 && buffer.length >= 25) {
+    if (buffer[20] !== 0x2f) return null;
+    const packed = readUint32LE(buffer, 21);
+    if (packed >>> 29 !== 0) return null; // The VP8L version must be zero.
+    return {
+      width: (packed & 0x3fff) + 1,
+      height: ((packed >>> 14) & 0x3fff) + 1,
+    };
+  }
+  return null;
+}
+
+function readStoredDimensions(
+  tags: ParsedMetadataTags,
+  buffer: Uint8Array,
+  format: ImageFormat,
+): PixelDimensions | null {
+  // The encoded frame/canvas is authoritative. EXIF/XMP dimension tags may
+  // describe a prior edit or an already rotated image, so never use them
+  // to supply either axis of a missing pair.
+  const group =
+    format === 'jpeg'
+      ? tags.file
+      : format === 'png'
+        ? (tags.pngFile ?? tags.png)
+        : tags.riff;
+  const width = sanitizePositiveInteger(
+    group?.[format === 'webp' ? 'ImageWidth' : 'Image Width'],
+  );
+  const height = sanitizePositiveInteger(
+    group?.[format === 'webp' ? 'ImageHeight' : 'Image Height'],
+  );
+  if (width !== null && height !== null) return { width, height };
+  return format === 'webp' ? readSimpleWebpDimensions(buffer) : null;
+}
+
+/**
+ * Detects whether the first prefix could have missed a dimension or metadata
+ * header. For JPEG, keep scanning through APP1 because SOF can follow it.
+ * A prefix that reaches the image-header terminator is not read again.
  */
 function needsFallbackRead(
   buffer: Uint8Array,
@@ -149,9 +212,6 @@ function jpegNeedsMore(buffer: Uint8Array, fileSize: number): boolean {
     const length = (buffer[afterMarker] << 8) | buffer[afterMarker + 1];
     if (length < 2) return true;
     const segmentEnd = afterMarker + length;
-    if (marker === 0xe1 && asciiAt(buffer, afterMarker + 2, 'Exif\0\0')) {
-      return segmentEnd > buffer.length;
-    }
     if (marker === 0xda) return false;
     if (segmentEnd > buffer.length) return true;
     offset = segmentEnd;
@@ -228,8 +288,8 @@ async function readAtMost(
  *
  * The extractor never throws for untrusted media: `extractFromBuffer` and
  * `extractFromFile` return a discriminated result with a short, path-free
- * error code. Valid images without metadata are a success with all fields
- * `null`.
+ * error code. Valid images without EXIF are a success and still report stored pixel
+ * dimensions when the image header provides them.
  */
 @Injectable()
 export class ExifMetadataExtractor {
@@ -248,7 +308,7 @@ export class ExifMetadataExtractor {
     if (format === null) {
       return { ok: false, errorCode: 'UNSUPPORTED_FORMAT' };
     }
-    return this.parseBuffer(buffer);
+    return this.parseBuffer(buffer, format);
   }
 
   /**
@@ -282,7 +342,7 @@ export class ExifMetadataExtractor {
           buffer = await readAtMost(handle, fallbackLimit);
         }
       }
-      return this.parseBuffer(buffer);
+      return this.parseBuffer(buffer, format);
     } catch {
       return { ok: false, errorCode: 'FILE_READ_ERROR' };
     } finally {
@@ -316,52 +376,41 @@ export class ExifMetadataExtractor {
     }
   }
 
-  private parseBuffer(buffer: Uint8Array): MetadataExtractionResult {
+  private parseBuffer(
+    buffer: Uint8Array,
+    format: ImageFormat,
+  ): MetadataExtractionResult {
     try {
       const tags = ExifReader.load(
         buffer,
         LOAD_OPTIONS,
       ) as unknown as ParsedMetadataTags;
-      return { ok: true, metadata: this.buildMetadata(tags) };
+      return {
+        ok: true,
+        metadata: this.buildMetadata(
+          tags,
+          readStoredDimensions(tags, buffer, format),
+        ),
+      };
     } catch {
       return { ok: false, errorCode: 'MALFORMED_METADATA' };
     }
   }
 
-  private buildMetadata(tags: ParsedMetadataTags): ExtractedAssetMetadata {
+  private buildMetadata(
+    tags: ParsedMetadataTags,
+    dimensions: PixelDimensions | null,
+  ): ExtractedAssetMetadata {
     const exif = tags.exif ?? {};
     const xmp = tags.xmp ?? {};
     const takenAt = sanitizeTakenAt(tags, this.now);
     const gps = sanitizeGps(tags);
-    const hasExif = Object.keys(exif).length > 0;
-    // A completely stripped image reports every field as null, including
-    // container dimensions. Header dimensions are a fallback only for images
-    // that actually carry EXIF, so "no metadata" stays unambiguous.
-    const containerWidth = hasExif
-      ? (sanitizePositiveInteger(tags.file?.['Image Width']) ??
-        sanitizePositiveInteger(tags.png?.['Image Width']) ??
-        sanitizePositiveInteger(tags.pngFile?.['Image Width']) ??
-        sanitizePositiveInteger(tags.riff?.ImageWidth))
-      : null;
-    const containerHeight = hasExif
-      ? (sanitizePositiveInteger(tags.file?.['Image Height']) ??
-        sanitizePositiveInteger(tags.png?.['Image Height']) ??
-        sanitizePositiveInteger(tags.pngFile?.['Image Height']) ??
-        sanitizePositiveInteger(tags.riff?.ImageHeight))
-      : null;
-    const width =
-      sanitizePositiveInteger(exif.PixelXDimension ?? xmp.PixelXDimension) ??
-      containerWidth;
-    const height =
-      sanitizePositiveInteger(exif.PixelYDimension ?? xmp.PixelYDimension) ??
-      containerHeight;
-
     return {
       takenAt: takenAt.takenAt,
       timezoneOffset: takenAt.timezoneOffset,
       orientation: sanitizeOrientation(exif.Orientation ?? xmp.Orientation),
-      exifWidth: width,
-      exifHeight: height,
+      exifWidth: dimensions?.width ?? null,
+      exifHeight: dimensions?.height ?? null,
       cameraMake: sanitizeText(exif.Make ?? xmp.Make),
       cameraModel: sanitizeText(exif.Model ?? xmp.Model),
       lensModel: sanitizeText(exif.LensModel ?? xmp.LensModel),

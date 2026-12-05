@@ -8,6 +8,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { buildJpeg } from '../../test/fixtures/exif-image-fixtures.js';
@@ -108,6 +109,31 @@ describe('ExifMetadataExtractor bounded file reads', () => {
     expect(result.metadata.takenAt?.toISOString()).toBe(
       '2023-08-14T13:00:05.000Z',
     );
+  });
+
+  it('finds a JPEG frame past the first prefix even when EXIF was already read', async () => {
+    const original = await sharp({
+      create: { width: 320, height: 180, channels: 3, background: '#336699' },
+    })
+      .jpeg()
+      .toBuffer();
+    const exif = buildJpeg({ exif: { orientation: 6 } });
+    const padding = buildJpeg({ paddingBeforeExif: 200 * 1024 });
+    const path = join(root, 'late-frame.jpg');
+    await writeFile(
+      path,
+      Buffer.concat([
+        exif.subarray(0, -2),
+        padding.subarray(padding.indexOf(Buffer.from([0xff, 0xe2])), -2),
+        original.subarray(2),
+      ]),
+    );
+
+    const result = await extractor.extractFromFile(path);
+    expect(result).toMatchObject({
+      ok: true,
+      metadata: { exifWidth: 320, exifHeight: 180, orientation: 6 },
+    });
   });
 
   it('does not read beyond the 512 KiB hard cap to find EXIF at 600 KiB', async () => {
