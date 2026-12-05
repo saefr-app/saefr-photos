@@ -51,14 +51,16 @@
 			gap: 3px;
 			min-height: 52px;
 			color: var(--color-text-secondary);
-			font-size: 11px;
-			letter-spacing: 0.01em;
+			font-size: 12px;
+			font-weight: 500;
+			line-height: 18px;
+			letter-spacing: 0;
 			text-decoration: none;
 		}
 
 		.mobile-nav a.active {
 			color: var(--color-text-primary);
-			font-weight: 700;
+			font-weight: 600;
 		}
 
 		.mobile-nav a:focus-visible {

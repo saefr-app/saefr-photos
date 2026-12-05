@@ -80,10 +80,10 @@
 
 	h2 {
 		margin: 0;
-		font-family: var(--font-heading);
-		font-size: var(--text-small-title);
-		font-weight: 600;
-		line-height: 1.4;
+		font-family: var(--font-family);
+		font-size: var(--text-card-title);
+		font-weight: var(--font-semibold);
+		line-height: 23px;
 		letter-spacing: -0.2px;
 	}
 
@@ -117,16 +117,18 @@
 
 	dt {
 		color: var(--color-text-secondary);
-		font-size: 12px;
-		font-weight: 400;
+		font-size: var(--text-metadata);
+		font-weight: var(--font-regular);
+		line-height: 18px;
 		letter-spacing: 0.1px;
 	}
 
 	dd {
 		margin: 0;
-		font-size: 14px;
-		font-weight: 400;
-		line-height: 1.55;
+		font-size: var(--text-supporting);
+		font-weight: var(--font-regular);
+		line-height: 20px;
+		letter-spacing: 0;
 		overflow-wrap: anywhere;
 	}
 

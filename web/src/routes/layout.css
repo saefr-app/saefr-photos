@@ -85,20 +85,21 @@
 	--duration-fast: 140ms;
 	--duration-ui: 180ms;
 	--duration-panel: 240ms;
-	--font-heading: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
-	--font-body: 'Zen Maru Gothic', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--font-family: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--font-regular: 400;
+	--font-medium: 500;
+	--font-semibold: 600;
+	--font-bold: 700;
 	--text-page-title: 30px;
-	--text-section-title: 26px;
-	--text-card-title: 18px;
-	--text-small-title: 16px;
+	--text-section-title: 24px;
+	--text-subsection-title: 20px;
+	--text-card-title: 16px;
 	--text-body: 15px;
-	--text-secondary: 14px;
-	--text-caption: 12px;
-	--weight-regular: 400;
-	--weight-medium: 500;
-	--weight-semibold: 600;
-	--weight-bold: 700;
-	font-family: var(--font-body);
+	--text-button: 14px;
+	--text-supporting: 13px;
+	--text-metadata: 12px;
+	--text-eyebrow: 11px;
+	font-family: var(--font-family);
 	color: var(--color-text-primary);
 	background: var(--color-canvas);
 }
@@ -146,10 +147,10 @@ body {
 }
 
 body {
-	font-family: var(--font-body);
+	font-family: var(--font-family);
 	font-size: var(--text-body);
-	font-weight: var(--weight-regular);
-	line-height: 1.65;
+	font-weight: var(--font-regular);
+	line-height: 25px;
 	letter-spacing: 0;
 	overflow-x: clip;
 }
@@ -172,10 +173,11 @@ textarea {
 }
 
 button {
-	font-family: var(--font-body);
-	font-size: var(--text-secondary);
-	font-weight: var(--weight-medium);
-	line-height: 1.4;
+	font-family: var(--font-family);
+	font-size: var(--text-button);
+	font-weight: var(--font-medium);
+	line-height: 20px;
+	letter-spacing: 0;
 }
 
 h1,
@@ -184,10 +186,9 @@ h3,
 h4,
 h5,
 h6 {
-	font-family: var(--font-heading);
-	font-weight: var(--weight-semibold);
+	font-family: var(--font-family);
+	font-weight: var(--font-semibold);
 	line-height: 1.25;
-	letter-spacing: -0.4px;
 }
 
 /* Keep text entry readable and avoid focus zoom on mobile browsers. */

@@ -352,9 +352,9 @@
 	.meta {
 		margin: 3px 0;
 		color: var(--color-text-secondary);
-		font-size: 12px;
-		font-weight: 400;
-		line-height: 1.5;
+		font-size: var(--text-metadata);
+		font-weight: var(--font-regular);
+		line-height: 18px;
 		letter-spacing: 0.1px;
 	}
 
@@ -418,10 +418,10 @@
 	.state h2 {
 		margin: 0;
 		color: var(--color-text-primary);
-		font-family: var(--font-heading);
+		font-family: var(--font-family);
 		font-size: var(--text-card-title);
-		font-weight: 600;
-		line-height: 1.3;
+		font-weight: var(--font-semibold);
+		line-height: 23px;
 		letter-spacing: -0.2px;
 	}
 
@@ -434,9 +434,10 @@
 	.state p {
 		max-width: 42ch;
 		margin: 0;
-		font-size: 14px;
-		font-weight: 400;
-		line-height: 1.55;
+		font-size: var(--text-supporting);
+		font-weight: var(--font-regular);
+		line-height: 20px;
+		letter-spacing: 0;
 	}
 
 	.sentinel {

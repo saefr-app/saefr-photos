@@ -88,28 +88,28 @@
 	}
 	.page-heading h2 {
 		margin: 0;
-		font-family: var(--font-heading);
+		font-family: var(--font-family);
 		font-size: var(--text-section-title);
-		font-weight: 600;
-		line-height: 1.25;
-		letter-spacing: -0.4px;
+		font-weight: var(--font-semibold);
+		line-height: 30px;
+		letter-spacing: -0.5px;
 	}
 	.page-heading p:last-child {
 		margin: 8px 0 0;
 		color: var(--color-text-secondary);
-		font-size: 15px;
-		font-weight: 400;
-		line-height: 1.65;
+		font-size: var(--text-body);
+		font-weight: var(--font-regular);
+		line-height: 25px;
 		letter-spacing: 0;
 	}
 	.eyebrow {
 		margin: 0 0 10px;
 		color: var(--color-text-muted);
-		font-family: var(--font-heading);
-		font-size: 12px;
-		font-weight: 600;
-		line-height: 1.4;
-		letter-spacing: 1.8px;
+		font-family: var(--font-family);
+		font-size: var(--text-eyebrow);
+		font-weight: var(--font-semibold);
+		line-height: 16px;
+		letter-spacing: 1.5px;
 		text-transform: uppercase;
 	}
 
@@ -168,17 +168,17 @@
 		min-width: 0;
 	}
 	.option-copy strong {
-		font-family: var(--font-heading);
-		font-size: 16px;
-		font-weight: 600;
-		line-height: 1.4;
+		font-family: var(--font-family);
+		font-size: var(--text-card-title);
+		font-weight: var(--font-semibold);
+		line-height: 23px;
 		letter-spacing: -0.2px;
 	}
 	.option-copy span {
 		color: var(--color-text-secondary);
-		font-size: 14px;
-		font-weight: 400;
-		line-height: 1.55;
+		font-size: var(--text-supporting);
+		font-weight: var(--font-regular);
+		line-height: 20px;
 		letter-spacing: 0;
 	}
 	.option-check {
@@ -192,16 +192,17 @@
 	.status {
 		margin: 28px 0 0;
 		color: var(--color-text-secondary);
-		font-size: 14px;
-		font-weight: 400;
-		line-height: 1.55;
+		font-size: var(--text-supporting);
+		font-weight: var(--font-regular);
+		line-height: 20px;
+		letter-spacing: 0;
 	}
 	.hint {
 		margin: 6px 0 0;
 		color: var(--color-text-muted);
-		font-size: 12px;
-		font-weight: 400;
-		line-height: 1.5;
+		font-size: var(--text-metadata);
+		font-weight: var(--font-regular);
+		line-height: 18px;
 		letter-spacing: 0.1px;
 	}
 

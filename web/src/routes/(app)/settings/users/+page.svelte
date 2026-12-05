@@ -754,10 +754,10 @@
 <style>
 	.page { max-width: 680px; }
 	.page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
-	.page-heading h2 { margin: 0; font-family: var(--font-heading); font-size: var(--text-section-title); font-weight: 600; line-height: 1.25; letter-spacing: -0.4px; }
-	.page-heading p:last-child { margin: 8px 0 0; color: var(--color-text-secondary); font-size: 15px; font-weight: 400; line-height: 1.65; letter-spacing: 0; }
-	.eyebrow { margin: 0 0 10px; color: var(--color-text-muted); font-family: var(--font-heading); font-size: 12px; font-weight: 600; line-height: 1.4; letter-spacing: 1.8px; text-transform: uppercase; }
-	.add-user { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 2px; border: 0; background: transparent; padding: 8px 0; color: var(--color-text-primary); font-family: var(--font-body); font-size: 14px; font-weight: 500; line-height: 1.4; cursor: pointer; white-space: nowrap; }
+	.page-heading h2 { margin: 0; font-family: var(--font-family); font-size: var(--text-section-title); font-weight: var(--font-semibold); line-height: 30px; letter-spacing: -0.5px; }
+	.page-heading p:last-child { margin: 8px 0 0; color: var(--color-text-secondary); font-size: var(--text-body); font-weight: var(--font-regular); line-height: 25px; letter-spacing: 0; }
+	.eyebrow { margin: 0 0 10px; color: var(--color-text-muted); font-family: var(--font-family); font-size: var(--text-eyebrow); font-weight: var(--font-semibold); line-height: 16px; letter-spacing: 1.5px; text-transform: uppercase; }
+	.add-user { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: 2px; border: 0; background: transparent; padding: 8px 0; color: var(--color-text-primary); font-family: var(--font-family); font-size: var(--text-button); font-weight: var(--font-medium); line-height: 20px; letter-spacing: 0; cursor: pointer; white-space: nowrap; }
 	.add-user:hover { opacity: .72; }
 	.add-user:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: 4px; }
 
@@ -766,8 +766,8 @@
 	.user-row:focus { outline: 2px solid var(--color-focus); outline-offset: 4px; border-radius: 8px; }
 	.glyph { display: grid; place-items: center; width: 36px; height: 36px; color: var(--color-text-secondary); }
 	.user-copy { display: grid; gap: 4px; min-width: 0; }
-	.user-copy strong { font-family: var(--font-heading); font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: -0.2px; overflow-wrap: anywhere; }
-	.meta { display: flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: 12px; font-weight: 400; letter-spacing: 0.1px; }
+	.user-copy strong { font-family: var(--font-family); font-size: var(--text-card-title); font-weight: var(--font-semibold); line-height: 23px; letter-spacing: -0.2px; overflow-wrap: anywhere; }
+	.meta { display: flex; align-items: center; gap: 6px; color: var(--color-text-secondary); font-size: var(--text-metadata); font-weight: var(--font-regular); line-height: 18px; letter-spacing: 0.1px; }
 	.meta .disabled { color: var(--color-text-muted); }
 
 	.row-actions { position: relative; }
@@ -799,7 +799,7 @@
 
 	.restricted { display: grid; justify-items: start; gap: 8px; margin-top: 40px; max-width: 520px; }
 	.restricted-icon { display: grid; width: 44px; height: 44px; place-items: center; margin-bottom: 8px; border-radius: 12px; background: var(--color-input); color: var(--color-text-secondary); }
-	.restricted h3 { margin: 0; font-family: var(--font-heading); font-size: var(--text-card-title); font-weight: 600; line-height: 1.3; letter-spacing: -0.2px; }
+	.restricted h3 { margin: 0; font-family: var(--font-family); font-size: var(--text-card-title); font-weight: var(--font-semibold); line-height: 23px; letter-spacing: -0.2px; }
 	.restricted p { margin: 0; color: var(--color-text-secondary); line-height: 1.6; }
 	.restricted .text-action { margin-top: 8px; }
 
@@ -814,8 +814,8 @@
 
 	.dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: var(--color-scrim); }
 	.dialog { width: min(100%, 440px); max-height: calc(100svh - 40px); overflow-y: auto; border-radius: 16px; background: var(--color-elevated); padding: 24px; box-shadow: var(--shadow-dialog); }
-	.dialog h3 { margin: 0; font-family: var(--font-heading); font-size: var(--text-card-title); font-weight: 600; line-height: 1.3; letter-spacing: -0.2px; }
-	.dialog > p { margin: 8px 0 0; color: var(--color-text-secondary); line-height: 1.55; font-size: 14px; font-weight: 400; }
+	.dialog h3 { margin: 0; font-family: var(--font-family); font-size: var(--text-card-title); font-weight: var(--font-semibold); line-height: 23px; letter-spacing: -0.2px; }
+	.dialog > p { margin: 8px 0 0; color: var(--color-text-secondary); line-height: 20px; font-size: var(--text-supporting); font-weight: var(--font-regular); letter-spacing: 0; }
 	.form { display: grid; gap: 16px; margin-top: 22px; }
 	.field { display: grid; gap: 7px; }
 	label { color: var(--color-text-secondary); font-size: 13px; }
