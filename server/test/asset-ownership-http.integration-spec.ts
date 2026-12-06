@@ -350,9 +350,14 @@ describe('M11 production owner-scoped HTTP boundary over real sockets', () => {
           expect(Object.keys(JSON.parse(res.body.toString())).sort()).toEqual([
             'created_at',
             'filename',
+            'height',
             'id',
+            'metadata',
             'mime_type',
             'size',
+            'takenAt',
+            'trashed_at',
+            'width',
           ]);
       }
     },
@@ -417,6 +422,7 @@ describe('M11 production owner-scoped HTTP boundary over real sockets', () => {
       const reads = [
         vi.spyOn(repo, 'findAll'),
         vi.spyOn(repo, 'findById'),
+        vi.spyOn(repo, 'findDetailById'),
         vi.spyOn(repo, 'findFileById'),
       ];
       const opens = [

@@ -14,12 +14,17 @@ import {
 
 import {
   AssetsRepository,
+  type AssetDetailRecord,
   type AssetRecord,
   type AssetFileRecord,
   type LifecycleResult,
   type PendingDeletionRecord,
 } from './assets.repository.js';
-import type { AssetResponseDto } from './dto/asset-response.dto.js';
+import type {
+  AssetDetailDto,
+  AssetResponseDto,
+} from './dto/asset-response.dto.js';
+import { resolveDisplayDimensions } from '../metadata/display-dimensions.js';
 import {
   encodeCursor,
   type AssetCollection,
@@ -41,6 +46,36 @@ import type { MetadataQueue } from '../metadata/metadata-queue.js';
 
 export interface AssetContent extends StoredFile {
   contentType: string;
+}
+
+/**
+ * Prefer the PostgreSQL-formatted timestamp (microsecond precision, matching
+ * the cursor format); fall back to Date/string values from legacy doubles.
+ */
+function displayTimestamp(
+  value: Date | string | null | undefined,
+  formatted?: string | null,
+): string | null {
+  if (formatted) return formatted;
+  if (value === null || value === undefined) return null;
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+function timelineFields(asset: AssetRecord): {
+  takenAt: string | null;
+  width: number | null;
+  height: number | null;
+} {
+  const dimensions = resolveDisplayDimensions(
+    asset.exif_width ?? null,
+    asset.exif_height ?? null,
+    asset.orientation ?? null,
+  );
+  return {
+    takenAt: displayTimestamp(asset.taken_at, asset.taken_timestamp),
+    width: dimensions?.width ?? null,
+    height: dimensions?.height ?? null,
+  };
 }
 
 export interface ImageUpload {
@@ -177,9 +212,7 @@ export class AssetsService {
         );
       }
     } catch (error: unknown) {
-      this.logger.warn(
-        `Metadata enqueue failed; ${safeErrorCode(error)}`,
-      );
+      this.logger.warn(`Metadata enqueue failed; ${safeErrorCode(error)}`);
     }
   }
 
@@ -279,7 +312,11 @@ export class AssetsService {
 
     if (result.metadataPending) await this.enqueueMetadata(assetId);
 
-    return this.toResponse(result.asset);
+    // The insert returning list has no taken_at on pre-M14 schemas, but the
+    // fast-path value above is exactly what was committed when present.
+    return takenAt
+      ? { ...this.assetFields(result.asset), takenAt: takenAt.toISOString() }
+      : this.toResponse(result.asset);
   }
 
   async findPage(
@@ -297,11 +334,7 @@ export class AssetsService {
     const last = visible.at(-1);
     return {
       items: visible.map((asset) => ({
-        id: asset.id,
-        filename: asset.filename,
-        mime_type: asset.mime_type,
-        size: asset.size,
-        created_at: asset.created_at.toISOString(),
+        ...this.assetFields(asset),
         lifecycle_version: asset.lifecycle_version,
         ...(collection === 'trash'
           ? { trashed_at: asset.trashed_timestamp! }
@@ -376,23 +409,40 @@ export class AssetsService {
   async findById(
     actor: AuthenticatedActor,
     assetId: string,
-  ): Promise<AssetResponseDto> {
-    const asset = await this.assetsRepository.findById(assetId, actor.userId);
+  ): Promise<AssetDetailDto> {
+    const asset = await this.findDetailRecord(assetId, actor.userId);
 
     if (!asset) {
       throw new NotFoundException('Asset not found');
     }
 
-    return this.toResponse(asset);
+    return this.toDetailResponse(asset);
   }
 
   async findByIdWithVersion(
     actor: AuthenticatedActor,
     assetId: string,
-  ): Promise<{ body: AssetResponseDto; version: string }> {
-    const asset = await this.assetsRepository.findById(assetId, actor.userId);
+  ): Promise<{ body: AssetDetailDto; version: string }> {
+    const asset = await this.findDetailRecord(assetId, actor.userId);
     if (!asset) throw new NotFoundException('Asset not found');
-    return { body: this.toResponse(asset), version: asset.lifecycle_version };
+    return {
+      body: this.toDetailResponse(asset),
+      version: asset.lifecycle_version ?? '0',
+    };
+  }
+
+  /**
+   * Prefer the Phase 4 detail read (active and trashed). Legacy test doubles
+   * that only implement the active-only findById keep working unchanged.
+   */
+  private async findDetailRecord(
+    assetId: string,
+    ownerId: string,
+  ): Promise<AssetDetailRecord | undefined> {
+    if (typeof this.assetsRepository.findDetailById === 'function') {
+      return this.assetsRepository.findDetailById(assetId, ownerId);
+    }
+    return this.assetsRepository.findById(assetId, ownerId);
   }
 
   async transition(
@@ -481,13 +531,47 @@ export class AssetsService {
     return asset;
   }
 
-  private toResponse(asset: AssetRecord): AssetResponseDto {
+  private assetFields(asset: AssetRecord) {
     return {
       id: asset.id,
       filename: asset.filename,
       mime_type: asset.mime_type,
       size: asset.size,
       created_at: asset.created_at.toISOString(),
+      ...timelineFields(asset),
+    };
+  }
+
+  private toResponse(asset: AssetRecord): AssetResponseDto {
+    return this.assetFields(asset);
+  }
+
+  private toDetailResponse(asset: AssetDetailRecord): AssetDetailDto {
+    return {
+      ...this.assetFields(asset),
+      trashed_at: asset.trashed_timestamp ?? null,
+      metadata: asset.has_metadata
+        ? {
+            status: asset.metadata_status ?? 'pending',
+            timezoneOffset: asset.timezone_offset ?? null,
+            orientation: asset.orientation ?? null,
+            cameraMake: asset.camera_make ?? null,
+            cameraModel: asset.camera_model ?? null,
+            lensModel: asset.lens_model ?? null,
+            fNumber: asset.f_number ?? null,
+            exposureTime: asset.exposure_time ?? null,
+            iso: asset.iso ?? null,
+            focalLength: asset.focal_length ?? null,
+            flash: asset.flash ?? null,
+            latitude: asset.latitude ?? null,
+            longitude: asset.longitude ?? null,
+            altitude: asset.altitude ?? null,
+            extractedAt: displayTimestamp(
+              asset.extracted_at,
+              asset.extracted_timestamp,
+            ),
+          }
+        : null,
     };
   }
 }
