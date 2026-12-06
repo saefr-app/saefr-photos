@@ -212,6 +212,11 @@ describe('AssetsRepository with disposable PostgreSQL 18', () => {
       mime_type: input.mime_type,
       size: input.size,
       created_at: '2026-10-16T12:00:00.000Z',
+      takenAt: null,
+      width: null,
+      height: null,
+      trashed_at: null,
+      metadata: null,
     });
     expect(response).not.toHaveProperty('storage_path');
   });

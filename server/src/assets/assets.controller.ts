@@ -36,6 +36,7 @@ import type { FastifyReply } from 'fastify';
 
 import { AssetsService, type AssetContent } from './assets.service.js';
 import {
+  AssetDetailDto,
   AssetPageDto,
   AssetResponseDto,
   DeletionReceiptDto,
@@ -378,7 +379,7 @@ export class AssetsController {
     description: 'Asset UUID',
   })
   @ApiOkResponse({
-    type: AssetResponseDto,
+    type: AssetDetailDto,
   })
   @ApiResponse({
     status: 400,
@@ -393,7 +394,7 @@ export class AssetsController {
     @Param('assetId', new ParseUUIDPipe())
     assetId: string,
     @Res({ passthrough: true }) reply: FastifyReply,
-  ): Promise<AssetResponseDto> {
+  ): Promise<AssetDetailDto> {
     return this.assetsService
       .findByIdWithVersion(requireAssetActor(request), assetId)
       .then(({ body, version }) => {

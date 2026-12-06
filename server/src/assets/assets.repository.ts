@@ -25,13 +25,45 @@ import {
 export type AssetRecord = Pick<
   Selectable<AssetTable>,
   'id' | 'filename' | 'mime_type' | 'size' | 'created_at'
-> & { lifecycle_version: string };
+> & {
+  lifecycle_version: string;
+  /** Optional M14 fields; absent on pre-M14 schemas and legacy test doubles. */
+  taken_at?: Date | null;
+  taken_timestamp?: string | null;
+  exif_width?: number | null;
+  exif_height?: number | null;
+  orientation?: number | null;
+};
 
 export type PageAssetRecord = AssetRecord & {
   cursor_timestamp: string;
   trashed_at?: Date | null;
   trashed_timestamp?: string | null;
 };
+
+/**
+ * Flat detail row. Metadata columns are selected individually (never
+ * `error_code`) so internal extraction failures cannot leak into responses.
+ */
+export interface AssetDetailRecord extends AssetRecord {
+  trashed_timestamp?: string | null;
+  has_metadata?: boolean;
+  metadata_status?: 'pending' | 'completed' | 'failed' | null;
+  timezone_offset?: string | null;
+  camera_make?: string | null;
+  camera_model?: string | null;
+  lens_model?: string | null;
+  f_number?: number | null;
+  exposure_time?: string | null;
+  iso?: number | null;
+  focal_length?: number | null;
+  flash?: boolean | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  altitude?: number | null;
+  extracted_at?: Date | string | null;
+  extracted_timestamp?: string | null;
+}
 
 export interface PendingDeletionRecord {
   asset_id: string;
@@ -100,6 +132,7 @@ export class AssetsRepository {
     const m12 = await this.hasLifecycleSchema();
     if (collection === 'trash' && !m12)
       throw new ServiceUnavailableException('Service unavailable');
+    const m14 = await this.hasMetadataSchema();
     const afterActive = cursor
       ? sql`and (created_at, id) < (${cursor.timestamp}::timestamptz, ${cursor.id}::uuid)`
       : sql``;
@@ -108,29 +141,78 @@ export class AssetsRepository {
       : sql``;
     const base = sql`id, filename, mime_type, size, created_at,
       to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_timestamp`;
-    if (!m12)
+    if (!m14) {
+      // Pre-M14 schemas have no taken_at column or asset_metadata relation;
+      // keep the historical queries byte-for-byte so dormant tests hold.
+      if (!m12)
+        return (
+          await sql<PageAssetRecord>`select ${base}, '0'::text as lifecycle_version
+          from public.asset where owner_id = ${ownerId}::uuid ${afterActive}
+          order by created_at desc, id desc limit ${limit + 1}`.execute(
+            this.database.db,
+          )
+        ).rows;
+      if (collection === 'active')
+        return (
+          await sql<PageAssetRecord>`select ${base}, lifecycle_version::text as lifecycle_version
+          from public.asset where owner_id = ${ownerId}::uuid and trashed_at is null ${afterActive}
+          order by created_at desc, id desc limit ${limit + 1}`.execute(
+            this.database.db,
+          )
+        ).rows;
       return (
-        await sql<PageAssetRecord>`select ${base}, '0'::text as lifecycle_version
-        from public.asset where owner_id = ${ownerId}::uuid ${afterActive}
-        order by created_at desc, id desc limit ${limit + 1}`.execute(
+        await sql<PageAssetRecord>`select ${base}, lifecycle_version::text as lifecycle_version,
+        trashed_at, to_char(trashed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as trashed_timestamp
+        from public.asset where owner_id = ${ownerId}::uuid and trashed_at is not null ${afterTrash}
+        order by trashed_at desc, id desc limit ${limit + 1}`.execute(
           this.database.db,
         )
       ).rows;
-    if (collection === 'active')
-      return (
-        await sql<PageAssetRecord>`select ${base}, lifecycle_version::text as lifecycle_version
-        from public.asset where owner_id = ${ownerId}::uuid and trashed_at is null ${afterActive}
-        order by created_at desc, id desc limit ${limit + 1}`.execute(
-          this.database.db,
-        )
-      ).rows;
+    }
+
+    // M14: active listing follows the capture-date timeline so PostgreSQL can
+    // use asset_active_owner_timeline_id_idx (owner_id, COALESCE(taken_at,
+    // created_at) DESC, id DESC) WHERE trashed_at IS NULL. Trash ordering and
+    // its cursor are unchanged; both collections LEFT JOIN the optional
+    // metadata row only for display dimensions.
+    const version = m12
+      ? sql`a.lifecycle_version::text as lifecycle_version`
+      : sql`'0'::text as lifecycle_version`;
+    const activeFilter = m12 ? sql`and a.trashed_at is null` : sql``;
+    const after =
+      collection === 'active'
+        ? cursor
+          ? sql`and (coalesce(a.taken_at, a.created_at), a.id) < (${cursor.timestamp}::timestamptz, ${cursor.id}::uuid)`
+          : sql``
+        : cursor
+          ? sql`and (a.trashed_at, a.id) < (${cursor.timestamp}::timestamptz, ${cursor.id}::uuid)`
+          : sql``;
+    const cursorTimestamp =
+      collection === 'active'
+        ? sql`to_char(coalesce(a.taken_at, a.created_at) at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_timestamp`
+        : sql`to_char(a.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_timestamp`;
+    const trashedFields =
+      collection === 'trash'
+        ? sql`, a.trashed_at, to_char(a.trashed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as trashed_timestamp`
+        : sql``;
+    const orderBy =
+      collection === 'active'
+        ? sql`order by coalesce(a.taken_at, a.created_at) desc, a.id desc`
+        : sql`order by a.trashed_at desc, a.id desc`;
+    const collectionFilter =
+      collection === 'active'
+        ? activeFilter
+        : sql`and a.trashed_at is not null`;
     return (
-      await sql<PageAssetRecord>`select ${base}, lifecycle_version::text as lifecycle_version,
-      trashed_at, to_char(trashed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as trashed_timestamp
-      from public.asset where owner_id = ${ownerId}::uuid and trashed_at is not null ${afterTrash}
-      order by trashed_at desc, id desc limit ${limit + 1}`.execute(
-        this.database.db,
-      )
+      await sql<PageAssetRecord>`select a.id, a.filename, a.mime_type, a.size, a.created_at,
+        a.taken_at,
+        to_char(a.taken_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as taken_timestamp,
+        ${cursorTimestamp}, am.exif_width, am.exif_height, am.orientation,
+        ${version} ${trashedFields}
+        from public.asset a
+        left join public.asset_metadata am on am.asset_id = a.id
+        where a.owner_id = ${ownerId}::uuid ${collectionFilter} ${after}
+        ${orderBy} limit ${limit + 1}`.execute(this.database.db)
     ).rows;
   }
 
@@ -170,6 +252,60 @@ export class AssetsRepository {
       await sql<AssetRecord>`select id, filename, mime_type, size, created_at,
       ${version} as lifecycle_version from public.asset
       where id = ${assetId}::uuid and owner_id = ${ownerId}::uuid ${active}`.execute(
+        this.database.db,
+      );
+    return result.rows[0];
+  }
+
+  /**
+   * Owner-scoped detail read for active AND trashed assets. Unlike findById
+   * (active-only, kept for existing callers), this succeeds for a trashed
+   * asset so the Trash viewer's Info drawer matches the main Photo Viewer.
+   * error_code is never selected.
+   */
+  async findDetailById(
+    assetId: string,
+    ownerId: string,
+  ): Promise<AssetDetailRecord | undefined> {
+    const m12 = await this.hasLifecycleSchema();
+    const m14 = await this.hasMetadataSchema();
+    const version = m12
+      ? sql`lifecycle_version::text as lifecycle_version`
+      : sql`'0'::text as lifecycle_version`;
+    if (!m14) {
+      const trashed = m12
+        ? sql`to_char(trashed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as trashed_timestamp`
+        : sql`null::text as trashed_timestamp`;
+      const result =
+        await sql<AssetDetailRecord>`select id, filename, mime_type, size, created_at,
+        ${version}, ${trashed}, false as has_metadata
+        from public.asset
+        where id = ${assetId}::uuid and owner_id = ${ownerId}::uuid`.execute(
+          this.database.db,
+        );
+      return result.rows[0];
+    }
+    const trashed = m12
+      ? sql`to_char(a.trashed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as trashed_timestamp`
+      : sql`null::text as trashed_timestamp`;
+    const aliasedVersion = m12
+      ? sql`a.lifecycle_version::text as lifecycle_version`
+      : sql`'0'::text as lifecycle_version`;
+    const result =
+      await sql<AssetDetailRecord>`select a.id, a.filename, a.mime_type, a.size, a.created_at,
+      a.taken_at,
+      to_char(a.taken_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as taken_timestamp,
+      ${aliasedVersion}, ${trashed},
+      am.asset_id is not null as has_metadata,
+      am.status as metadata_status, am.timezone_offset, am.orientation,
+      am.exif_width, am.exif_height, am.camera_make, am.camera_model,
+      am.lens_model, am.f_number, am.exposure_time, am.iso,
+      am.focal_length, am.flash, am.latitude, am.longitude, am.altitude,
+      am.extracted_at,
+      to_char(am.extracted_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as extracted_timestamp
+      from public.asset a
+      left join public.asset_metadata am on am.asset_id = a.id
+      where a.id = ${assetId}::uuid and a.owner_id = ${ownerId}::uuid`.execute(
         this.database.db,
       );
     return result.rows[0];

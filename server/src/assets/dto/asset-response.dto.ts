@@ -29,6 +29,104 @@ export class AssetResponseDto {
     example: '2026-10-15T22:42:24.313Z',
   })
   created_at!: string;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    format: 'date-time',
+    example: '2024-06-01T10:15:30.123456Z',
+    description: 'EXIF capture time (taken_at), or null when not extracted.',
+  })
+  takenAt!: string | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: 'integer',
+    example: 3000,
+    description:
+      'Orientation-corrected display width, or null when no stored ' +
+      'dimensions are available yet.',
+  })
+  width!: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: 'integer',
+    example: 4000,
+    description:
+      'Orientation-corrected display height, or null when no stored ' +
+      'dimensions are available yet.',
+  })
+  height!: number | null;
+}
+
+export class AssetMetadataDto {
+  @ApiProperty({
+    enum: ['pending', 'completed', 'failed'],
+    example: 'completed',
+  })
+  status!: 'pending' | 'completed' | 'failed';
+
+  @ApiProperty({ nullable: true, type: String, example: '+02:00' })
+  timezoneOffset!: string | null;
+
+  @ApiProperty({ nullable: true, type: 'integer', example: 6 })
+  orientation!: number | null;
+
+  @ApiProperty({ nullable: true, type: String, example: 'Canon' })
+  cameraMake!: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: 'Canon EOS R5' })
+  cameraModel!: string | null;
+
+  @ApiProperty({ nullable: true, type: String, example: 'RF24-105mm' })
+  lensModel!: string | null;
+
+  @ApiProperty({ nullable: true, type: Number, example: 2.8 })
+  fNumber!: number | null;
+
+  @ApiProperty({ nullable: true, type: String, example: '1/250' })
+  exposureTime!: string | null;
+
+  @ApiProperty({ nullable: true, type: 'integer', example: 400 })
+  iso!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number, example: 35 })
+  focalLength!: number | null;
+
+  @ApiProperty({ nullable: true, type: Boolean, example: false })
+  flash!: boolean | null;
+
+  @ApiProperty({ nullable: true, type: Number, example: 51.5 })
+  latitude!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number, example: -0.12 })
+  longitude!: number | null;
+
+  @ApiProperty({ nullable: true, type: Number, example: 87 })
+  altitude!: number | null;
+
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    format: 'date-time',
+    example: '2026-12-05T08:30:00.000000Z',
+  })
+  extractedAt!: string | null;
+}
+
+export class AssetDetailDto extends AssetResponseDto {
+  @ApiProperty({
+    nullable: true,
+    type: String,
+    format: 'date-time',
+    example: '2026-10-26T10:10:00.123456Z',
+    description: 'Trash timestamp, or null for an active asset.',
+  })
+  trashed_at!: string | null;
+
+  @ApiProperty({ type: () => AssetMetadataDto, nullable: true })
+  metadata!: AssetMetadataDto | null;
 }
 
 export class AssetPageItemDto extends AssetResponseDto {

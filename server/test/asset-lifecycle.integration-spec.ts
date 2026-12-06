@@ -642,10 +642,29 @@ describe('M12 owner-scoped lifecycle with disposable PostgreSQL', () => {
       state: 'trashed',
       lifecycle_version: '1',
     });
-    expect(
-      (await fetch(`${baseUrl}/api/v1/assets/${id}`, { headers: headers() }))
-        .status,
-    ).toBe(404);
+    // Phase 4: the detail route serves trashed assets owned by the caller
+    // (Trash viewer's Info drawer); original/thumbnail stay active-only.
+    const trashedDetail = await fetch(`${baseUrl}/api/v1/assets/${id}`, {
+      headers: headers(),
+    });
+    expect(trashedDetail.status).toBe(200);
+    expect(trashedDetail.headers.get('etag')).toBe(lifecycleEtag(id, '1'));
+    const trashedDetailBody = (await trashedDetail.json()) as {
+      id: string;
+      takenAt: string | null;
+      width: number | null;
+      height: number | null;
+      trashed_at: string | null;
+      metadata: unknown;
+    };
+    expect(trashedDetailBody).toMatchObject({
+      id,
+      takenAt: null,
+      width: null,
+      height: null,
+      metadata: null,
+    });
+    expect(trashedDetailBody.trashed_at).toMatch(/\.\d{6}Z$/);
     expect(
       (
         await fetch(`${baseUrl}/api/v1/assets/${id}/original`, {
