@@ -105,5 +105,7 @@ Manual browser checklist for a reviewer:
 - [ ] Maintainer reviewed diff
 - [x] `npm run check`, `npm test`, and `npm run build` passed
 - [x] Documentation updated
-- [ ] Commit and push explicitly approved by the user
-- [ ] PR opened/merged (merge intentionally not performed)
+- [x] Commit and push explicitly requested by the user
+- [x] PR opened against `integration`: https://github.com/saefr-app/saefr-photos/pull/37
+- [x] CI: `web-verification` and `worker-verification` passed
+- [ ] Merge (intentionally not performed)
