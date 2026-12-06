@@ -24,6 +24,32 @@ const asset = {
   created_at: new Date('2026-10-15T12:00:00.000Z'),
   cursor_timestamp: '2026-10-15T12:00:00.000000Z',
   lifecycle_version: '0',
+  taken_at: new Date('2024-06-01T10:15:30.123Z'),
+  taken_timestamp: '2024-06-01T10:15:30.123456Z',
+  exif_width: 4000,
+  exif_height: 3000,
+  orientation: 6,
+};
+
+const detailAsset = {
+  ...asset,
+  trashed_timestamp: null,
+  has_metadata: true,
+  metadata_status: 'completed',
+  timezone_offset: '+02:00',
+  camera_make: 'Canon',
+  camera_model: 'Canon EOS R5',
+  lens_model: 'RF24-105mm',
+  f_number: 2.8,
+  exposure_time: '1/250',
+  iso: 400,
+  focal_length: 35,
+  flash: false,
+  latitude: 51.5,
+  longitude: -0.12,
+  altitude: 87,
+  extracted_at: new Date('2026-12-05T08:30:00.000Z'),
+  extracted_timestamp: '2026-12-05T08:30:00.123456Z',
 };
 
 const originalBytes = Buffer.from('original image bytes');
@@ -36,6 +62,10 @@ describe('Assets API (e2e)', () => {
 
   const findById = vi.fn().mockImplementation(async (id: string) => {
     return id === asset.id ? asset : undefined;
+  });
+
+  const findDetailById = vi.fn().mockImplementation(async (id: string) => {
+    return id === asset.id ? detailAsset : undefined;
   });
 
   const findFileById = vi.fn().mockImplementation(async (id: string) => {
@@ -66,6 +96,7 @@ describe('Assets API (e2e)', () => {
       .useValue({
         findPage,
         findById,
+        findDetailById,
         findFileById,
       })
       .overrideProvider(LocalStorageService)
@@ -107,6 +138,9 @@ describe('Assets API (e2e)', () => {
           mime_type: asset.mime_type,
           size: asset.size,
           created_at: '2026-10-15T12:00:00.000Z',
+          takenAt: '2024-06-01T10:15:30.123456Z',
+          width: 3000,
+          height: 4000,
           lifecycle_version: '0',
         },
       ],
@@ -137,7 +171,49 @@ describe('Assets API (e2e)', () => {
     expect(response.json()).toMatchObject({
       id: asset.id,
       filename: asset.filename,
+      takenAt: '2024-06-01T10:15:30.123456Z',
+      width: 3000,
+      height: 4000,
+      trashed_at: null,
+      metadata: {
+        status: 'completed',
+        timezoneOffset: '+02:00',
+        orientation: 6,
+        cameraMake: 'Canon',
+        cameraModel: 'Canon EOS R5',
+        lensModel: 'RF24-105mm',
+        fNumber: 2.8,
+        exposureTime: '1/250',
+        iso: 400,
+        focalLength: 35,
+        flash: false,
+        latitude: 51.5,
+        longitude: -0.12,
+        altitude: 87,
+        extractedAt: '2026-12-05T08:30:00.123456Z',
+      },
     });
+    expect(response.json()).not.toHaveProperty('storage_path');
+    expect(response.json()).not.toHaveProperty('error_code');
+    expect(response.json().metadata).not.toHaveProperty('errorCode');
+    expect(response.json().metadata).not.toHaveProperty('exifWidth');
+  });
+
+  it('rejects unauthenticated detail requests and malformed cursors', async () => {
+    findDetailById.mockClear();
+    const unauthenticated = await app.inject({
+      method: 'GET',
+      url: `/api/v1/assets/${asset.id}`,
+    });
+    expect(unauthenticated.statusCode).toBe(401);
+    expect(findDetailById).not.toHaveBeenCalled();
+
+    const malformed = await app.inject({
+      headers: assetHeaders(),
+      method: 'GET',
+      url: '/api/v1/assets?cursor=!!!',
+    });
+    expect(malformed.statusCode).toBe(400);
   });
 
   it('returns 404 for an unknown asset', async () => {

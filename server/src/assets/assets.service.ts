@@ -8,17 +8,23 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ServiceUnavailableException,
 } from '@nestjs/common';
 
 import {
   AssetsRepository,
+  type AssetDetailRecord,
   type AssetRecord,
   type AssetFileRecord,
   type LifecycleResult,
   type PendingDeletionRecord,
 } from './assets.repository.js';
-import type { AssetResponseDto } from './dto/asset-response.dto.js';
+import type {
+  AssetDetailDto,
+  AssetResponseDto,
+} from './dto/asset-response.dto.js';
+import { resolveDisplayDimensions } from '../metadata/display-dimensions.js';
 import {
   encodeCursor,
   type AssetCollection,
@@ -31,9 +37,45 @@ import {
 } from '../storage/local-storage.service.js';
 import { safeErrorCode } from '../errors/safe-error-code.js';
 import type { AuthenticatedActor } from '../auth/auth-session.service.js';
+import {
+  ExifMetadataExtractor,
+  MAX_METADATA_READ_BYTES,
+} from '../metadata/exif-metadata.extractor.js';
+import { METADATA_QUEUE } from '../metadata/metadata.module.js';
+import type { MetadataQueue } from '../metadata/metadata-queue.js';
 
 export interface AssetContent extends StoredFile {
   contentType: string;
+}
+
+/**
+ * Prefer the PostgreSQL-formatted timestamp (microsecond precision, matching
+ * the cursor format); fall back to Date/string values from legacy doubles.
+ */
+function displayTimestamp(
+  value: Date | string | null | undefined,
+  formatted?: string | null,
+): string | null {
+  if (formatted) return formatted;
+  if (value === null || value === undefined) return null;
+  return value instanceof Date ? value.toISOString() : value;
+}
+
+function timelineFields(asset: AssetRecord): {
+  takenAt: string | null;
+  width: number | null;
+  height: number | null;
+} {
+  const dimensions = resolveDisplayDimensions(
+    asset.exif_width ?? null,
+    asset.exif_height ?? null,
+    asset.orientation ?? null,
+  );
+  return {
+    takenAt: displayTimestamp(asset.taken_at, asset.taken_timestamp),
+    width: dimensions?.width ?? null,
+    height: dimensions?.height ?? null,
+  };
 }
 
 export interface ImageUpload {
@@ -87,10 +129,91 @@ export class AssetsService {
   constructor(
     private readonly assetsRepository: AssetsRepository,
     @Inject(LocalStorageService) private readonly storage: AssetImageStorage,
+    @Optional()
+    @Inject(ExifMetadataExtractor)
+    private readonly metadataExtractor?: ExifMetadataExtractor,
+    @Optional()
+    @Inject(METADATA_QUEUE)
+    private readonly metadataQueue?: MetadataQueue | null,
   ) {}
 
   async assertUploadReady(): Promise<void> {
     await this.storage.assertReady?.();
+  }
+
+  /**
+   * Best-effort schema probe. Older test doubles omit this method; metadata is
+   * optional, so a failed probe only disables the fast path.
+   */
+  private async metadataSchemaPresent(): Promise<boolean> {
+    if (typeof this.assetsRepository.hasMetadataSchema !== 'function')
+      return false;
+    try {
+      return await this.assetsRepository.hasMetadataSchema();
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Read at most 512 KiB of the verified original and reuse the worker's
+   * timestamp rules. Every failure is non-fatal: the upload still commits with
+   * `taken_at = null` and the background worker performs the full extraction.
+   */
+  private async uploadTakenAt(
+    assetId: string,
+    mimeType: string,
+    storagePath: string,
+  ): Promise<Date | null> {
+    if (!this.metadataExtractor) return null;
+    if (typeof this.storage.openOriginal !== 'function') return null;
+
+    let stream: Readable | undefined;
+    try {
+      const file = await this.storage.openOriginal(
+        assetId,
+        mimeType,
+        storagePath,
+      );
+      stream = file.stream;
+      const chunks: Buffer[] = [];
+      let total = 0;
+      for await (const chunk of stream) {
+        if (total >= MAX_METADATA_READ_BYTES) break;
+        const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+        const take = Math.min(bytes.length, MAX_METADATA_READ_BYTES - total);
+        if (take > 0) {
+          chunks.push(bytes.subarray(0, take));
+          total += take;
+        }
+      }
+      if (total === 0) return null;
+      return this.metadataExtractor.extractTakenAtFromBuffer(
+        Buffer.concat(chunks, total),
+      ).takenAt;
+    } catch (error: unknown) {
+      this.logger.warn(
+        `Upload metadata fast path skipped; ${safeErrorCode(error)}`,
+      );
+      return null;
+    } finally {
+      stream?.destroy();
+    }
+  }
+
+  /** Post-commit delivery is advisory; the pending sweep owns recovery. */
+  private async enqueueMetadata(assetId: string): Promise<void> {
+    if (!this.metadataQueue) return;
+    try {
+      const enqueued = await this.metadataQueue.enqueue(assetId);
+      if (!enqueued) {
+        this.logger.warn(
+          `Metadata enqueue deferred for ${assetId}; pending sweep will retry`,
+        );
+      }
+    } catch (error: unknown) {
+      this.logger.warn(`Metadata enqueue failed; ${safeErrorCode(error)}`);
+    }
   }
 
   async upload(
@@ -128,14 +251,26 @@ export class AssetsService {
       upload.verifyComplete,
     );
 
-    const result = await this.assetsRepository.createForActor(actor, {
+    // The fast path is meaningless without the extractor, and skipping the
+    // probe keeps legacy two-argument constructions free of extra pool work.
+    const metadataPresent = this.metadataExtractor
+      ? await this.metadataSchemaPresent()
+      : false;
+    const takenAt = metadataPresent
+      ? await this.uploadTakenAt(assetId, stored.mimeType, stored.storagePath)
+      : null;
+
+    const newAsset = {
       id: assetId,
       filename,
       mime_type: stored.mimeType,
       size: stored.size,
       storage_path: stored.storagePath,
       created_at: new Date(),
-    });
+    };
+    const result = metadataPresent
+      ? await this.assetsRepository.createForActor(actor, newAsset, { takenAt })
+      : await this.assetsRepository.createForActor(actor, newAsset);
 
     if (result.status === 'not_started' || result.status === 'rolled_back') {
       try {
@@ -175,7 +310,13 @@ export class AssetsService {
       );
     }
 
-    return this.toResponse(result.asset);
+    if (result.metadataPending) await this.enqueueMetadata(assetId);
+
+    // The insert returning list has no taken_at on pre-M14 schemas, but the
+    // fast-path value above is exactly what was committed when present.
+    return takenAt
+      ? { ...this.assetFields(result.asset), takenAt: takenAt.toISOString() }
+      : this.toResponse(result.asset);
   }
 
   async findPage(
@@ -193,11 +334,7 @@ export class AssetsService {
     const last = visible.at(-1);
     return {
       items: visible.map((asset) => ({
-        id: asset.id,
-        filename: asset.filename,
-        mime_type: asset.mime_type,
-        size: asset.size,
-        created_at: asset.created_at.toISOString(),
+        ...this.assetFields(asset),
         lifecycle_version: asset.lifecycle_version,
         ...(collection === 'trash'
           ? { trashed_at: asset.trashed_timestamp! }
@@ -272,23 +409,40 @@ export class AssetsService {
   async findById(
     actor: AuthenticatedActor,
     assetId: string,
-  ): Promise<AssetResponseDto> {
-    const asset = await this.assetsRepository.findById(assetId, actor.userId);
+  ): Promise<AssetDetailDto> {
+    const asset = await this.findDetailRecord(assetId, actor.userId);
 
     if (!asset) {
       throw new NotFoundException('Asset not found');
     }
 
-    return this.toResponse(asset);
+    return this.toDetailResponse(asset);
   }
 
   async findByIdWithVersion(
     actor: AuthenticatedActor,
     assetId: string,
-  ): Promise<{ body: AssetResponseDto; version: string }> {
-    const asset = await this.assetsRepository.findById(assetId, actor.userId);
+  ): Promise<{ body: AssetDetailDto; version: string }> {
+    const asset = await this.findDetailRecord(assetId, actor.userId);
     if (!asset) throw new NotFoundException('Asset not found');
-    return { body: this.toResponse(asset), version: asset.lifecycle_version };
+    return {
+      body: this.toDetailResponse(asset),
+      version: asset.lifecycle_version ?? '0',
+    };
+  }
+
+  /**
+   * Prefer the Phase 4 detail read (active and trashed). Legacy test doubles
+   * that only implement the active-only findById keep working unchanged.
+   */
+  private async findDetailRecord(
+    assetId: string,
+    ownerId: string,
+  ): Promise<AssetDetailRecord | undefined> {
+    if (typeof this.assetsRepository.findDetailById === 'function') {
+      return this.assetsRepository.findDetailById(assetId, ownerId);
+    }
+    return this.assetsRepository.findById(assetId, ownerId);
   }
 
   async transition(
@@ -377,13 +531,47 @@ export class AssetsService {
     return asset;
   }
 
-  private toResponse(asset: AssetRecord): AssetResponseDto {
+  private assetFields(asset: AssetRecord) {
     return {
       id: asset.id,
       filename: asset.filename,
       mime_type: asset.mime_type,
       size: asset.size,
       created_at: asset.created_at.toISOString(),
+      ...timelineFields(asset),
+    };
+  }
+
+  private toResponse(asset: AssetRecord): AssetResponseDto {
+    return this.assetFields(asset);
+  }
+
+  private toDetailResponse(asset: AssetDetailRecord): AssetDetailDto {
+    return {
+      ...this.assetFields(asset),
+      trashed_at: asset.trashed_timestamp ?? null,
+      metadata: asset.has_metadata
+        ? {
+            status: asset.metadata_status ?? 'pending',
+            timezoneOffset: asset.timezone_offset ?? null,
+            orientation: asset.orientation ?? null,
+            cameraMake: asset.camera_make ?? null,
+            cameraModel: asset.camera_model ?? null,
+            lensModel: asset.lens_model ?? null,
+            fNumber: asset.f_number ?? null,
+            exposureTime: asset.exposure_time ?? null,
+            iso: asset.iso ?? null,
+            focalLength: asset.focal_length ?? null,
+            flash: asset.flash ?? null,
+            latitude: asset.latitude ?? null,
+            longitude: asset.longitude ?? null,
+            altitude: asset.altitude ?? null,
+            extractedAt: displayTimestamp(
+              asset.extracted_at,
+              asset.extracted_timestamp,
+            ),
+          }
+        : null,
     };
   }
 }

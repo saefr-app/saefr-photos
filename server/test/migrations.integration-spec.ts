@@ -29,6 +29,7 @@ import {
 } from '../src/database/migrations/migration-config.js';
 import {
   ASSET_LIFECYCLE_MIGRATION,
+  ASSET_METADATA_MIGRATION,
   MAINTENANCE_RECOVERY_MIGRATION,
   AUTHENTICATION_MIGRATION,
   ASSET_OWNERSHIP_MIGRATION,
@@ -130,7 +131,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
   async function assetSnapshot() {
     return (
       await sql`select c.oid, c.relfilenode,
-      (select jsonb_agg(to_jsonb(a) - 'owner_id' - 'trashed_at' - 'lifecycle_version' order by a.id)
+      (select jsonb_agg(to_jsonb(a) - 'owner_id' - 'trashed_at' - 'lifecycle_version' - 'taken_at' order by a.id)
         from public.asset a) as records
       from pg_catalog.pg_class c where c.oid = 'public.asset'::regclass`.execute(
         db,
@@ -170,6 +171,20 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       values (${asset}::uuid, ${owner}::uuid, 1, ${randomUUID()}::uuid,
         ${randomUUID()}::uuid, ${randomUUID()}::uuid, 1, '.jpg',
         '2026-10-29 10:11:12.123456+00'::timestamptz)`.execute(db);
+    return asset;
+  }
+
+  async function metadataFixture() {
+    const owner = randomUUID();
+    const asset = randomUUID();
+    await sql`insert into public.app_user
+      (id, username, password_hash, role, status, password_change_required, created_at, updated_at)
+      values (${owner}::uuid, ${`meta_${owner.replaceAll('-', '').slice(0, 12)}`},
+        'synthetic-hash', 'user', 'active', false, now(), now())`.execute(db);
+    await sql`insert into public.asset
+      (id, filename, mime_type, size, storage_path, created_at, owner_id)
+      values (${asset}::uuid, 'meta.jpg', 'image/jpeg', 1234,
+        '/isolated/originals/meta.jpg', now(), ${owner}::uuid)`.execute(db);
     return asset;
   }
 
@@ -353,6 +368,11 @@ describe('PostgreSQL migrations and legacy baselining', () => {
         direction: 'Up',
         status: 'Success',
       },
+      {
+        migrationName: ASSET_METADATA_MIGRATION,
+        direction: 'Up',
+        status: 'Success',
+      },
     ]);
     const columns =
       await sql`select column_name, data_type, is_nullable, column_default
@@ -408,6 +428,12 @@ describe('PostgreSQL migrations and legacy baselining', () => {
         column_default: null,
       },
       {
+        column_name: 'taken_at',
+        data_type: 'timestamp with time zone',
+        is_nullable: 'YES',
+        column_default: null,
+      },
+      {
         column_name: 'trashed_at',
         data_type: 'timestamp with time zone',
         is_nullable: 'YES',
@@ -418,6 +444,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       'app_user',
       'asset',
       'asset_deletion',
+      'asset_metadata',
       'auth_session',
       'kysely_migration',
       'kysely_migration_lock',
@@ -439,7 +466,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     await migrateToLatest(db, true);
     expect(await assetSnapshot()).toEqual(original);
     const firstLedger = await ledger();
-    expect(firstLedger).toHaveLength(5);
+    expect(firstLedger).toHaveLength(6);
     expect(await migrateToLatest(db, true)).toEqual([]);
     expect(await migrateToLatest(db)).toEqual([]);
     expect(await ledger()).toEqual(firstLedger);
@@ -465,6 +492,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       { name: ASSET_OWNERSHIP_MIGRATION, applied: false },
       { name: ASSET_LIFECYCLE_MIGRATION, applied: false },
       { name: MAINTENANCE_RECOVERY_MIGRATION, applied: false },
+      { name: ASSET_METADATA_MIGRATION, applied: false },
     ]);
 
     expect(await migrateToLatest(db)).toEqual([
@@ -485,6 +513,11 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       },
       {
         migrationName: MAINTENANCE_RECOVERY_MIGRATION,
+        direction: 'Up',
+        status: 'Success',
+      },
+      {
+        migrationName: ASSET_METADATA_MIGRATION,
         direction: 'Up',
         status: 'Success',
       },
@@ -509,7 +542,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       name: ASSET_OWNERSHIP_MIGRATION,
       applied: false,
     });
-    expect(await migrateToLatest(db)).toHaveLength(3);
+    expect(await migrateToLatest(db)).toHaveLength(4);
     expect(await assetSnapshot()).toEqual(before);
     expect((await ledger()).slice(0, 2)).toEqual(history);
     expect(
@@ -629,6 +662,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     expect(index.rows.map((row) => row.definition).sort()).toEqual(
       [
         'CREATE INDEX asset_active_owner_created_id_idx ON public.asset USING btree (owner_id, created_at DESC, id DESC) WHERE (trashed_at IS NULL)',
+        'CREATE INDEX asset_active_owner_timeline_id_idx ON public.asset USING btree (owner_id, COALESCE(taken_at, created_at) DESC, id DESC) WHERE (trashed_at IS NULL)',
         'CREATE INDEX asset_owner_created_id_idx ON public.asset USING btree (owner_id, created_at DESC, id DESC)',
         'CREATE INDEX asset_trash_owner_trashed_id_idx ON public.asset USING btree (owner_id, trashed_at DESC, id DESC) WHERE (trashed_at IS NOT NULL)',
       ].sort(),
@@ -824,7 +858,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     ).toBe(false);
   });
 
-  it('serializes two M10-to-M13 runners and records each version once', async () => {
+  it('serializes two M10-to-M14 runners and records each version once', async () => {
     await migrateM10Only();
     const other = createMigrationDatabase(migrationConfig(migrationEnv));
     try {
@@ -834,8 +868,8 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ]);
       expect(
         results.map((result) => result.length).sort((a, b) => a - b),
-      ).toEqual([0, 3]);
-      expect(await ledger()).toHaveLength(5);
+      ).toEqual([0, 4]);
+      expect(await ledger()).toHaveLength(6);
       expect((await getMigrationStatus(db)).migrations[2].applied).toBe(true);
     } finally {
       await other.destroy();
@@ -874,7 +908,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
         )
       ).rows[0].present,
     ).toBe(false);
-    expect(await migrateToLatest(db)).toHaveLength(3);
+    expect(await migrateToLatest(db)).toHaveLength(4);
   });
 
   it('rejects an M11 ledger entry with only M10 schema', async () => {
@@ -941,8 +975,8 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       : mutation) {
       await sql.raw(statement).execute(db); // Static SQL in isolated disposable database.
     }
-    await expect(getMigrationStatus(db)).rejects.toThrow('Incompatible M13');
-    await expect(migrateToLatest(db)).rejects.toThrow('Incompatible M13');
+    await expect(getMigrationStatus(db)).rejects.toThrow('Incompatible M14');
+    await expect(migrateToLatest(db)).rejects.toThrow('Incompatible M14');
     expect(await ledger()).toEqual(history);
   });
 
@@ -1187,13 +1221,14 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     ]);
     expect(await assetSnapshot()).toEqual(originalAsset);
     expect(await ledger()).toEqual(originalLedger);
-    expect(await migrateToLatest(db)).toHaveLength(4);
+    expect(await migrateToLatest(db)).toHaveLength(5);
     expect((await ledger()).map((row) => row.name)).toEqual([
       INITIAL_ASSET_MIGRATION,
       AUTHENTICATION_MIGRATION,
       ASSET_OWNERSHIP_MIGRATION,
       ASSET_LIFECYCLE_MIGRATION,
       MAINTENANCE_RECOVERY_MIGRATION,
+      ASSET_METADATA_MIGRATION,
     ]);
   });
 
@@ -1213,8 +1248,8 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ]);
       expect(
         results.map((result) => result.length).sort((a, b) => a - b),
-      ).toEqual([0, 5]);
-      expect(await ledger()).toHaveLength(5);
+      ).toEqual([0, 6]);
+      expect(await ledger()).toHaveLength(6);
     } finally {
       await other.destroy();
     }
@@ -1321,6 +1356,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
 
   it('refuses to recreate an asset table missing from a managed database', async () => {
     await migrateToLatest(db);
+    await sql`drop table public.asset_metadata`.execute(db);
     await sql`drop table public.asset`.execute(db);
     const original = await ledger();
     await expect(migrateToLatest(db)).rejects.toThrow('Refusing to recreate');
@@ -1371,7 +1407,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       'kysely_migration_lock',
     ]);
     expect(await ledger()).toEqual([]);
-    expect(await migrateToLatest(db)).toHaveLength(5);
+    expect(await migrateToLatest(db)).toHaveLength(6);
   });
 
   it('refuses M11 ownership rollback without changing history, schema or assets', async () => {
@@ -1505,7 +1541,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     ).toMatchObject({ rows: [{ count: 0 }] });
   });
 
-  it('serializes concurrent M11-to-M13 upgrades without duplicating journals or ledger entries', async () => {
+  it('serializes concurrent M11-to-M14 upgrades without duplicating journals or ledger entries', async () => {
     await migrateM11Only();
     const other = createMigrationDatabase(migrationConfig(migrationEnv));
     try {
@@ -1515,13 +1551,14 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ]);
       expect(
         results.map((result) => result.length).sort((a, b) => a - b),
-      ).toEqual([0, 2]);
+      ).toEqual([0, 3]);
       expect((await ledger()).map((row) => row.name)).toEqual([
         INITIAL_ASSET_MIGRATION,
         AUTHENTICATION_MIGRATION,
         ASSET_OWNERSHIP_MIGRATION,
         ASSET_LIFECYCLE_MIGRATION,
         MAINTENANCE_RECOVERY_MIGRATION,
+        ASSET_METADATA_MIGRATION,
       ]);
       expect(await tables()).toContain('asset_deletion');
     } finally {
@@ -1659,7 +1696,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     },
   );
 
-  it('upgrades M12 to M13 without changing historical asset rows or ledger entries', async () => {
+  it('upgrades M12 to M14 without changing historical asset rows or ledger entries', async () => {
     await legacyFixture();
     await migrateM12Only(true);
     const assets = await fullAssetRecords();
@@ -1670,15 +1707,32 @@ describe('PostgreSQL migrations and legacy baselining', () => {
         direction: 'Up',
         status: 'Success',
       },
+      {
+        migrationName: ASSET_METADATA_MIGRATION,
+        direction: 'Up',
+        status: 'Success',
+      },
     ]);
-    expect(await fullAssetRecords()).toEqual(assets);
+    expect(
+      (
+        await sql`select jsonb_agg(to_jsonb(a) - 'taken_at' order by a.id)
+          as records from public.asset a`.execute(db)
+      ).rows,
+    ).toEqual(assets);
+    expect(
+      (
+        await sql<{ count: number }>`select count(*)::integer as count
+          from public.asset where taken_at is not null`.execute(db)
+      ).rows[0].count,
+    ).toBe(0);
     expect((await ledger()).slice(0, 4)).toEqual(history);
     expect((await ledger())[4].name).toBe(MAINTENANCE_RECOVERY_MIGRATION);
+    expect((await ledger())[5].name).toBe(ASSET_METADATA_MIGRATION);
     expect(await migrateToLatest(db)).toEqual([]);
     expect((await getMigrationStatus(db)).installation).toBe('managed');
   });
 
-  it('serializes concurrent M12-to-M13 migrations', async () => {
+  it('serializes concurrent M12-to-M14 migrations', async () => {
     await migrateM12Only();
     const other = createMigrationDatabase(migrationConfig(migrationEnv));
     try {
@@ -1688,10 +1742,8 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ]);
       expect(
         outcomes.map((value) => value.length).sort((a, b) => a - b),
-      ).toEqual([0, 1]);
-      expect((await ledger()).at(-1)?.name).toBe(
-        MAINTENANCE_RECOVERY_MIGRATION,
-      );
+      ).toEqual([0, 2]);
+      expect((await ledger()).at(-1)?.name).toBe(ASSET_METADATA_MIGRATION);
       expect(
         (await sql`select * from public.maintenance_reconciliation`.execute(db))
           .rows,
@@ -2008,5 +2060,181 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     );
     await expect(migrateToLatest(db)).rejects.toThrow('M13');
     expect(await ledger()).toEqual(history);
+  });
+
+  it('adds taken_at without backfilling metadata for pre-existing assets', async () => {
+    await legacyFixture();
+    await migrateToLatest(db, true);
+    expect(
+      (
+        await sql<{ id: string; taken_at: Date | null }>`select id, taken_at
+          from public.asset order by id`.execute(db)
+      ).rows,
+    ).toEqual([
+      {
+        id: '00000000-0000-4000-8000-000000000001',
+        taken_at: null,
+      },
+      {
+        id: '00000000-0000-4000-8000-000000000002',
+        taken_at: null,
+      },
+    ]);
+    expect(
+      (
+        await sql<{ count: number }>`select count(*)::integer as count
+          from public.asset_metadata`.execute(db)
+      ).rows[0].count,
+    ).toBe(0);
+  });
+
+  it('creates the timeline expression index and the pending metadata index', async () => {
+    await migrateToLatest(db);
+    expect(
+      (
+        await sql<{
+          indexname: string;
+          indexdef: string;
+        }>`select indexname, indexdef
+          from pg_catalog.pg_indexes
+          where schemaname = 'public' and indexname in (
+            'asset_active_owner_timeline_id_idx',
+            'asset_metadata_pending_status_updated_at_idx')
+          order by indexname`.execute(db)
+      ).rows,
+    ).toEqual([
+      {
+        indexname: 'asset_active_owner_timeline_id_idx',
+        indexdef:
+          'CREATE INDEX asset_active_owner_timeline_id_idx ON public.asset USING btree (owner_id, COALESCE(taken_at, created_at) DESC, id DESC) WHERE (trashed_at IS NULL)',
+      },
+      {
+        indexname: 'asset_metadata_pending_status_updated_at_idx',
+        indexdef:
+          "CREATE INDEX asset_metadata_pending_status_updated_at_idx ON public.asset_metadata USING btree (status, updated_at) WHERE (status = 'pending'::text)",
+      },
+    ]);
+  });
+
+  it('enforces asset_metadata one-to-one, status, orientation, coordinate and positive checks', async () => {
+    await migrateToLatest(db);
+    const asset = await metadataFixture();
+    await sql`insert into public.asset_metadata (asset_id)
+      values (${asset}::uuid)`.execute(db);
+    await expect(
+      sql`insert into public.asset_metadata (asset_id)
+        values (${asset}::uuid)`.execute(db),
+    ).rejects.toMatchObject({ code: '23505' });
+    await expect(
+      sql`insert into public.asset_metadata (asset_id)
+        values (${randomUUID()}::uuid)`.execute(db),
+    ).rejects.toMatchObject({ code: '23503' });
+    await expect(
+      sql`update public.asset_metadata set status = 'unknown'
+        where asset_id = ${asset}::uuid`.execute(db),
+    ).rejects.toMatchObject({ code: '23514' });
+    for (const orientation of [0, 9]) {
+      await expect(
+        sql`update public.asset_metadata set orientation = ${orientation}
+          where asset_id = ${asset}::uuid`.execute(db),
+      ).rejects.toMatchObject({ code: '23514' });
+    }
+    for (const orientation of [1, 8]) {
+      await sql`update public.asset_metadata set orientation = ${orientation}
+        where asset_id = ${asset}::uuid`.execute(db);
+    }
+    for (const latitude of [-91, 91]) {
+      await expect(
+        sql`update public.asset_metadata set latitude = ${latitude}
+          where asset_id = ${asset}::uuid`.execute(db),
+      ).rejects.toMatchObject({ code: '23514' });
+    }
+    for (const longitude of [-181, 181]) {
+      await expect(
+        sql`update public.asset_metadata set longitude = ${longitude}
+          where asset_id = ${asset}::uuid`.execute(db),
+      ).rejects.toMatchObject({ code: '23514' });
+    }
+    await sql`update public.asset_metadata
+      set latitude = -90, longitude = -180
+      where asset_id = ${asset}::uuid`.execute(db);
+    await sql`update public.asset_metadata
+      set latitude = 90, longitude = 180
+      where asset_id = ${asset}::uuid`.execute(db);
+    for (const column of ['iso', 'f_number', 'focal_length'] as const) {
+      for (const value of [0, -1]) {
+        await expect(
+          sql`update public.asset_metadata set ${sql.id(column)} = ${value}
+            where asset_id = ${asset}::uuid`.execute(db),
+        ).rejects.toMatchObject({ code: '23514' });
+      }
+    }
+    for (const statement of [
+      sql`update public.asset_metadata set timezone_offset = ${'x'.repeat(17)}
+        where asset_id = ${asset}::uuid`,
+      sql`update public.asset_metadata set camera_make = ${'x'.repeat(256)}
+        where asset_id = ${asset}::uuid`,
+      sql`update public.asset_metadata set exposure_time = ${'x'.repeat(33)}
+        where asset_id = ${asset}::uuid`,
+      sql`update public.asset_metadata set error_code = ${'x'.repeat(65)}
+        where asset_id = ${asset}::uuid`,
+    ]) {
+      await expect(statement.execute(db)).rejects.toMatchObject({
+        code: '23514',
+      });
+    }
+    await sql`delete from public.asset where id = ${asset}::uuid`.execute(db);
+    expect(
+      (
+        await sql<{ count: number }>`select count(*)::integer as count
+          from public.asset_metadata`.execute(db)
+      ).rows[0].count,
+    ).toBe(0);
+  });
+
+  it.each([
+    'alter table public.asset drop column taken_at',
+    'drop index public.asset_active_owner_timeline_id_idx',
+    'drop index public.asset_metadata_pending_status_updated_at_idx',
+    'alter table public.asset_metadata drop constraint asset_metadata_status_check',
+    'alter table public.asset_metadata drop constraint asset_metadata_asset_id_fkey',
+    'alter table public.asset_metadata add column unexpected text',
+    "alter table public.asset_metadata alter column status set default 'completed'",
+    'alter table public.asset_metadata enable row level security',
+  ])(
+    'rejects incompatible M14 schema without repair: %s',
+    async (statement) => {
+      await migrateToLatest(db);
+      const history = await ledger();
+      await sql.raw(statement).execute(db);
+      await expect(getMigrationStatus(db)).rejects.toThrow('Incompatible M14');
+      await expect(migrateToLatest(db)).rejects.toThrow('Incompatible M14');
+      expect(await ledger()).toEqual(history);
+    },
+  );
+
+  it('rejects a premature asset_metadata relation before M14', async () => {
+    await migrateM12Only();
+    const history = await ledger();
+    await sql`create table public.asset_metadata (asset_id uuid)`.execute(db);
+    await expect(migrateToLatest(db)).rejects.toThrow('reserved M14');
+    expect(await ledger()).toEqual(history);
+  });
+
+  it('refuses automatic M14 rollback without changing history or schema', async () => {
+    await migrateToLatest(db);
+    const before = await managedSnapshot();
+    const result = await new Migrator({
+      db,
+      migrationTableSchema: 'public',
+      provider: createMigrationProvider(),
+    }).migrateDown();
+    expect(result.error).toMatchObject({
+      message: expect.stringContaining(
+        'Asset metadata migration cannot be rolled back automatically',
+      ),
+    });
+    expect(await managedSnapshot()).toEqual(before);
+    expect(await tables()).toContain('asset_metadata');
   });
 });

@@ -1,7 +1,7 @@
 import { sql, type Kysely, type Transaction } from 'kysely';
 import type { Database } from '../database/database.types.js';
 import { getMigrationStatus } from '../database/migrations/migration-runner.js';
-import { MAINTENANCE_RECOVERY_MIGRATION } from '../database/migrations/migration-provider.js';
+import { ASSET_METADATA_MIGRATION } from '../database/migrations/migration-provider.js';
 import {
   exactPgTimestamp,
   pgTimestamp,
@@ -56,9 +56,9 @@ export class DormantDeletionAdmissionRepository {
     const status = await getMigrationStatus(db);
     if (
       !status.migrations.every((m) => m.applied) ||
-      status.migrations.at(-1)?.name !== MAINTENANCE_RECOVERY_MIGRATION
+      status.migrations.at(-1)?.name !== ASSET_METADATA_MIGRATION
     )
-      throw new Error('Dormant admission requires the exact M13 schema');
+      throw new Error('Dormant admission requires the exact M14 schema');
     return new DormantDeletionAdmissionRepository(db);
   }
 

@@ -43,6 +43,66 @@ describe('provider-backed M11 image surface on synthetic storage', () => {
     await rm(root, { recursive: true, force: true });
   });
 
+  it.each([
+    {
+      name: 'landscape',
+      width: 1600,
+      height: 900,
+      orientation: 1,
+      thumbWidth: 300,
+      thumbHeight: 169,
+    },
+    {
+      name: 'portrait',
+      width: 900,
+      height: 1600,
+      orientation: 1,
+      thumbWidth: 169,
+      thumbHeight: 300,
+    },
+    {
+      name: 'landscape with EXIF rotation',
+      width: 1600,
+      height: 900,
+      orientation: 6,
+      thumbWidth: 169,
+      thumbHeight: 300,
+    },
+    {
+      name: 'small image',
+      width: 80,
+      height: 45,
+      orientation: 1,
+      thumbWidth: 80,
+      thumbHeight: 45,
+    },
+  ])(
+    'preserves the display framing of $name',
+    async ({ width, height, orientation, thumbWidth, thumbHeight }) => {
+      const source = await sharp({
+        create: { width, height, channels: 3, background: '#336699' },
+      })
+        .withMetadata({ orientation })
+        .jpeg()
+        .toBuffer();
+      const testAssetId = randomUUID();
+      await service.saveImage(
+        testAssetId,
+        'image/jpeg',
+        Readable.from([source]),
+      );
+      const thumbnail = await sharp(
+        join(root, 'thumbnails', `${testAssetId}.jpg`),
+      ).metadata();
+      expect(thumbnail).toMatchObject({
+        format: 'jpeg',
+        width: thumbWidth,
+        height: thumbHeight,
+      });
+      expect(thumbnail.orientation).toBeUndefined();
+    },
+  );
+
   it('publishes the exact original bytes and a bounded thumbnail, then releases staging', async () => {
     const id = randomUUID();
     const stored = await service.saveImage(

@@ -7,9 +7,36 @@ export interface AssetTable {
   size: number;
   storage_path: string;
   created_at: Date;
+  taken_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   owner_id: ColumnType<string | null, string, string | null>;
   trashed_at: ColumnType<Date | null, Date | null | undefined, Date | null>;
   lifecycle_version: Generated<string>;
+}
+
+export type AssetMetadataStatus = 'pending' | 'completed' | 'failed';
+
+export interface AssetMetadataTable {
+  asset_id: string;
+  status: Generated<AssetMetadataStatus>;
+  timezone_offset: string | null;
+  orientation: number | null;
+  exif_width: number | null;
+  exif_height: number | null;
+  camera_make: string | null;
+  camera_model: string | null;
+  lens_model: string | null;
+  f_number: number | null;
+  exposure_time: string | null;
+  iso: number | null;
+  focal_length: number | null;
+  flash: boolean | null;
+  latitude: number | null;
+  longitude: number | null;
+  altitude: number | null;
+  extracted_at: Date | null;
+  error_code: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
 }
 
 // pg returns int8 as decimal text. Never coerce lifecycle versions to Number.
@@ -118,6 +145,7 @@ export interface MaintenanceReconciliationTable {
 
 export interface Database {
   asset: AssetTable;
+  asset_metadata: AssetMetadataTable;
   asset_deletion: AssetDeletionTable;
   storage_binding: StorageBindingTable;
   app_user: AppUserTable;
