@@ -67,6 +67,45 @@ export interface Asset {
 	mime_type: AssetMimeType;
 	size: number;
 	created_at: string;
+	/** EXIF capture time, or `null` until extraction completes. */
+	takenAt: string | null;
+	/** Orientation-corrected display width, or `null` when unavailable. */
+	width: number | null;
+	/** Orientation-corrected display height, or `null` when unavailable. */
+	height: number | null;
+}
+
+/**
+ * Sanitized EXIF summary returned only by the detail endpoint. All keys are
+ * camelCase and nullable; raw error codes and EXIF storage dimensions are
+ * never exposed by the backend.
+ */
+export interface AssetMetadata {
+	status: 'pending' | 'completed' | 'failed';
+	timezoneOffset: string | null;
+	orientation: number | null;
+	cameraMake: string | null;
+	cameraModel: string | null;
+	lensModel: string | null;
+	fNumber: number | null;
+	exposureTime: string | null;
+	iso: number | null;
+	focalLength: number | null;
+	flash: boolean | null;
+	latitude: number | null;
+	longitude: number | null;
+	altitude: number | null;
+	extractedAt: string | null;
+}
+
+/**
+ * `GET /api/v1/assets/:assetId` body for an owned active or trashed asset. The
+ * lifecycle version for this response is carried only in the strong `ETag`
+ * header, not in the body.
+ */
+export interface AssetDetail extends Asset {
+	trashed_at: string | null;
+	metadata: AssetMetadata | null;
 }
 
 /** Page item: the metadata response plus its current lifecycle version. */

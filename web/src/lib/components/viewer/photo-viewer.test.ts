@@ -83,6 +83,9 @@ function makeAsset(id: string, filename: string): AssetPageItem {
 		mime_type: 'image/jpeg',
 		size: 2048,
 		created_at: '2026-10-01T10:00:00.000Z',
+		takenAt: null,
+		width: 4000,
+		height: 3000,
 		lifecycle_version: '1'
 	};
 }

@@ -9,10 +9,12 @@
 		type TrashPageItem
 	} from '#lib/api';
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
+	import GalleryGrid from '#lib/components/gallery/GalleryGrid.svelte';
 	import DeletePermanentlyDialog from '#lib/components/trash/DeletePermanentlyDialog.svelte';
 	import TrashTile from '#lib/components/trash/TrashTile.svelte';
 	import PhotoViewer from '#lib/components/viewer/PhotoViewer.svelte';
 	import { toast } from '#lib/feedback/toast.svelte';
+	import { layout } from '#lib/gallery/layout.svelte';
 	import { neighborAssets } from '#lib/gallery/navigation';
 	import { session } from '#lib/session';
 	import { trash } from '#lib/trash/trash.svelte';
@@ -310,7 +312,7 @@
 				<p>This account does not have access to the photo library.</p>
 			</div>
 		{:else if !trash.hasLoaded && (trash.status === 'idle' || trash.status === 'loading')}
-			<div class="grid skeleton" aria-busy="true" role="status">
+			<div class="skeleton-grid skeleton" aria-busy="true" role="status">
 				<span class="sr-only">Loading Trash…</span>
 				{#each Array(10) as _, index (index)}
 					<div class="skeleton-tile" aria-hidden="true"></div>
@@ -336,10 +338,12 @@
 				<p>Photos you move to Trash will appear here.</p>
 			</div>
 		{:else}
-			<div class="grid" bind:this={grid}>
-				{#each trash.items as item (item.id)}
-					<TrashTile {item} onopen={openViewer} />
-				{/each}
+			<div class="trash-grid-region" bind:this={grid}>
+				<GalleryGrid items={trash.items} mode={layout.preference}>
+					{#snippet children(item: TrashPageItem)}
+						<TrashTile {item} onopen={openViewer} />
+					{/snippet}
+				</GalleryGrid>
 			</div>
 		{/if}
 
@@ -435,7 +439,7 @@
 		line-height: 1.45;
 	}
 
-	.grid {
+	.skeleton-grid {
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 		gap: 4px;
@@ -535,13 +539,13 @@
 	}
 
 	@media (max-width: 899px) {
-		.grid {
+		.skeleton-grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
 	}
 
 	@media (max-width: 599px) {
-		.grid {
+		.skeleton-grid {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 
@@ -551,7 +555,7 @@
 	}
 
 	@media (max-width: 360px) {
-		.grid {
+		.skeleton-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}

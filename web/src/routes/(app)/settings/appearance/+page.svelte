@@ -1,9 +1,25 @@
 <script lang="ts">
-	import { Check, Monitor, Moon, Sun } from '@lucide/svelte';
+	import {
+		Check,
+		Monitor,
+		Moon,
+		RectangleHorizontal,
+		Square,
+		Sun
+	} from '@lucide/svelte';
+	import type { GalleryLayout } from '#lib/gallery/layout';
+	import { layout } from '#lib/gallery/layout.svelte';
 	import { theme, type ThemePreference } from '#lib/theme';
 
 	type ThemeOption = {
 		value: ThemePreference;
+		label: string;
+		description: string;
+		icon: typeof Sun;
+	};
+
+	type LayoutOption = {
+		value: GalleryLayout;
 		label: string;
 		description: string;
 		icon: typeof Sun;
@@ -30,7 +46,25 @@
 		}
 	];
 
+	const layoutOptions: LayoutOption[] = [
+		{
+			value: 'justified',
+			label: 'Aspect Ratio (Justified)',
+			description: 'Preserves original photo proportions in balanced rows.',
+			icon: RectangleHorizontal
+		},
+		{
+			value: 'square',
+			label: 'Square (1:1)',
+			description: 'Uniform square grid tiles.',
+			icon: Square
+		}
+	];
+
 	const resolvedLabel = $derived(theme.resolved === 'dark' ? 'Dark' : 'Light');
+	const layoutLabel = $derived(
+		layout.preference === 'justified' ? 'Aspect Ratio (Justified)' : 'Square (1:1)'
+	);
 </script>
 
 <svelte:head><title>Appearance · Saefr</title></svelte:head>
@@ -80,6 +114,42 @@
 		Your choice is saved in this browser. It is remembered after reloads and
 		does not affect other devices.
 	</p>
+
+	<h3 class="group-title">Gallery layout</h3>
+	<fieldset class="theme-options layout-options">
+		<legend class="sr-only">Gallery layout</legend>
+		{#each layoutOptions as option (option.value)}
+			{@const Icon = option.icon}
+			<label
+				class="theme-option"
+				class:selected={layout.preference === option.value}
+			>
+				<input
+					type="radio"
+					name="gallery-layout"
+					value={option.value}
+					checked={layout.preference === option.value}
+					onchange={() => layout.set(option.value)}
+				/>
+				<span class="option-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>
+				<span class="option-copy">
+					<strong>{option.label}</strong>
+					<span>{option.description}</span>
+				</span>
+				<span class="option-check" aria-hidden="true">
+					{#if layout.preference === option.value}<Check size={17} strokeWidth={2} />{/if}
+				</span>
+			</label>
+		{/each}
+	</fieldset>
+
+	<p class="status" role="status" aria-live="polite">
+		Photos and Trash use the {layoutLabel.toLowerCase()} layout.
+	</p>
+	<p class="hint">
+		This gallery layout is saved in this browser and does not change your
+		photos.
+	</p>
 </section>
 
 <style>
@@ -119,6 +189,21 @@
 		margin: 36px 0 0;
 		padding: 0;
 		border: 0;
+	}
+
+	.group-title {
+		margin: 36px 0 0;
+		color: var(--color-text-muted);
+		font-family: var(--font-family);
+		font-size: var(--text-eyebrow);
+		font-weight: var(--font-semibold);
+		line-height: 16px;
+		letter-spacing: 1.5px;
+		text-transform: uppercase;
+	}
+
+	.group-title + .layout-options {
+		margin-top: 16px;
 	}
 	.theme-option {
 		position: relative;

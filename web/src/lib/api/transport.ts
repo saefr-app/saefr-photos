@@ -15,6 +15,8 @@ export interface RequestOptions {
 	headers?: Record<string, string>;
 	/** Login is the one unsafe request that must not carry the session CSRF token. */
 	csrf?: boolean;
+	/** Lets callers abandon a superseded read (for example a stale detail fetch). */
+	signal?: AbortSignal;
 }
 
 function parseJson(text: string): unknown {
@@ -68,7 +70,8 @@ export async function requestDetailed<T>(
 			headers,
 			body,
 			credentials: 'same-origin',
-			cache: 'no-store'
+			cache: 'no-store',
+			signal: options.signal
 		});
 	} catch {
 		throw new ApiRequestError({

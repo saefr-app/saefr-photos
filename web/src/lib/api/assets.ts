@@ -7,6 +7,7 @@ import {
 } from './transport';
 import type {
 	Asset,
+	AssetDetail,
 	AssetMimeType,
 	AssetPage,
 	DeletionAttempt,
@@ -151,6 +152,18 @@ export function getAsset(id: string): Promise<Asset> {
 }
 
 /**
+ * Full, owner-scoped detail for an active or trashed asset. The caller can pass
+ * an `AbortSignal` so a superseded request (rapid Prev/Next) cannot resolve
+ * into the wrong photo's panel.
+ */
+export function getAssetDetail(
+	id: string,
+	signal?: AbortSignal
+): Promise<AssetDetail> {
+	return request<AssetDetail>(assetPath(id), { signal });
+}
+
+/**
  * Metadata plus the server's current strong lifecycle ETag. The ETag is the
  * honest version source for a direct-link viewer that has no gallery page item.
  */
@@ -200,13 +213,20 @@ export async function uploadAsset(file: File): Promise<Asset> {
 	const asset = await requestForm<Asset>(UPLOAD_PATH, form, {
 		timeoutMs: UPLOAD_TIMEOUT_MS
 	});
+	const nullableDimension = (value: unknown): boolean =>
+		value === null ||
+		(typeof value === 'number' && Number.isFinite(value) && value >= 0);
+
 	if (
 		!asset ||
 		typeof asset.id !== 'string' ||
 		typeof asset.filename !== 'string' ||
 		typeof asset.mime_type !== 'string' ||
 		typeof asset.size !== 'number' ||
-		typeof asset.created_at !== 'string'
+		typeof asset.created_at !== 'string' ||
+		(asset.takenAt !== null && typeof asset.takenAt !== 'string') ||
+		!nullableDimension(asset.width) ||
+		!nullableDimension(asset.height)
 	) {
 		throw new ApiRequestError({
 			status: 0,

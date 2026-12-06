@@ -187,7 +187,6 @@
 			originalNonce = 0;
 			downloadError = '';
 			actionError = '';
-			infoOpen = false;
 			if (fetchedId !== targetId) {
 				fetchedId = null;
 				fetchedAsset = null;
@@ -241,8 +240,8 @@
 		void goto('/photos');
 	}
 
-	function goTo(target: AssetPageItem | null, ignoreOverlays = false): void {
-		if (!target || (!ignoreOverlays && infoOpen)) return;
+	function goTo(target: AssetPageItem | null): void {
+		if (!target) return;
 		if (onselect) {
 			onselect(target.id);
 			return;
@@ -314,7 +313,7 @@
 				duration: 6500
 			});
 			if (fallbackTarget) {
-				goTo(fallbackTarget, true);
+				goTo(fallbackTarget);
 			} else {
 				closeViewer();
 			}
@@ -381,7 +380,7 @@
 				duration: 4500
 			});
 			if (fallbackTarget) {
-				goTo(fallbackTarget, true);
+				goTo(fallbackTarget);
 			} else {
 				closeViewer();
 			}
@@ -418,7 +417,7 @@
 					variant: 'info',
 					duration: 4500
 				});
-				if (fallbackTarget) goTo(fallbackTarget, true);
+				if (fallbackTarget) goTo(fallbackTarget);
 				else closeViewer();
 				return;
 			}
@@ -508,7 +507,7 @@
 			return;
 		}
 
-		if (event.shiftKey || infoOpen) return;
+		if (event.shiftKey) return;
 		if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
 		const target = event.key === 'ArrowLeft' ? previous : next;
 		if (!target) return;
@@ -808,7 +807,7 @@
 	{/if}
 
 	{#if infoOpen && asset}
-		<ViewerInfo {asset} onclose={closeInfo} />
+		<ViewerInfo {asset} {mode} onclose={closeInfo} />
 	{/if}
 </div>
 

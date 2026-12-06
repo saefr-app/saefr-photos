@@ -41,10 +41,10 @@
 		position: relative;
 		display: block;
 		width: 100%;
+		height: 100%;
 		padding: 0;
 		border: 0;
 		overflow: hidden;
-		aspect-ratio: 1;
 		border-radius: 3px;
 		background: var(--color-input);
 		cursor: pointer;
