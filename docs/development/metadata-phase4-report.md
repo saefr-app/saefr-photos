@@ -104,7 +104,19 @@ All commands ran from `server/` on Node.js v24.23.0 / npm 11.21.3 (Windows host;
 | `npm run test:maintenance` | 4 passed, 50 failed (54) | Failures are symlink/process POSIX assumptions in maintenance mutant fixtures. |
 | `npm run test:runtime-smoke` | Passed | Both startup failure-path checks passed. |
 
-The Windows-host failures above are platform limitations documented in earlier phase reports (Phase 3.5 ran the authoritative Linux suites in a disposable container and via pull-request CI). The Linux CI run for this PR (ubuntu-24.04, Node 24) is the authoritative signal for the POSIX suites; its result is reported with the PR.
+The Windows-host failures above are platform limitations documented in earlier phase reports (Phase 3.5 ran the authoritative Linux suites in a disposable container and via pull-request CI).
+
+Pull-request CI (`worker-verification`, ubuntu-24.04, Node.js 24) passed every step on the first run:
+
+| CI step | Outcome |
+| --- | --- |
+| Build / Typecheck / Lint | Passed |
+| Unit tests | 448 passed in 41 files |
+| HTTP E2E tests | 61 passed in 8 files |
+| Disposable Redis integration tests | 51 passed in 5 files |
+| Disposable PostgreSQL integration tests | 496 passed, 6 skipped (502) in 23 files |
+| Combined maintenance integration tests | 54 passed in 2 files |
+| Runtime smoke checks | Passed |
 
 Existing tests updated for the new fields: `assets.service.spec.ts` (findAll exact shape), `assets.e2e-spec.ts` (list exact shape, detail assertions), `assets.integration-spec.ts` (service findById exact shape), `asset-ownership-http.integration-spec.ts` (detail key set + detail-read spy), `asset-lifecycle.integration-spec.ts` (trashed detail 404 → 200 with ETag/`trashed_at` assertions).
 
