@@ -1,14 +1,17 @@
 <script lang="ts">
 	import { Image as ImageIcon, ImageOff, RefreshCw, Upload } from '@lucide/svelte';
 	import { onMount, tick } from 'svelte';
+	import type { AssetPageItem } from '#lib/api';
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
+	import GalleryGrid from '#lib/components/gallery/GalleryGrid.svelte';
 	import PhotoTile from '#lib/components/gallery/PhotoTile.svelte';
 	import { gallery } from '#lib/gallery/gallery.svelte';
-	import { groupAssetsByMonth } from '#lib/gallery/groups';
+	import { layout } from '#lib/gallery/layout.svelte';
+	import { groupAssetsByDay } from '#lib/gallery/timeline-groups';
 	import { session } from '#lib/session';
 	import { upload } from '#lib/upload/upload.svelte';
 
-	const groups = $derived(groupAssetsByMonth(gallery.items));
+	const groups = $derived(groupAssetsByDay(gallery.items));
 	const assetsAvailable = $derived.by(() => {
 		const state = session.state;
 		return state.status !== 'authenticated' || state.assetsAvailable;
@@ -201,7 +204,7 @@
 			<p>This account does not have access to the photo library.</p>
 		</div>
 	{:else if !gallery.hasLoaded && (gallery.status === 'idle' || gallery.status === 'loading')}
-		<div class="grid skeleton" aria-busy="true" role="status">
+		<div class="skeleton-grid skeleton" aria-busy="true" role="status">
 			<span class="sr-only">Loading photos…</span>
 			{#each Array(15) as _, index (index)}
 				<div class="skeleton-tile" aria-hidden="true"></div>
@@ -231,11 +234,11 @@
 		{#each groups as group (group.key)}
 			<section class="photo-group" aria-labelledby={`group-${group.key}`}>
 				<h2 id={`group-${group.key}`}>{group.label}</h2>
-				<div class="grid">
-					{#each group.items as item (item.id)}
+				<GalleryGrid items={group.items} mode={layout.preference}>
+					{#snippet children(item: AssetPageItem)}
 						<PhotoTile {item} />
-					{/each}
-				</div>
+					{/snippet}
+				</GalleryGrid>
 			</section>
 		{/each}
 	{/if}
@@ -282,7 +285,7 @@
 </GalleryShell>
 
 <style>
-	.grid {
+	.skeleton-grid {
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 		gap: 4px;
@@ -427,13 +430,13 @@
 	}
 
 	@media (max-width: 899px) {
-		.grid {
+		.skeleton-grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
 	}
 
 	@media (max-width: 599px) {
-		.grid {
+		.skeleton-grid {
 			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 
@@ -443,7 +446,7 @@
 	}
 
 	@media (max-width: 360px) {
-		.grid {
+		.skeleton-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}

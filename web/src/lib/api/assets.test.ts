@@ -5,13 +5,14 @@ import {
 	assetThumbnailPath,
 	fetchAssetOriginal,
 	getAsset,
+	getAssetDetail,
 	listAssets,
 	resolveUploadMimeType,
 	uploadMimeTypeFromName
 } from './assets';
 import { clearCsrfToken, setCsrfToken } from './csrf';
 import { ApiRequestError } from './errors';
-import type { AssetPageItem } from './types';
+import type { AssetDetail, AssetMetadata, AssetPageItem } from './types';
 
 function jsonResponse(
 	body: unknown,
@@ -48,6 +49,9 @@ function pageItem(id: string): AssetPageItem {
 		mime_type: 'image/jpeg',
 		size: 1024,
 		created_at: '2026-10-15T22:42:24.313Z',
+		takenAt: null,
+		width: 4000,
+		height: 3000,
 		lifecycle_version: '0'
 	};
 }
@@ -138,6 +142,46 @@ describe('asset paths and metadata', () => {
 		expect(init.cache).toBe('no-store');
 		expect(asset.id).toBe('asset-1');
 		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it('fetches owner-scoped detail with metadata and forwards an AbortSignal', async () => {
+		const metadata: AssetMetadata = {
+			status: 'completed',
+			timezoneOffset: '+02:00',
+			orientation: 6,
+			cameraMake: 'Canon',
+			cameraModel: 'Canon EOS R6',
+			lensModel: 'RF24-105mm',
+			fNumber: 2.8,
+			exposureTime: '1/250',
+			iso: 400,
+			focalLength: 35,
+			flash: false,
+			latitude: 19.3919,
+			longitude: 72.8397,
+			altitude: 87,
+			extractedAt: '2026-12-05T08:30:00.000000Z'
+		};
+		const detail: AssetDetail = {
+			...pageItem('asset-1'),
+			trashed_at: '2026-10-26T10:10:00.123456Z',
+			metadata
+		};
+		const fetchMock = mockFetch(jsonResponse(detail));
+		const controller = new AbortController();
+
+		const result = await getAssetDetail('a/b', controller.signal);
+
+		const { url, init } = callOf(fetchMock);
+		expect(url).toBe('/api/v1/assets/a%2Fb');
+		expect(init.method).toBe('GET');
+		expect(init.signal).toBe(controller.signal);
+		expect(result.trashed_at).toBe(detail.trashed_at);
+		expect(Object.keys(result.metadata ?? {}).sort()).toEqual(
+			Object.keys(metadata).sort()
+		);
+		expect(result.width).toBe(4000);
+		expect(result.height).toBe(3000);
 	});
 });
 

@@ -34,13 +34,3 @@ export function formatDateAdded(iso: string): string {
 		timeStyle: 'short'
 	});
 }
-
-export function formatMonthLabel(iso: string): string {
-	const date = new Date(iso);
-	if (Number.isNaN(date.getTime())) return 'Date added · Unknown';
-	const monthYear = date.toLocaleString(undefined, {
-		month: 'long',
-		year: 'numeric'
-	});
-	return `Date added · ${monthYear}`;
-}

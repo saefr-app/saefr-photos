@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-	formatDateAdded,
-	formatFileSize,
-	formatMimeType,
-	formatMonthLabel
-} from './format';
+import { formatDateAdded, formatFileSize, formatMimeType } from './format';
 
 function localIso(
 	year: number,
@@ -72,22 +67,5 @@ describe('formatDateAdded', () => {
 	it('reports invalid dates honestly', () => {
 		expect(formatDateAdded('not-a-date')).toBe('Not reported');
 		expect(formatDateAdded('')).toBe('Not reported');
-	});
-});
-
-describe('formatMonthLabel', () => {
-	it('prefixes the month and year with Date added', () => {
-		const iso = localIso(2026, 9, 15);
-		const monthYear = new Date(iso).toLocaleString(undefined, {
-			month: 'long',
-			year: 'numeric'
-		});
-
-		expect(formatMonthLabel(iso)).toBe(`Date added · ${monthYear}`);
-	});
-
-	it('uses Unknown for an invalid date', () => {
-		expect(formatMonthLabel('not-a-date')).toBe('Date added · Unknown');
-		expect(formatMonthLabel('')).toBe('Date added · Unknown');
 	});
 });

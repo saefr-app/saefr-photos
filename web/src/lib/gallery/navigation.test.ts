@@ -10,6 +10,9 @@ function item(id: string): AssetPageItem {
 		mime_type: 'image/jpeg',
 		size: 1024,
 		created_at: '2026-10-15T22:42:24.313Z',
+		takenAt: null,
+		width: 4000,
+		height: 3000,
 		lifecycle_version: '0'
 	};
 }

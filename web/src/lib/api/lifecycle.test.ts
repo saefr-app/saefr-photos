@@ -74,6 +74,9 @@ function trashItem(id: string): TrashPageItem {
 		mime_type: 'image/jpeg',
 		size: 1024,
 		created_at: '2026-10-15T22:42:24.313Z',
+		takenAt: null,
+		width: 4000,
+		height: 3000,
 		lifecycle_version: '5',
 		trashed_at: '2026-10-26T10:10:00.123456Z'
 	};
@@ -138,7 +141,7 @@ describe('asset metadata ETag', () => {
 		const etag = lifecycleEtag(ID, '9');
 		const fetchMock = mockFetch(
 			jsonResponse(
-				{ id: ID, filename: 'x.jpg', mime_type: 'image/jpeg', size: 1, created_at: '2026-10-15T22:42:24.313Z' },
+				{ id: ID, filename: 'x.jpg', mime_type: 'image/jpeg', size: 1, created_at: '2026-10-15T22:42:24.313Z', takenAt: null, width: null, height: null },
 				200,
 				{ ETag: etag }
 			)

@@ -13,7 +13,10 @@ function asset(id: string) {
 		filename: `${id}.jpg`,
 		mime_type: 'image/jpeg' as const,
 		size: 3,
-		created_at: '2026-10-15T22:42:24.313Z'
+		created_at: '2026-10-15T22:42:24.313Z',
+		takenAt: null,
+		width: null,
+		height: null
 	};
 }
 

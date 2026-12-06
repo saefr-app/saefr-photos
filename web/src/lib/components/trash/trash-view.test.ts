@@ -60,6 +60,9 @@ function makeTrashItem(id: string, filename: string): TrashPageItem {
 		mime_type: 'image/jpeg',
 		size: 1024,
 		created_at: '2026-10-01T10:00:00.000Z',
+		takenAt: null,
+		width: 4000,
+		height: 3000,
 		trashed_at: '2026-10-02T10:00:00.000Z',
 		lifecycle_version: '1'
 	};
@@ -125,7 +128,7 @@ describe('Trash grid overhaul and Trash expanded Photo Viewer', () => {
 		component = mount(TrashPage, { target: document.body });
 		await settle();
 
-		const tiles = document.querySelectorAll<HTMLButtonElement>('.grid [data-trash-item]');
+		const tiles = document.querySelectorAll<HTMLButtonElement>('[data-trash-item]');
 		expect(tiles.length).toBe(2);
 		expect(document.querySelector('[data-trash-name]')).toBeNull();
 		expect(document.querySelector('[data-trash-restore]')).toBeNull();
