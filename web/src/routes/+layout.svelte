@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '@fontsource-variable/figtree';
 	import './layout.css';
 	import { onMount } from 'svelte';
 	import SessionGate from '#lib/components/SessionGate.svelte';

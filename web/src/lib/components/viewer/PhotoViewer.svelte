@@ -3,22 +3,21 @@
 		ArrowLeft,
 		ArrowRight,
 		Download,
-		Ellipsis,
 		ImageOff,
 		Info,
 		Loader,
-		Minus,
-		Plus,
 		RefreshCw,
+		RotateCcw,
 		Trash2,
 		X
 	} from '@lucide/svelte';
 	import { goto } from '$app/navigation';
-	import { onMount, tick } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import {
 		ApiRequestError,
 		assetOriginalPath,
 		assetThumbnailPath,
+		assetTrashThumbnailPath,
 		fetchAssetOriginal,
 		getAssetWithEtag,
 		lifecycleEtag,
@@ -27,29 +26,42 @@
 		trashAsset,
 		type ApiError,
 		type Asset,
-		type AssetPageItem
+		type AssetPageItem,
+		type TrashPageItem
 	} from '#lib/api';
 	import { toast } from '#lib/feedback/toast.svelte';
 	import { gallery } from '#lib/gallery/gallery.svelte';
 	import { neighborAssets } from '#lib/gallery/navigation';
-	import { ZOOM_MAX, ZOOM_MIN, zoomIn, zoomOut } from '#lib/gallery/zoom';
+	import { ZOOM_MIN, zoomIn, zoomOut } from '#lib/gallery/zoom';
 	import { session } from '#lib/session';
+	import { trash } from '#lib/trash/trash.svelte';
 	import ViewerInfo from './ViewerInfo.svelte';
 	import ZoomableImage from './ZoomableImage.svelte';
 
-	let { id }: { id: string } = $props();
-
+	type ViewerMode = 'library' | 'trash';
 	type LoadStatus = 'loading' | 'ready' | 'error' | 'not-found';
+	type ViewerAsset = Asset & { lifecycle_version?: string; trashed_at?: string };
 
-	// A gallery tile click leaves its page in the module cache; show that copy
-	// immediately while the freshness request runs.
-	const cached = gallery.items.find((item) => item.id === id) ?? null;
+	let {
+		id,
+		mode = 'library',
+		modalOpen = false,
+		onclose,
+		onselect,
+		onpermanentdelete
+	}: {
+		id: string;
+		mode?: ViewerMode;
+		modalOpen?: boolean;
+		onclose?: () => void;
+		onselect?: (nextId: string) => void;
+		onpermanentdelete?: (item: TrashPageItem) => void;
+	} = $props();
 
-	let asset = $state<Asset | null>(cached);
-	let lifecycleVersion = $state<string | null>(
-		cached?.lifecycle_version ?? null
-	);
-	let loadStatus = $state<LoadStatus>(cached ? 'ready' : 'loading');
+	let fetchedId = $state<string | null>(null);
+	let fetchedAsset = $state<Asset | null>(null);
+	let fetchedVersion = $state<string | null>(null);
+	let loadStatus = $state<LoadStatus>('loading');
 	let loadError = $state<ApiError | null>(null);
 	let infoOpen = $state(false);
 	let infoButton = $state<HTMLButtonElement | null>(null);
@@ -59,26 +71,53 @@
 	let downloadError = $state('');
 	let originalFailed = $state(false);
 	let originalNonce = $state(0);
-
-	let menuOpen = $state(false);
-	let menuButton = $state<HTMLButtonElement | null>(null);
-	let menuPanel = $state<HTMLDivElement | null>(null);
-	let menuItem = $state<HTMLButtonElement | null>(null);
-	let trashBusy = $state(false);
+	let actionBusy = $state(false);
 	let actionError = $state('');
 
 	let requestEpoch = 0;
+	let previousId: string | undefined;
 	const objectUrls = new Set<string>();
 	const revokeTimers = new Set<ReturnType<typeof setTimeout>>();
 
-	const neighbors = $derived(neighborAssets(gallery.items, id));
+	const items = $derived<readonly AssetPageItem[]>(
+		mode === 'trash' ? trash.items : gallery.items
+	);
+	const listAsset = $derived<ViewerAsset | null>(
+		items.find((item) => item.id === id) ?? null
+	);
+	const asset = $derived<ViewerAsset | null>(
+		mode === 'trash'
+			? listAsset
+			: fetchedId === id && fetchedAsset
+				? fetchedAsset
+				: listAsset
+	);
+	const lifecycleVersion = $derived<string | null>(
+		mode === 'trash'
+			? (listAsset?.lifecycle_version ?? null)
+			: fetchedId === id && fetchedVersion !== null
+				? fetchedVersion
+				: (listAsset?.lifecycle_version ?? null)
+	);
+
+	const neighbors = $derived(neighborAssets(items, id));
 	const previous = $derived(neighbors?.previous ?? null);
 	const next = $derived(neighbors?.next ?? null);
-	const originalSrc = $derived(
+
+	const thumbnailSrc = $derived(
 		asset
-			? `${assetOriginalPath(asset.id)}${
-					originalNonce > 0 ? `?retry=${originalNonce}` : ''
-				}`
+			? mode === 'trash'
+				? assetTrashThumbnailPath(asset.id)
+				: assetThumbnailPath(asset.id)
+			: ''
+	);
+	const stageSrc = $derived(
+		asset
+			? `${
+					mode === 'trash'
+						? assetTrashThumbnailPath(asset.id)
+						: assetOriginalPath(asset.id)
+				}${originalNonce > 0 ? `?retry=${originalNonce}` : ''}`
 			: ''
 	);
 
@@ -91,23 +130,31 @@
 		};
 	}
 
-	async function loadMetadata() {
+	async function loadMetadata(targetId = id) {
+		if (mode === 'trash') {
+			loadError = null;
+			actionError = '';
+			loadStatus = listAsset ? 'ready' : 'not-found';
+			return;
+		}
+
 		const epoch = ++requestEpoch;
-		if (!asset) loadStatus = 'loading';
+		if (!listAsset) loadStatus = 'loading';
 		loadError = null;
 		actionError = '';
 
 		try {
-			const fresh = await getAssetWithEtag(id);
-			if (epoch !== requestEpoch) return;
-			asset = fresh.asset;
+			const fresh = await getAssetWithEtag(targetId);
+			if (epoch !== requestEpoch || id !== targetId) return;
+			fetchedId = targetId;
+			fetchedAsset = fresh.asset;
 			// The body has no lifecycle version. The strong ETag on this response
 			// is the honest current version for a direct-link viewer.
 			const fromHeader = parseLifecycleEtag(fresh.etag);
-			if (fromHeader !== null) lifecycleVersion = fromHeader;
+			if (fromHeader !== null) fetchedVersion = fromHeader;
 			loadStatus = 'ready';
 		} catch (caught) {
-			if (epoch !== requestEpoch) return;
+			if (epoch !== requestEpoch || id !== targetId) return;
 			const api = errorOf(caught);
 			if (api.status === 401) {
 				session.expire();
@@ -116,20 +163,49 @@
 			// Invalid UUID (`400`) and owner-scoped missing/trashed (`404`) both
 			// mean there is no photo to show. Never fall back to a fixture.
 			if (api.status === 400 || api.status === 404) {
-				gallery.removeItem(id);
-				asset = null;
+				gallery.removeItem(targetId);
+				fetchedId = targetId;
+				fetchedAsset = null;
+				fetchedVersion = null;
 				loadStatus = 'not-found';
 				return;
 			}
 			loadError = api;
 			// A cached gallery item remains honest evidence of the photo; keep
 			// showing it when only freshness failed.
-			loadStatus = asset ? 'ready' : 'error';
+			loadStatus = listAsset ? 'ready' : 'error';
 		}
 	}
 
+	$effect(() => {
+		const targetId = id;
+		const cachedItem = untrack(() => items.find((item) => item.id === targetId) ?? null);
+		if (previousId !== targetId) {
+			previousId = targetId;
+			zoomLevel = ZOOM_MIN;
+			originalFailed = false;
+			originalNonce = 0;
+			downloadError = '';
+			actionError = '';
+			infoOpen = false;
+			if (fetchedId !== targetId) {
+				fetchedId = null;
+				fetchedAsset = null;
+				fetchedVersion = null;
+			}
+			if (mode === 'trash') {
+				loadStatus = cachedItem ? 'ready' : 'not-found';
+				loadError = null;
+			} else {
+				loadStatus = cachedItem ? 'ready' : 'loading';
+				void untrack(() => loadMetadata(targetId));
+			}
+		} else if (mode === 'trash') {
+			loadStatus = listAsset ? 'ready' : 'not-found';
+		}
+	});
+
 	onMount(() => {
-		void loadMetadata();
 		closeButton?.focus({ preventScroll: true });
 
 		const previousOverflow = document.body.style.overflow;
@@ -146,6 +222,14 @@
 	});
 
 	function closeViewer() {
+		if (onclose) {
+			onclose();
+			return;
+		}
+		if (mode === 'trash') {
+			void goto('/trash');
+			return;
+		}
 		if (
 			gallery.fromGallery &&
 			typeof window !== 'undefined' &&
@@ -157,8 +241,12 @@
 		void goto('/photos');
 	}
 
-	function goTo(target: AssetPageItem | null): void {
-		if (!target || infoOpen || menuOpen) return;
+	function goTo(target: AssetPageItem | null, ignoreOverlays = false): void {
+		if (!target || (!ignoreOverlays && infoOpen)) return;
+		if (onselect) {
+			onselect(target.id);
+			return;
+		}
 		// SvelteKit 3 replaced `noScroll`/`keepFocus` with `reset: false` and
 		// `replaceState` with `replace`; together they keep the viewer URL as one
 		// replaced history entry, without scrolling or dropping focus.
@@ -183,54 +271,12 @@
 		else openInfo();
 	}
 
-	function closeMenu(restoreFocus = false): void {
-		menuOpen = false;
-		if (restoreFocus) menuButton?.focus({ preventScroll: true });
-	}
-
-	async function toggleMenu(): Promise<void> {
-		if (trashBusy) return;
-		actionError = '';
-		menuOpen = !menuOpen;
-		if (menuOpen) {
-			await tick();
-			menuItem?.focus({ preventScroll: true });
-		}
-	}
-
-	function handleDocumentClick(event: MouseEvent): void {
-		if (!menuOpen) return;
-		const target = event.target;
-		if (!(target instanceof Node)) return;
-		if (menuButton?.contains(target) || menuPanel?.contains(target)) return;
-		closeMenu();
-	}
-
-	function handleMenuKeydown(event: KeyboardEvent): void {
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			event.stopPropagation();
-			closeMenu(true);
-			return;
-		}
-		if (event.key === 'Tab') {
-			// Let focus leave naturally; the next click re-opens the menu.
-			closeMenu();
-			return;
-		}
-		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-			event.preventDefault();
-			menuItem?.focus({ preventScroll: true });
-		}
-	}
-
 	async function moveToTrash(): Promise<void> {
-		if (!asset || trashBusy) return;
-		closeMenu();
+		if (mode !== 'library' || !asset || actionBusy) return;
 		actionError = '';
 
 		if (!lifecycleVersion) {
-			await loadMetadata();
+			await loadMetadata(asset.id);
 			if (!lifecycleVersion) {
 				actionError =
 					'Could not confirm the current photo version. Refresh and try again.';
@@ -238,10 +284,11 @@
 			}
 		}
 
-		trashBusy = true;
+		actionBusy = true;
 		const currentId = asset.id;
 		const currentVersion = lifecycleVersion;
 		const filename = asset.filename;
+		const fallbackTarget = next ?? previous;
 
 		try {
 			const result = await trashAsset(
@@ -255,6 +302,7 @@
 
 			// Only a confirmed 200 transition removes the photo and offers Undo.
 			gallery.removeItem(currentId);
+			infoOpen = false;
 			toast.show({
 				title: 'Moved to Trash',
 				description: filename,
@@ -262,9 +310,14 @@
 				onAction: returned
 					? () => void undoTrash(currentId, returned, filename)
 					: undefined,
-				duration: 8000
+				variant: 'success',
+				duration: 6500
 			});
-			void goto('/photos');
+			if (fallbackTarget) {
+				goTo(fallbackTarget, true);
+			} else {
+				closeViewer();
+			}
 		} catch (caught) {
 			const api = errorOf(caught);
 			if (api.status === 401) {
@@ -273,7 +326,7 @@
 			}
 			if (api.status === 412) {
 				// Stale validator: refresh metadata and require a renewed action.
-				await loadMetadata();
+				await loadMetadata(currentId);
 				actionError =
 					'This photo changed since you opened it. Review it and try again.';
 				return;
@@ -291,15 +344,96 @@
 			if (api.status === 0) {
 				// The request may or may not have reached the server. Do not claim
 				// success; refresh the authoritative metadata before retrying.
-				await loadMetadata();
+				await loadMetadata(currentId);
 				actionError =
 					'Could not confirm whether the photo moved. Refresh this photo before trying again.';
 				return;
 			}
 			actionError = api.message;
 		} finally {
-			trashBusy = false;
+			actionBusy = false;
 		}
+	}
+
+	async function restoreFromTrash(): Promise<void> {
+		if (mode !== 'trash' || !asset || actionBusy) return;
+		const version = lifecycleVersion;
+		if (!version) {
+			actionError =
+				'Could not confirm the current photo version. Refresh and try again.';
+			return;
+		}
+
+		actionBusy = true;
+		actionError = '';
+		const currentId = asset.id;
+		const filename = asset.filename;
+		const fallbackTarget = next ?? previous;
+
+		try {
+			await restoreAsset(currentId, lifecycleEtag(currentId, version));
+			trash.removeItem(currentId);
+			infoOpen = false;
+			toast.show({
+				title: 'Photo restored',
+				description: `${filename} is back in Photos.`,
+				variant: 'success',
+				duration: 4500
+			});
+			if (fallbackTarget) {
+				goTo(fallbackTarget, true);
+			} else {
+				closeViewer();
+			}
+		} catch (caught) {
+			const api = errorOf(caught);
+			if (api.status === 401) {
+				session.expire();
+				return;
+			}
+			if (api.status === 412) {
+				await trash.reload();
+				if (trash.status === 'ready') {
+					toast.show({
+						title: 'Trash refreshed',
+						description:
+							'That photo changed since it was listed. Review it and try again.',
+						variant: 'error',
+						duration: 0
+					});
+					if (!trash.items.some((item) => item.id === currentId)) {
+						closeViewer();
+					}
+				} else {
+					actionError = 'Trash could not be refreshed. Try again in a moment.';
+				}
+				return;
+			}
+			if (api.status === 404) {
+				trash.removeItem(currentId);
+				infoOpen = false;
+				toast.show({
+					title: 'Photo not found',
+					description: 'That photo is no longer in your Trash.',
+					variant: 'info',
+					duration: 4500
+				});
+				if (fallbackTarget) goTo(fallbackTarget, true);
+				else closeViewer();
+				return;
+			}
+			actionError = api.message;
+		} finally {
+			actionBusy = false;
+		}
+	}
+
+	function requestPermanentDelete(): void {
+		if (mode !== 'trash' || !asset || actionBusy) return;
+		const trashItem = trash.items.find((item) => item.id === asset.id);
+		if (!trashItem) return;
+		actionError = '';
+		onpermanentdelete?.(trashItem);
 	}
 
 	async function undoTrash(
@@ -311,7 +445,9 @@
 			await restoreAsset(assetId, lifecycleEtag(assetId, version));
 			toast.show({
 				title: 'Photo restored',
-				description: `${filename} is back in Photos.`
+				description: `${filename} is back in Photos.`,
+				variant: 'success',
+				duration: 4500
 			});
 			void gallery.reload();
 		} catch (caught) {
@@ -329,7 +465,8 @@
 			toast.show({
 				title: 'Could not restore',
 				description: message,
-				duration: 6000
+				variant: 'error',
+				duration: 0
 			});
 		}
 	}
@@ -346,14 +483,14 @@
 	}
 
 	function handleKeydown(event: KeyboardEvent) {
+		if (modalOpen) return;
 		if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey)
 			return;
 		if (isTypingTarget(event.target)) return;
 
 		if (event.key === 'Escape') {
 			event.preventDefault();
-			if (menuOpen) closeMenu(true);
-			else if (infoOpen) closeInfo();
+			if (infoOpen) closeInfo();
 			else closeViewer();
 			return;
 		}
@@ -371,7 +508,7 @@
 			return;
 		}
 
-		if (event.shiftKey || infoOpen || menuOpen) return;
+		if (event.shiftKey || infoOpen) return;
 		if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
 		const target = event.key === 'ArrowLeft' ? previous : next;
 		if (!target) return;
@@ -385,7 +522,7 @@
 	}
 
 	async function downloadOriginal() {
-		if (!asset || downloadBusy) return;
+		if (mode !== 'library' || !asset || downloadBusy) return;
 		downloadBusy = true;
 		downloadError = '';
 		const current = asset;
@@ -423,27 +560,24 @@
 		}
 	}
 
-	function retryOriginal() {
+	function retryImage() {
 		originalFailed = false;
 		originalNonce += 1;
 	}
-
-	function handleZoomIn() {
-		zoomLevel = zoomIn(zoomLevel);
-	}
-
-	function handleZoomOut() {
-		zoomLevel = zoomOut(zoomLevel);
-	}
 </script>
 
-<svelte:window onkeydown={handleKeydown} onclick={handleDocumentClick} />
+<svelte:window onkeydown={handleKeydown} />
 
 <svelte:head>
-	<title>{asset ? `${asset.filename} · Saefr` : 'Photo · Saefr'}</title>
+	<title>{mode === 'trash' ? 'Trash · Saefr' : 'Photos · Saefr'}</title>
 </svelte:head>
 
-<div class="viewer">
+<div
+	class="viewer"
+	role="dialog"
+	aria-modal={!modalOpen}
+	aria-label={mode === 'trash' ? 'Trash photo viewer' : 'Photo viewer'}
+>
 	<header class="toolbar">
 		<button
 			bind:this={closeButton}
@@ -455,10 +589,6 @@
 			<X size={21} aria-hidden="true" />
 		</button>
 
-		<span class="filename" title={asset?.filename ?? undefined}>
-			{asset?.filename ?? ''}
-		</span>
-
 		{#if asset}
 			<div class="toolbar-actions">
 				<button
@@ -466,74 +596,80 @@
 					type="button"
 					class="icon-action"
 					aria-label="Photo information"
+					title="Photo information"
 					aria-controls="photo-information"
 					aria-expanded={infoOpen}
 					onclick={toggleInfo}
 				>
 					<Info size={20} aria-hidden="true" />
 				</button>
-				<button
-					type="button"
-					class="icon-action"
-					aria-label={downloadBusy
-						? 'Preparing download'
-						: 'Download original'}
-					aria-busy={downloadBusy}
-					disabled={downloadBusy}
-					onclick={() => void downloadOriginal()}
-				>
-					{#if downloadBusy}
-						<span class="spin" aria-hidden="true">
-							<Loader size={20} />
-						</span>
-					{:else}
-						<Download size={20} aria-hidden="true" />
-					{/if}
-				</button>
-				<div class="menu-wrap">
+
+				{#if mode === 'library'}
 					<button
-						bind:this={menuButton}
 						type="button"
 						class="icon-action"
-						aria-label="More photo actions"
-						aria-haspopup="menu"
-						aria-controls="photo-actions"
-						aria-expanded={menuOpen}
-						aria-busy={trashBusy}
-						disabled={trashBusy}
-						onclick={() => void toggleMenu()}
+						aria-label={downloadBusy
+							? 'Preparing download'
+							: 'Download original'}
+						title="Download original"
+						aria-busy={downloadBusy}
+						disabled={downloadBusy}
+						onclick={() => void downloadOriginal()}
 					>
-						{#if trashBusy}
+						{#if downloadBusy}
 							<span class="spin" aria-hidden="true">
 								<Loader size={20} />
 							</span>
 						{:else}
-							<Ellipsis size={20} aria-hidden="true" />
+							<Download size={20} aria-hidden="true" />
 						{/if}
 					</button>
-					{#if menuOpen}
-						<div
-							bind:this={menuPanel}
-							id="photo-actions"
-							class="menu"
-							role="menu"
-							tabindex="-1"
-							aria-label="Photo actions"
-							onkeydown={handleMenuKeydown}
-						>
-							<button
-								bind:this={menuItem}
-								type="button"
-								role="menuitem"
-								class="menu-item"
-								onclick={() => void moveToTrash()}
-							>
-								<Trash2 size={16} aria-hidden="true" />
-								<span>Move to Trash</span>
-							</button>
-						</div>
-					{/if}
-				</div>
+					<button
+						type="button"
+						class="icon-action"
+						aria-label="Move to Trash"
+						title="Move to Trash"
+						aria-busy={actionBusy}
+						disabled={actionBusy}
+						onclick={() => void moveToTrash()}
+					>
+						{#if actionBusy}
+							<span class="spin" aria-hidden="true">
+								<Loader size={20} />
+							</span>
+						{:else}
+							<Trash2 size={20} aria-hidden="true" />
+						{/if}
+					</button>
+				{:else}
+					<button
+						type="button"
+						class="icon-action"
+						aria-label="Restore photo"
+						title="Restore photo"
+						aria-busy={actionBusy}
+						disabled={actionBusy}
+						onclick={() => void restoreFromTrash()}
+					>
+						{#if actionBusy}
+							<span class="spin" aria-hidden="true">
+								<Loader size={20} />
+							</span>
+						{:else}
+							<RotateCcw size={20} aria-hidden="true" />
+						{/if}
+					</button>
+					<button
+						type="button"
+						class="icon-action"
+						aria-label="Delete permanently"
+						title="Delete permanently"
+						disabled={actionBusy}
+						onclick={requestPermanentDelete}
+					>
+						<Trash2 size={20} aria-hidden="true" />
+					</button>
+				{/if}
 			</div>
 		{/if}
 	</header>
@@ -542,10 +678,14 @@
 		<div class="state" role="status">
 			<ImageOff size={28} aria-hidden="true" />
 			<h1>Photo unavailable</h1>
-			<p>This photo is not available in your library.</p>
+			<p>
+				{mode === 'trash'
+					? 'This photo is no longer in your Trash.'
+					: 'This photo is not available in your library.'}
+			</p>
 			<div class="state-actions">
 				<button type="button" class="text-action" onclick={closeViewer}>
-					Back to photos
+					{mode === 'trash' ? 'Back to Trash' : 'Back to photos'}
 				</button>
 			</div>
 		</div>
@@ -564,7 +704,7 @@
 					<span>Retry</span>
 				</button>
 				<button type="button" class="text-action" onclick={closeViewer}>
-					Back to photos
+					{mode === 'trash' ? 'Back to Trash' : 'Back to photos'}
 				</button>
 			</div>
 		</div>
@@ -586,10 +726,11 @@
 			{/if}
 
 			<ZoomableImage
-				src={originalSrc}
-				thumbnailSrc={assetThumbnailPath(asset.id)}
+				src={stageSrc}
+				{thumbnailSrc}
 				alt={asset.filename}
 				bind:zoom={zoomLevel}
+				wheelDisabled={modalOpen}
 				onprevious={() => goTo(previous)}
 				onnext={() => goTo(next)}
 				onloaderror={() => (originalFailed = true)}
@@ -611,23 +752,29 @@
 					{#if actionError}
 						<div class="notice" role="alert">
 							<span>{actionError}</span>
-							<button
-								type="button"
-								class="text-action"
-								onclick={() => void loadMetadata()}
-							>
-								<RefreshCw size={15} aria-hidden="true" />
-								<span>Refresh</span>
-							</button>
+							{#if mode === 'library'}
+								<button
+									type="button"
+									class="text-action"
+									onclick={() => void loadMetadata()}
+								>
+									<RefreshCw size={15} aria-hidden="true" />
+									<span>Refresh</span>
+								</button>
+							{/if}
 						</div>
 					{/if}
 					{#if originalFailed}
 						<div class="notice" role="alert">
-							<span>The original photo could not be loaded.</span>
+							<span>
+								{mode === 'trash'
+									? 'The photo preview could not be loaded.'
+									: 'The original photo could not be loaded.'}
+							</span>
 							<button
 								type="button"
 								class="text-action"
-								onclick={retryOriginal}
+								onclick={retryImage}
 							>
 								<RefreshCw size={15} aria-hidden="true" />
 								<span>Retry</span>
@@ -648,34 +795,16 @@
 					{/if}
 				</div>
 			{/if}
-
-			<div class="zoom-controls" role="group" aria-label="Zoom controls">
-				<button
-					type="button"
-					aria-label="Zoom out"
-					disabled={zoomLevel <= ZOOM_MIN}
-					onclick={handleZoomOut}
-				>
-					<Minus size={18} aria-hidden="true" />
-				</button>
-				<span class="zoom-value">{Math.round(zoomLevel * 100)}%</span>
-				<button
-					type="button"
-					aria-label="Zoom in"
-					disabled={zoomLevel >= ZOOM_MAX}
-					onclick={handleZoomIn}
-				>
-					<Plus size={18} aria-hidden="true" />
-				</button>
-			</div>
 		</div>
 	{/if}
 
 	{#if downloadBusy}
 		<span class="sr-only" role="status">Preparing download…</span>
 	{/if}
-	{#if trashBusy}
-		<span class="sr-only" role="status">Moving photo to Trash…</span>
+	{#if actionBusy}
+		<span class="sr-only" role="status">
+			{mode === 'trash' ? 'Restoring photo…' : 'Moving photo to Trash…'}
+		</span>
 	{/if}
 
 	{#if infoOpen && asset}
@@ -685,25 +814,56 @@
 
 <style>
 	.viewer {
+		color-scheme: dark;
+		--color-viewer: #000000;
+		--color-canvas: #000000;
+		--color-elevated: #141414;
+		--color-input: #222222;
+		--color-text-primary: #ffffff;
+		--color-text-secondary: rgba(255, 255, 255, 0.85);
+		--color-text-muted: rgba(255, 255, 255, 0.7);
+		--color-border-subtle: rgba(255, 255, 255, 0.14);
+		--color-focus: #ffffff;
+		--color-viewer-control: rgba(0, 0, 0, 0.6);
+		--color-viewer-control-hover: rgba(255, 255, 255, 0.16);
+		--color-scrim: rgba(0, 0, 0, 0.78);
+		--shadow-panel: 0 12px 30px rgba(0, 0, 0, 0.75);
+		--shadow-menu: 0 16px 40px rgba(0, 0, 0, 0.85);
+		--shadow-dialog: 0 18px 50px rgba(0, 0, 0, 0.9);
 		position: fixed;
 		inset: 0;
-		z-index: 10;
+		z-index: 42;
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		background: var(--color-viewer);
-		color: var(--color-text-primary);
+		background: #000000;
+		color: #ffffff;
 	}
 
 	.toolbar {
-		position: relative;
+		position: absolute;
+		top: 0;
+		right: 0;
+		left: 0;
 		z-index: 6;
 		display: flex;
-		flex: 0 0 auto;
 		align-items: center;
+		justify-content: space-between;
 		gap: 10px;
-		min-height: calc(64px + env(safe-area-inset-top));
-		padding: env(safe-area-inset-top) 16px 0 12px;
+		min-height: calc(72px + env(safe-area-inset-top));
+		padding: env(safe-area-inset-top) 16px 14px 12px;
+		background: linear-gradient(
+			to bottom,
+			rgba(0, 0, 0, 0.75) 0%,
+			rgba(0, 0, 0, 0.35) 55%,
+			rgba(0, 0, 0, 0) 100%
+		);
+		pointer-events: none;
+	}
+
+	.toolbar button,
+	.toolbar-actions {
+		pointer-events: auto;
 	}
 
 	.icon-action {
@@ -714,13 +874,15 @@
 		padding: 0;
 		border: 0;
 		border-radius: 8px;
-		color: var(--color-text-secondary);
+		color: #ffffff;
 		background: none;
 		cursor: pointer;
+		transition: background-color var(--duration-fast) var(--ease-out);
 	}
 
 	.icon-action:hover:not(:disabled) {
-		color: var(--color-text-primary);
+		color: #ffffff;
+		background: rgba(255, 255, 255, 0.14);
 	}
 
 	.icon-action:disabled {
@@ -728,57 +890,11 @@
 		cursor: default;
 	}
 
-	.filename {
-		flex: 1 1 auto;
-		min-width: 0;
-		overflow: hidden;
-		color: var(--color-text-secondary);
-		font-size: 13px;
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
-
 	.toolbar-actions {
 		display: flex;
 		align-items: center;
-	}
-
-	.menu-wrap {
-		position: relative;
-	}
-
-	.menu {
-		position: absolute;
-		z-index: 8;
-		top: calc(100% + 4px);
-		right: 0;
-		min-width: 188px;
-		padding: 6px;
-		border-radius: 12px;
-		background: var(--color-elevated);
-		box-shadow: var(--shadow-menu);
-	}
-
-	.menu-item {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		width: 100%;
-		min-height: 44px;
-		padding: 0 10px;
-		border: 0;
-		border-radius: 8px;
-		color: var(--color-text-secondary);
-		background: none;
-		font-size: 13px;
-		text-align: left;
-		cursor: pointer;
-	}
-
-	.menu-item:hover,
-	.menu-item:focus-visible {
-		color: var(--color-text-primary);
-		background: var(--color-input);
+		gap: 4px;
+		margin-left: auto;
 	}
 
 	.stage-wrap {
@@ -798,15 +914,16 @@
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
-		background: var(--color-viewer-control);
-		color: var(--color-text-secondary);
+		background: rgba(0, 0, 0, 0.6);
+		color: #ffffff;
 		cursor: pointer;
 		transform: translateY(-50%);
+		transition: background-color var(--duration-fast) var(--ease-out);
 	}
 
 	.nav-arrow:hover {
-		background: var(--color-viewer-control-hover);
-		color: var(--color-text-primary);
+		background: rgba(255, 255, 255, 0.18);
+		color: #ffffff;
 	}
 
 	.previous {
@@ -817,45 +934,10 @@
 		right: 16px;
 	}
 
-	.zoom-controls {
-		position: absolute;
-		z-index: 5;
-		bottom: calc(12px + env(safe-area-inset-bottom));
-		left: 16px;
-		display: flex;
-		align-items: center;
-		gap: 2px;
-	}
-
-	.zoom-controls button {
-		display: grid;
-		place-items: center;
-		width: 44px;
-		height: 44px;
-		padding: 0;
-		border: 0;
-		color: var(--color-text-primary);
-		background: none;
-		cursor: pointer;
-	}
-
-	.zoom-controls button:disabled {
-		opacity: 0.35;
-		cursor: default;
-	}
-
-	.zoom-value {
-		min-width: 44px;
-		color: var(--color-text-secondary);
-		font-size: 12px;
-		font-variant-numeric: tabular-nums;
-		text-align: center;
-	}
-
 	.notices {
 		position: absolute;
 		z-index: 6;
-		bottom: calc(64px + env(safe-area-inset-bottom));
+		bottom: calc(28px + env(safe-area-inset-bottom));
 		left: 50%;
 		display: grid;
 		gap: 8px;
@@ -869,6 +951,7 @@
 		justify-content: space-between;
 		gap: 14px;
 		padding: 10px 14px;
+		border: 1px solid var(--color-border-subtle);
 		border-radius: 12px;
 		background: var(--color-elevated);
 		box-shadow: var(--shadow-panel);
@@ -880,7 +963,7 @@
 	.notice .text-action {
 		flex: 0 0 auto;
 		min-height: 44px;
-		color: var(--color-text-primary);
+		color: #ffffff;
 	}
 
 	.state {
@@ -890,13 +973,13 @@
 		align-content: center;
 		gap: 10px;
 		padding: 32px 20px calc(32px + env(safe-area-inset-bottom));
-		color: var(--color-text-secondary);
+		color: rgba(255, 255, 255, 0.85);
 		text-align: center;
 	}
 
 	.state h1 {
 		margin: 2px 0 0;
-		color: var(--color-text-primary);
+		color: #ffffff;
 		font-size: 19px;
 		font-weight: 600;
 		letter-spacing: -0.02em;
@@ -924,7 +1007,7 @@
 		padding: 0 8px;
 		border: 0;
 		background: none;
-		color: var(--color-text-primary);
+		color: #ffffff;
 		cursor: pointer;
 	}
 
@@ -957,12 +1040,8 @@
 
 	@media (max-width: 599px) {
 		.toolbar {
-			min-height: calc(56px + env(safe-area-inset-top));
-			padding: env(safe-area-inset-top) 8px 0 4px;
-		}
-
-		.filename {
-			font-size: 12px;
+			min-height: calc(64px + env(safe-area-inset-top));
+			padding: env(safe-area-inset-top) 8px 12px 4px;
 		}
 
 		.previous {
@@ -971,11 +1050,6 @@
 
 		.next {
 			right: 4px;
-		}
-
-		.zoom-controls {
-			left: 50%;
-			transform: translateX(-50%);
 		}
 	}
 

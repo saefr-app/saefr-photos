@@ -96,13 +96,17 @@
 			if (result.status === 200 || isCompleted(updated)) {
 				toast.show({
 					title: 'Deletion completed',
-					description: 'Storage confirmed the deletion.'
+					description: 'Storage confirmed the deletion.',
+					variant: 'success',
+					duration: 4500
 				});
 			} else {
 				toast.show({
 					title: 'Still pending',
 					description:
-						'Storage has not completed this deletion. Saefr will not retry automatically.'
+						'Storage has not completed this deletion. Saefr will not retry automatically.',
+					variant: 'error',
+					duration: 0
 				});
 			}
 		} catch (caught) {
@@ -115,7 +119,9 @@
 				deletions.removeItem(receipt.asset_id);
 				toast.show({
 					title: 'Receipt not found',
-					description: 'That deletion receipt is no longer available.'
+					description: 'That deletion receipt is no longer available.',
+					variant: 'info',
+					duration: 4500
 				});
 			} else if (api.status === 0) {
 				setItemError(
@@ -346,8 +352,10 @@
 	.meta {
 		margin: 3px 0;
 		color: var(--color-text-secondary);
-		font-size: 12px;
-		line-height: 1.45;
+		font-size: var(--text-metadata);
+		font-weight: var(--font-regular);
+		line-height: 18px;
+		letter-spacing: 0.1px;
 	}
 
 	.status {
@@ -410,8 +418,11 @@
 	.state h2 {
 		margin: 0;
 		color: var(--color-text-primary);
-		font-size: 17px;
-		font-weight: 600;
+		font-family: var(--font-family);
+		font-size: var(--text-card-title);
+		font-weight: var(--font-semibold);
+		line-height: 23px;
+		letter-spacing: -0.2px;
 	}
 
 	.state h2:focus {
@@ -423,8 +434,10 @@
 	.state p {
 		max-width: 42ch;
 		margin: 0;
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: var(--text-supporting);
+		font-weight: var(--font-regular);
+		line-height: 20px;
+		letter-spacing: 0;
 	}
 
 	.sentinel {

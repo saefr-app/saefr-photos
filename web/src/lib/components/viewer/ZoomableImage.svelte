@@ -10,6 +10,8 @@
 	} from '#lib/gallery/gesture';
 	import {
 		clampPanOffset,
+		wheelZoom,
+		zoomPanAroundPoint,
 		ZOOM_MIN,
 		type PanOffset
 	} from '#lib/gallery/zoom';
@@ -19,6 +21,7 @@
 		thumbnailSrc: string;
 		alt: string;
 		zoom?: number;
+		wheelDisabled?: boolean;
 		onprevious?: () => void;
 		onnext?: () => void;
 		onloaderror?: () => void;
@@ -29,6 +32,7 @@
 		thumbnailSrc,
 		alt,
 		zoom = $bindable(ZOOM_MIN),
+		wheelDisabled = false,
 		onprevious,
 		onnext,
 		onloaderror
@@ -61,11 +65,30 @@
 	let pinchStartPan: PanOffset = { x: 0, y: 0 };
 	let lastTapTime = 0;
 	let lastTapPoint: GesturePoint = { x: 0, y: 0 };
+	let wheelTimer: ReturnType<typeof setTimeout> | undefined;
+	let previousThumbnailSrc: string | undefined;
 
 	// A retry changes only the query nonce, so clear the broken-image marker.
 	$effect(() => {
 		void src;
 		originalBroken = false;
+	});
+
+	// Switching to a different photo resets zoom, pan, and cached dimensions.
+	$effect(() => {
+		const current = thumbnailSrc;
+		if (previousThumbnailSrc !== undefined && previousThumbnailSrc !== current) {
+			natural = { width: 0, height: 0 };
+			base = { width: 0, height: 0 };
+			pan = { x: 0, y: 0 };
+			zoom = ZOOM_MIN;
+			pointers.clear();
+			mode = 'idle';
+			pinched = false;
+			interacting = false;
+			originalBroken = false;
+		}
+		previousThumbnailSrc = current;
 	});
 
 	// Pan is only meaningful while zoomed; reset it at 1x and keep every edge
@@ -107,11 +130,54 @@
 		};
 	}
 
+	function handleWheel(event: WheelEvent) {
+		if (wheelDisabled) return;
+		event.preventDefault();
+
+		const nextZoom = wheelZoom(zoom, event.deltaY, event.deltaMode);
+		if (nextZoom === zoom) return;
+
+		if (wheelTimer !== undefined) {
+			clearTimeout(wheelTimer);
+			interacting = true;
+		}
+		wheelTimer = setTimeout(() => {
+			wheelTimer = undefined;
+			interacting = false;
+		}, 120);
+
+		let offsetX = 0;
+		let offsetY = 0;
+		if (stage) {
+			const rect = stage.getBoundingClientRect();
+			if (rect.width > 0 && rect.height > 0) {
+				offsetX = event.clientX - (rect.left + rect.width / 2);
+				offsetY = event.clientY - (rect.top + rect.height / 2);
+			}
+		}
+
+		pan = zoomPanAroundPoint(
+			pan,
+			zoom,
+			nextZoom,
+			offsetX,
+			offsetY,
+			base.width,
+			base.height
+		);
+		zoom = nextZoom;
+	}
+
 	onMount(() => {
 		const observer = new ResizeObserver(measure);
 		if (stage) observer.observe(stage);
+		stage?.addEventListener('wheel', handleWheel, { passive: false });
 		measure();
-		return () => observer.disconnect();
+		return () => {
+			clearTimeout(wheelTimer);
+			observer.disconnect();
+			stage?.removeEventListener('wheel', handleWheel);
+		};
 	});
 
 	function handleThumbnailLoad(event: Event) {

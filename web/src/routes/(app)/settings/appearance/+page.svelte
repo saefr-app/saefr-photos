@@ -88,19 +88,28 @@
 	}
 	.page-heading h2 {
 		margin: 0;
-		font-size: 24px;
-		letter-spacing: -0.04em;
+		font-family: var(--font-family);
+		font-size: var(--text-section-title);
+		font-weight: var(--font-semibold);
+		line-height: 30px;
+		letter-spacing: -0.5px;
 	}
 	.page-heading p:last-child {
 		margin: 8px 0 0;
 		color: var(--color-text-secondary);
-		line-height: 1.6;
+		font-size: var(--text-body);
+		font-weight: var(--font-regular);
+		line-height: 25px;
+		letter-spacing: 0;
 	}
 	.eyebrow {
 		margin: 0 0 10px;
 		color: var(--color-text-muted);
-		font-size: 12px;
-		letter-spacing: 0.14em;
+		font-family: var(--font-family);
+		font-size: var(--text-eyebrow);
+		font-weight: var(--font-semibold);
+		line-height: 16px;
+		letter-spacing: 1.5px;
 		text-transform: uppercase;
 	}
 
@@ -159,13 +168,18 @@
 		min-width: 0;
 	}
 	.option-copy strong {
-		font-size: 14px;
-		font-weight: 500;
+		font-family: var(--font-family);
+		font-size: var(--text-card-title);
+		font-weight: var(--font-semibold);
+		line-height: 23px;
+		letter-spacing: -0.2px;
 	}
 	.option-copy span {
 		color: var(--color-text-secondary);
-		font-size: 12.5px;
-		line-height: 1.45;
+		font-size: var(--text-supporting);
+		font-weight: var(--font-regular);
+		line-height: 20px;
+		letter-spacing: 0;
 	}
 	.option-check {
 		display: grid;
@@ -178,14 +192,18 @@
 	.status {
 		margin: 28px 0 0;
 		color: var(--color-text-secondary);
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: var(--text-supporting);
+		font-weight: var(--font-regular);
+		line-height: 20px;
+		letter-spacing: 0;
 	}
 	.hint {
 		margin: 6px 0 0;
 		color: var(--color-text-muted);
-		font-size: 12px;
-		line-height: 1.5;
+		font-size: var(--text-metadata);
+		font-weight: var(--font-regular);
+		line-height: 18px;
+		letter-spacing: 0.1px;
 	}
 
 	@media (max-width: 599px) {

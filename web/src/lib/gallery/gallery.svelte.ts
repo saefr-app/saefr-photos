@@ -192,7 +192,18 @@ function recordScroll(y: number): void {
  */
 function markOpenedFromGallery(id: string): void {
 	ensureOwner();
-	if (typeof window !== 'undefined') scrollY = window.scrollY;
+	if (typeof window !== 'undefined') {
+		const main = document.querySelector<HTMLElement>('main');
+		if (main) {
+			const overflowY = getComputedStyle(main).overflowY;
+			scrollY =
+				overflowY === 'auto' || overflowY === 'scroll'
+					? main.scrollTop
+					: window.scrollY;
+		} else {
+			scrollY = window.scrollY;
+		}
+	}
 	openedId = id;
 }
 

@@ -109,11 +109,24 @@
 
 		if (!restoring) void gallery.reload();
 
+		const main = document.querySelector<HTMLElement>('main');
+		const mainStyle = main ? getComputedStyle(main) : null;
+		const scrollTarget: HTMLElement | null =
+			main &&
+			mainStyle &&
+			(mainStyle.overflowY === 'auto' || mainStyle.overflowY === 'scroll')
+				? main
+				: null;
+
 		function onScroll() {
 			if (suppressScroll) return;
-			gallery.recordScroll(window.scrollY);
+			gallery.recordScroll(scrollTarget ? scrollTarget.scrollTop : window.scrollY);
 		}
-		window.addEventListener('scroll', onScroll, { passive: true });
+		if (scrollTarget) {
+			scrollTarget.addEventListener('scroll', onScroll, { passive: true });
+		} else {
+			window.addEventListener('scroll', onScroll, { passive: true });
+		}
 
 		if (restoring) {
 			void (async () => {
@@ -121,7 +134,8 @@
 				await nextFrame();
 				await nextFrame();
 				if (disposed) return;
-				window.scrollTo(0, restoreY);
+				if (scrollTarget) scrollTarget.scrollTo(0, restoreY);
+				else window.scrollTo(0, restoreY);
 				await nextFrame();
 				if (disposed) return;
 				suppressScroll = false;
@@ -136,14 +150,18 @@
 					if (entries.some((entry) => entry.isIntersecting))
 						void gallery.loadMore();
 				},
-				{ rootMargin: '900px 0px' }
+				{ root: scrollTarget, rootMargin: '900px 0px' }
 			);
 			observer.observe(sentinel);
 		}
 
 		return () => {
 			disposed = true;
-			window.removeEventListener('scroll', onScroll);
+			if (scrollTarget) {
+				scrollTarget.removeEventListener('scroll', onScroll);
+			} else {
+				window.removeEventListener('scroll', onScroll);
+			}
 			observer?.disconnect();
 			observer = null;
 		};
@@ -277,8 +295,11 @@
 	h2 {
 		margin: 0 0 10px;
 		color: var(--color-text-secondary);
-		font-size: 13px;
-		font-weight: 500;
+		font-family: var(--font-family);
+		font-size: var(--text-metadata);
+		font-weight: var(--font-regular);
+		line-height: 18px;
+		letter-spacing: 0.1px;
 	}
 
 	.skeleton-tile {
@@ -299,15 +320,20 @@
 	.state h2 {
 		margin: 0;
 		color: var(--color-text-primary);
-		font-size: 17px;
-		font-weight: 600;
+		font-family: var(--font-family);
+		font-size: var(--text-card-title);
+		font-weight: var(--font-semibold);
+		line-height: 23px;
+		letter-spacing: -0.2px;
 	}
 
 	.state p {
 		max-width: 38ch;
 		margin: 0;
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: var(--text-supporting);
+		font-weight: var(--font-regular);
+		line-height: 20px;
+		letter-spacing: 0;
 	}
 
 	.sentinel {
@@ -336,14 +362,19 @@
 
 	.drop-copy p {
 		margin: 0;
-		font-size: 17px;
-		font-weight: 600;
-		letter-spacing: -0.01em;
+		font-family: var(--font-family);
+		font-size: var(--text-card-title);
+		font-weight: var(--font-semibold);
+		line-height: 23px;
+		letter-spacing: -0.2px;
 	}
 
 	.drop-copy span {
 		color: var(--color-text-secondary);
-		font-size: 12px;
+		font-size: var(--text-metadata);
+		font-weight: var(--font-regular);
+		line-height: 18px;
+		letter-spacing: 0.1px;
 	}
 
 	.pagination {

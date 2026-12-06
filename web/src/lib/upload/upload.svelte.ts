@@ -85,6 +85,9 @@ export const upload = {
 	dismissAll(): boolean {
 		return queue.dismissAll();
 	},
+	dismissSettled(): boolean {
+		return queue.dismissSettled();
+	},
 	clearDuplicateNotice(): void {
 		queue.clearDuplicateNotice();
 	}

@@ -13,12 +13,13 @@
 <nav class="mobile-nav" aria-label="Primary navigation">
 	{#each items as item}
 		{@const Icon = item.icon}
+		{@const isActive = active === item.key}
 		<a
 			href={item.href}
-			class:active={active === item.key}
-			aria-current={active === item.key ? 'page' : undefined}
+			class:active={isActive}
+			aria-current={isActive ? 'page' : undefined}
 		>
-			<Icon size={20} aria-hidden="true" />
+			<Icon size={20} strokeWidth={isActive ? 2.4 : 1.75} aria-hidden="true" />
 			<span>{item.label}</span>
 		</a>
 	{/each}
@@ -39,7 +40,7 @@
 			display: grid;
 			grid-template-columns: repeat(3, 1fr);
 			padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
-			background: var(--color-canvas);
+			background: var(--color-shell);
 		}
 
 		.mobile-nav a {
@@ -50,13 +51,16 @@
 			gap: 3px;
 			min-height: 52px;
 			color: var(--color-text-secondary);
-			font-size: 11px;
-			letter-spacing: 0.01em;
+			font-size: 12px;
+			font-weight: 500;
+			line-height: 18px;
+			letter-spacing: 0;
 			text-decoration: none;
 		}
 
 		.mobile-nav a.active {
 			color: var(--color-text-primary);
+			font-weight: 600;
 		}
 
 		.mobile-nav a:focus-visible {

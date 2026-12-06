@@ -7,26 +7,37 @@
 		Upload,
 		X
 	} from '@lucide/svelte';
+	import { onMount, untrack } from 'svelte';
 	import { upload } from '#lib/upload/upload.svelte';
 	import type { UploadItem } from '#lib/upload/queue';
 
+	const AUTO_DISMISS_MS = 4500;
+
 	let expanded = $state(false);
 	let minimized = $state(false);
+	let hovered = $state(false);
+	let focused = $state(false);
+	let tabHidden = $state(false);
 
 	const total = $derived(upload.total);
 	const completed = $derived(upload.completed);
 	const failed = $derived(upload.failed);
 	const active = $derived(upload.active);
+	const hasErrors = $derived(failed > 0 || upload.blocked !== null);
 	const percent = $derived(
 		total === 0 ? 0 : Math.round((completed / total) * 100)
 	);
 	const allSuccess = $derived(total > 0 && completed === total);
+	const isCleanComplete = $derived(
+		total > 0 && allSuccess && !active && !hasErrors && upload.duplicateCount === 0
+	);
+	const canDismiss = $derived(!active);
 
 	const summary = $derived(
 		active
 			? `Uploading · ${completed} of ${total} completed`
-			: allSuccess
-				? `Upload complete · ${completed} of ${total}`
+			: allSuccess && !hasErrors
+				? `${total} ${total === 1 ? 'photo' : 'photos'} uploaded`
 				: `Uploads · ${completed} of ${total} completed`
 	);
 
@@ -35,6 +46,77 @@
 			? `Uploads · ${failed} ${failed === 1 ? 'file needs' : 'files need'} attention`
 			: summary
 	);
+
+	const paused = $derived(hovered || focused || tabHidden);
+	let dismissTimer: ReturnType<typeof setTimeout> | undefined;
+	let remainingMs = AUTO_DISMISS_MS;
+	let timerStartedAt = 0;
+
+	function clearAutoDismiss() {
+		clearTimeout(dismissTimer);
+		dismissTimer = undefined;
+	}
+
+	function dismissNotification() {
+		clearAutoDismiss();
+		remainingMs = AUTO_DISMISS_MS;
+		if (upload.canClose) upload.dismissAll();
+		else upload.dismissSettled();
+	}
+
+	onMount(() => {
+		const onVisibility = () => {
+			tabHidden = document.visibilityState === 'hidden';
+		};
+		document.addEventListener('visibilitychange', onVisibility);
+		return () => {
+			document.removeEventListener('visibilitychange', onVisibility);
+			clearAutoDismiss();
+		};
+	});
+
+	$effect(() => {
+		if (!isCleanComplete) {
+			clearAutoDismiss();
+			remainingMs = AUTO_DISMISS_MS;
+			return;
+		}
+		if (paused) {
+			if (dismissTimer !== undefined) {
+				remainingMs = Math.max(0, remainingMs - (Date.now() - timerStartedAt));
+				clearAutoDismiss();
+			}
+			return;
+		}
+		if (dismissTimer !== undefined) return;
+		const waitMs = Math.max(0, remainingMs);
+		untrack(() => {
+			timerStartedAt = Date.now();
+			dismissTimer = setTimeout(() => {
+				dismissTimer = undefined;
+				remainingMs = AUTO_DISMISS_MS;
+				upload.dismissAll();
+			}, waitMs);
+		});
+	});
+
+	function onPointerEnter(event: PointerEvent) {
+		if (event.pointerType !== 'touch') hovered = true;
+	}
+
+	function onPointerLeave(event: PointerEvent) {
+		if (event.pointerType !== 'touch') hovered = false;
+	}
+
+	function onFocusIn() {
+		focused = true;
+	}
+
+	function onFocusOut(event: FocusEvent & { currentTarget: HTMLElement }) {
+		if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+			focused = false;
+		}
+	}
 
 	const blockedMessage = $derived.by(() => {
 		switch (upload.blocked) {
@@ -76,6 +158,10 @@
 			class="mini"
 			aria-label={`${miniSummary}. Show uploads.`}
 			onclick={() => (minimized = false)}
+			onpointerenter={onPointerEnter}
+			onpointerleave={onPointerLeave}
+			onfocusin={onFocusIn}
+			onfocusout={onFocusOut}
 		>
 			<span class="mini-label">{miniSummary}</span>
 			<span class="mini-progress" aria-hidden="true">
@@ -83,12 +169,25 @@
 			</span>
 		</button>
 	{:else}
-		<section class="panel" aria-label="Uploads">
+		<section
+			class="panel"
+			aria-label="Uploads"
+			onpointerenter={onPointerEnter}
+			onpointerleave={onPointerLeave}
+			onfocusin={onFocusIn}
+			onfocusout={onFocusOut}
+		>
 			<div class="head">
 				<div class="head-copy">
-					<strong class="summary" aria-live="polite">{summary}</strong>
+					<strong
+						class="summary"
+						role={hasErrors && !active ? 'alert' : 'status'}
+						aria-live={hasErrors && !active ? 'assertive' : 'polite'}
+					>
+						{summary}
+					</strong>
 					{#if failed > 0 && !active}
-						<span class="sub"
+						<span class="sub error"
 							>{failed} {failed === 1 ? 'file needs' : 'files need'} attention</span
 						>
 					{:else if active}
@@ -113,12 +212,12 @@
 					>
 						<Minus size={17} />
 					</button>
-					{#if upload.canClose}
+					{#if canDismiss}
 						<button
 							type="button"
 							class="icon"
-							aria-label="Close uploads"
-							onclick={() => upload.dismissAll()}
+							aria-label="Dismiss notification"
+							onclick={dismissNotification}
 						>
 							<X size={17} />
 						</button>
@@ -284,6 +383,10 @@
 		font-size: 12px;
 	}
 
+	.sub.error {
+		color: var(--color-danger);
+	}
+
 	.head-actions {
 		display: flex;
 		flex: 0 0 auto;
@@ -445,9 +548,18 @@
 		}
 	}
 
+	@keyframes panel-fade {
+		from {
+			opacity: 0;
+		}
+		to {
+			opacity: 1;
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.panel {
-			animation: none;
+			animation: panel-fade 180ms ease both;
 		}
 
 		.progress > span {

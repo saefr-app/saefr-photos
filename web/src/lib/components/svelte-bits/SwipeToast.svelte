@@ -40,6 +40,8 @@
 		closeButton?: boolean;
 		inline?: boolean;
 		dismissible?: boolean;
+		role?: 'status' | 'alert';
+		ariaLive?: 'polite' | 'assertive';
 		className?: string;
 	}
 	type Sample = [number, number];
@@ -125,6 +127,8 @@
 		closeButton = false,
 		inline = false,
 		dismissible = true,
+		role = 'status',
+		ariaLive = 'polite',
 		className = '',
 	}: SwipeToastProps = $props();
 	let reduce = $state(false);
@@ -161,6 +165,14 @@
 	const closeTimer = {
 		current: untrack(() => undefined) as ReturnType<typeof setTimeout> | undefined,
 	};
+	const fallback = {
+		current: untrack(() => ({
+			timer: undefined as ReturnType<typeof setTimeout> | undefined,
+			remaining: 0,
+			startedAt: 0,
+			active: false,
+		})),
+	};
 	const reason = { current: untrack(() => 'timeout') as SwipeToastCloseReason };
 	const leaving = { current: untrack(() => false) };
 	const phaseRef = { current: untrack(() => phase) };
@@ -178,12 +190,41 @@
 		const next = ((v) => `translateY(${v}px)`)(y.get());
 		untrack(() => transform.set(next));
 	});
+	const clearFallback = () => {
+		clearTimeout(fallback.current.timer);
+		fallback.current.timer = undefined;
+		fallback.current.active = false;
+	};
+	const startFallback = (ms: number) => {
+		clearFallback();
+		fallback.current.remaining = ms;
+		if (ms <= 0) return;
+		fallback.current.startedAt = Date.now();
+		fallback.current.active = true;
+		fallback.current.timer = setTimeout(() => {
+			fallback.current.active = false;
+			fallback.current.remaining = 0;
+			close('timeout');
+		}, ms);
+	};
 	const syncFuse = () => {
-		const a = anim.current;
-		if (!a) return;
 		const f = flags.current;
-		if (f.hover || f.interacting || f.focus || f.hidden) a.pause();
-		else if (a.playState === 'paused') a.play();
+		const paused = f.hover || f.interacting || f.focus || f.hidden;
+		const a = anim.current;
+		if (a) {
+			if (paused) a.pause();
+			else if (a.playState === 'paused') a.play();
+		} else if (fallback.current.remaining > 0) {
+			if (paused && fallback.current.active) {
+				fallback.current.remaining = Math.max(
+					0,
+					fallback.current.remaining - (Date.now() - fallback.current.startedAt),
+				);
+				clearFallback();
+			} else if (!paused && !fallback.current.active && phaseRef.current === 'open') {
+				startFallback(fallback.current.remaining);
+			}
+		}
 	};
 	const finish = (why: SwipeToastCloseReason) => {
 		setPhase('gone');
@@ -199,6 +240,8 @@
 			return;
 		}
 		anim.current?.pause();
+		clearFallback();
+		fallback.current.remaining = 0;
 		reason.current = why;
 		const now =
 			why === 'escape' ||
@@ -236,13 +279,24 @@
 		return untrack(() => {
 			if (phase !== 'open' || duration <= 0 || !fuseRef.current) return undefined;
 			anim.current?.cancel();
-			const a = fuseRef.current.animate(BURN, { duration, easing: 'linear', fill: 'forwards' });
-			a.onfinish = () => close('timeout');
-			anim.current = a;
+			anim.current = null;
+			clearFallback();
+			fallback.current.remaining = 0;
+			if (typeof fuseRef.current.animate === 'function') {
+				const a = fuseRef.current.animate(BURN, { duration, easing: 'linear', fill: 'forwards' });
+				a.onfinish = () => close('timeout');
+				anim.current = a;
+				syncFuse();
+				return () => {
+					a.onfinish = null;
+					a.pause();
+				};
+			}
+			fallback.current.remaining = duration;
 			syncFuse();
 			return () => {
-				a.onfinish = null;
-				a.pause();
+				clearFallback();
+				fallback.current.remaining = 0;
 			};
 		});
 	});
@@ -265,6 +319,7 @@
 			return () => {
 				document.removeEventListener('visibilitychange', onVisibility);
 				clearTimeout(closeTimer.current);
+				clearFallback();
 				anim.current?.cancel();
 			};
 		});
@@ -425,8 +480,8 @@
 			<div
 				bind:this={cardRef.current}
 				class="relative flex cursor-grab touch-none items-center gap-2 overflow-hidden p-4 outline-none select-none shadow-[0_1px_2px_rgba(0,0,0,0.05),0_4px_12px_rgba(0,0,0,0.1)] [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [background:var(--st-bg)] [border-radius:var(--st-radius)] data-[swiping]:cursor-grabbing group-data-[dismissible=false]:cursor-default group-data-[dismissible=false]:touch-auto"
-				role="status"
-				aria-live="polite"
+				{role}
+				aria-live={ariaLive}
 				aria-atomic="true"
 				tabindex={0}
 				use:motionStyles={{ transform, opacity: fade }}
@@ -435,13 +490,13 @@
 				onpointerup={onPointerUp}
 				onpointercancel={onPointerUp}
 				onpointerenter={(e) => {
-					if (pauseOnHover && e.pointerType === 'mouse') {
+					if (pauseOnHover && e.pointerType !== 'touch') {
 						flags.current.hover = true;
 						syncFuse();
 					}
 				}}
 				onpointerleave={(e) => {
-					if (e.pointerType === 'mouse') {
+					if (e.pointerType !== 'touch') {
 						flags.current.hover = false;
 						syncFuse();
 					}
@@ -495,7 +550,7 @@
 				{#if closeButton}<button
 						type="button"
 						class="relative grid h-6 w-6 flex-none cursor-pointer touch-manipulation place-items-center rounded-[5px] border-0 bg-transparent text-inherit outline-none [-webkit-tap-highlight-color:transparent] [font-family:inherit] [transition:transform_160ms_cubic-bezier(0.23,1,0.32,1),background-color_160ms_ease] before:absolute before:-inset-2 before:content-[''] active:[transform:scale(0.97)] motion-reduce:active:[transform:none] [@media(hover:hover)_and_(pointer:fine)]:hover:[background:color-mix(in_srgb,var(--st-ink)_10%,transparent)]"
-						aria-label="Close"
+						aria-label="Dismiss notification"
 						onclick={() => close('close')}
 					>
 						{@render iconSvg(Cancel01Icon, 12, 2.5, 'none')}

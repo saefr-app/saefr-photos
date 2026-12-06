@@ -42,11 +42,22 @@
 
 <style>
 	.tile {
+		position: relative;
 		display: block;
 		overflow: hidden;
 		aspect-ratio: 1;
 		border-radius: 3px;
 		background: var(--color-input);
+	}
+
+	.tile::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: rgba(0, 0, 0, 0.28);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
 	img,
@@ -67,9 +78,9 @@
 		color: var(--color-text-disabled);
 	}
 
-	.tile:hover img,
-	.tile:focus-visible img {
-		filter: brightness(1.12);
+	.tile:hover::after,
+	.tile:focus-visible::after {
+		opacity: 1;
 	}
 
 	/*
@@ -83,7 +94,8 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		img {
+		img,
+		.tile::after {
 			transition: none;
 		}
 	}

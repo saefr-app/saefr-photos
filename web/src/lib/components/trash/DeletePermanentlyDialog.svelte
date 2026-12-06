@@ -138,15 +138,20 @@
 
 	h2 {
 		margin: 0;
-		font-size: 18px;
-		letter-spacing: -0.01em;
+		font-family: var(--font-family);
+		font-size: var(--text-card-title);
+		font-weight: var(--font-semibold);
+		line-height: 23px;
+		letter-spacing: -0.2px;
 	}
 
 	p {
 		margin: 10px 0 0;
 		color: var(--color-text-secondary);
-		font-size: 13px;
-		line-height: 1.5;
+		font-size: var(--text-supporting);
+		font-weight: var(--font-regular);
+		line-height: 20px;
+		letter-spacing: 0;
 	}
 
 	p strong {

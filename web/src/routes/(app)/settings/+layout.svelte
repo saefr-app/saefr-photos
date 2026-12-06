@@ -51,11 +51,12 @@
 <style>
 	.settings-layout { display: grid; grid-template-columns: 200px minmax(0, 680px); gap: 72px; max-width: 1080px; }
 	.settings-nav { display: flex; flex-direction: column; gap: 4px; }
-	.eyebrow { margin: 0 0 12px; color: var(--color-text-muted); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; }
+	.eyebrow { margin: 0 0 12px; color: var(--color-text-muted); font-family: var(--font-family); font-size: var(--text-eyebrow); font-weight: var(--font-semibold); line-height: 16px; letter-spacing: 1.5px; text-transform: uppercase; }
 	.settings-link { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; min-height: 48px; padding: 8px 0; color: var(--color-text-secondary); text-decoration: none; }
+	.settings-link span { font-family: var(--font-family); font-size: 15px; font-weight: var(--font-medium); line-height: 23px; letter-spacing: 0; }
 	.settings-link:hover, .settings-link:focus-visible, .settings-link.active { color: var(--color-text-primary); }
-	.settings-link.active span { font-weight: 500; }
-	.settings-link small { grid-column: 1 / -1; color: var(--color-text-muted); font-size: 12px; }
+	.settings-link.active span { font-weight: var(--font-semibold); }
+	.settings-link small { grid-column: 1 / -1; color: var(--color-text-muted); font-size: var(--text-metadata); font-weight: var(--font-regular); line-height: 18px; letter-spacing: 0.1px; }
 	.settings-link.active small { color: var(--color-text-secondary); }
 	.settings-main { min-width: 0; }
 	/*

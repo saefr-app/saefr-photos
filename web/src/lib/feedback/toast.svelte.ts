@@ -1,13 +1,28 @@
+export type ToastVariant = 'success' | 'info' | 'error';
+
+export const DEFAULT_TOAST_DURATION_MS = 4500;
+export const ACTIONABLE_TOAST_DURATION_MS = 6500;
+
 export interface ToastInput {
 	title: string;
 	description?: string;
 	actionLabel?: string;
 	onAction?: () => void | Promise<void>;
 	duration?: number;
+	variant?: ToastVariant;
 }
 
 export interface ToastMessage extends ToastInput {
 	id: number;
+}
+
+export function resolveToastDuration(
+	input: Pick<ToastInput, 'variant' | 'actionLabel' | 'duration'>
+): number {
+	if (input.variant === 'error') return input.duration ?? 0;
+	if (input.duration !== undefined) return input.duration;
+	if (input.actionLabel) return ACTIONABLE_TOAST_DURATION_MS;
+	return DEFAULT_TOAST_DURATION_MS;
 }
 
 // One quiet, app-wide toast at a time. The host lives in the root layout so a
