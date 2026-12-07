@@ -156,6 +156,10 @@ export function formatTimelineMonth(date: Date): string {
 	return `${FULL_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+export function formatTimelineShortMonth(date: Date): string {
+	return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
 export function formatTimelineYear(date: Date): string {
 	return `${date.getFullYear()}`;
 }
