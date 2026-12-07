@@ -130,7 +130,16 @@ describe('Trash grid overhaul and Trash expanded Photo Viewer', () => {
 
 		const tiles = document.querySelectorAll<HTMLButtonElement>('[data-trash-item]');
 		expect(tiles.length).toBe(2);
-		expect(document.querySelector('[role="radiogroup"][aria-label="Layout"]')).not.toBeNull();
+		const viewOptionsBtn = document.querySelector<HTMLButtonElement>(
+			'button[aria-label="View options"]'
+		);
+		expect(viewOptionsBtn).not.toBeNull();
+		viewOptionsBtn!.click();
+		await settle();
+		expect(document.querySelector('#view-options-popover')).not.toBeNull();
+		expect(document.querySelector('[data-group-by-card]')).toBeNull();
+		viewOptionsBtn!.click();
+		await settle();
 		expect(document.querySelector('[data-trash-name]')).toBeNull();
 		expect(document.querySelector('[data-trash-restore]')).toBeNull();
 		expect(document.querySelector('[data-trash-delete]')).toBeNull();
@@ -205,6 +214,6 @@ describe('Trash grid overhaul and Trash expanded Photo Viewer', () => {
 		await settle();
 
 		expect(document.body.textContent).toContain('Trash is empty');
-		expect(document.querySelector('[role="radiogroup"][aria-label="Layout"]')).toBeNull();
+		expect(document.querySelector('button[aria-label="View options"]')).toBeNull();
 	});
 });

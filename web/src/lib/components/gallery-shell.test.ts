@@ -121,7 +121,10 @@ describe('GalleryShell full-height sidebar and panel strip', () => {
 		await tick();
 
 		expect(document.querySelector('header.topbar')).toBeNull();
-		expect(document.querySelector('button[aria-label="View options"]')).toBeNull();
+		const viewOptionsBtn = document.querySelector<HTMLButtonElement>(
+			'button[aria-label="View options"]'
+		);
+		expect(viewOptionsBtn).not.toBeNull();
 
 		const sidebar = document.querySelector('aside.sidebar');
 		const main = document.querySelector('main');
@@ -140,11 +143,12 @@ describe('GalleryShell full-height sidebar and panel strip', () => {
 		expect(accountBtn).not.toBeNull();
 		expect(accountBtn?.textContent).toContain('alice');
 
-		// Sticky panel strip displays the live label and inline Layout segmented toggle.
+		// Sticky panel strip displays the live label and the 3-dot View options trigger.
 		const strip = main?.querySelector('.panel-strip');
 		expect(strip?.textContent).toContain('Fri, Nov 27');
-		const layoutGroup = strip?.querySelector<HTMLElement>('[role="radiogroup"][aria-label="Layout"]');
-		expect(layoutGroup).not.toBeNull();
+		expect(
+			strip?.querySelector<HTMLButtonElement>('button[aria-label="View options"]')
+		).not.toBeNull();
 
 		// Wiring Upload button to hidden file input triggers upload.addFiles.
 		const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
@@ -254,6 +258,6 @@ describe('GalleryShell full-height sidebar and panel strip', () => {
 		);
 		expect(settingsLink?.getAttribute('aria-current')).toBe('page');
 		expect(settingsLink?.classList.contains('active')).toBe(true);
-		expect(document.querySelector('[role="radiogroup"][aria-label="Layout"]')).toBeNull();
+		expect(document.querySelector('button[aria-label="View options"]')).toBeNull();
 	});
 });

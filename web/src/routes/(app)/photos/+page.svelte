@@ -7,11 +7,14 @@
 	import PhotoTile from '#lib/components/gallery/PhotoTile.svelte';
 	import { gallery } from '#lib/gallery/gallery.svelte';
 	import { layout } from '#lib/gallery/layout.svelte';
-	import { groupAssetsByDay } from '#lib/gallery/timeline-groups';
+	import { timelineGrouping } from '#lib/gallery/timeline-grouping.svelte';
+	import { groupAssetsByTimeline } from '#lib/gallery/timeline-groups';
 	import { session } from '#lib/session';
 	import { upload } from '#lib/upload/upload.svelte';
 
-	const groups = $derived(groupAssetsByDay(gallery.items));
+	const groups = $derived(
+		groupAssetsByTimeline(gallery.items, timelineGrouping.preference)
+	);
 	let pinnedLabel = $state<string | null>(null);
 	const assetsAvailable = $derived.by(() => {
 		const state = session.state;
@@ -222,6 +225,7 @@
 	$effect(() => {
 		void groups.length;
 		void layout.preference;
+		void timelineGrouping.preference;
 		void tick().then(() => updatePinnedGroup());
 	});
 </script>
@@ -242,6 +246,7 @@
 	{stripTitle}
 	active="photos"
 	showLayoutToggle={true}
+	showGroupBy={true}
 	onscroll={updatePinnedGroup}
 >
 	{#if !assetsAvailable}
@@ -278,7 +283,7 @@
 			<p>Photos in this library will appear here.</p>
 		</div>
 	{:else}
-		{#each groups as group, index (group.key)}
+		{#each groups as group, index (`${timelineGrouping.preference}:${group.key}`)}
 			<section
 				class="photo-group"
 				data-group-label={group.label}

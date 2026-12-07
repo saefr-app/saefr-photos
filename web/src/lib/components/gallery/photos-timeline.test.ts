@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, tick, unmount } from 'svelte';
 
 import type { AssetPageItem } from '#lib/api';
+import { gridDensity } from '#lib/gallery/grid-density.svelte';
 import { layout } from '#lib/gallery/layout.svelte';
+import { timelineGrouping } from '#lib/gallery/timeline-grouping.svelte';
 
 const mocks = vi.hoisted(() => ({
 	items: [] as AssetPageItem[],
@@ -120,6 +122,8 @@ beforeEach(() => {
 	document.body.innerHTML = '';
 	window.localStorage.clear();
 	layout.set('justified');
+	gridDensity.set(7);
+	timelineGrouping.set('day');
 	mocks.markOpened.mockReset();
 	mocks.items = [
 		item('sep-2024-a', '2024-09-14T10:00:00.000Z'),
@@ -188,6 +192,67 @@ describe('Photos timeline layout', () => {
 		);
 		expect(headings).toEqual(['Sat, 14 Sep 2024', 'Mon, 2 Jan 2023']);
 		expect(document.querySelector('[data-gallery-layout="justified"]')).toBeNull();
+		const squareGrid = document.querySelector<HTMLElement>('.grid.square');
+		expect(squareGrid?.style.getPropertyValue('--saefr-grid-cols')).toBe('7');
 		expect(document.querySelectorAll('.grid.square a.tile')).toHaveLength(3);
+
+		gridDensity.set(9);
+		await settle();
+		expect(
+			document
+				.querySelector<HTMLElement>('.grid.square')
+				?.style.getPropertyValue('--saefr-grid-cols')
+		).toBe('9');
+	});
+
+	it('updates section headers and sticky strip title when grouping mode changes', async () => {
+		const rectSpy = vi
+			.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+			.mockImplementation(function (this: HTMLElement) {
+				if (this.tagName === 'MAIN') {
+					return { top: 0, bottom: 800, left: 0, right: 1000, width: 1000, height: 800, x: 0, y: 0, toJSON: () => ({}) };
+				}
+				if (this.classList.contains('photo-group')) {
+					const siblings = Array.from(
+						this.parentElement?.querySelectorAll('section.photo-group') ?? []
+					);
+					const index = siblings.indexOf(this);
+					const top = 44 + Math.max(0, index) * 240;
+					return { top, bottom: top + 200, left: 0, right: 1000, width: 1000, height: 200, x: 0, y: top, toJSON: () => ({}) };
+				}
+				return { top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0, x: 0, y: 0, toJSON: () => ({}) };
+			});
+
+		try {
+			component = mount(PhotosPage, { target: document.body });
+			await settle();
+
+			expect(document.querySelector('.panel-strip .strip-title')?.textContent).toBe(
+				'Sat, 14 Sep 2024'
+			);
+
+			timelineGrouping.set('month');
+			await settle();
+
+			const monthHeadings = Array.from(
+				document.querySelectorAll('section.photo-group h2')
+			).map((node) => node.textContent?.trim());
+			expect(monthHeadings).toEqual(['September 2024', 'January 2023']);
+			expect(document.querySelector('.panel-strip .strip-title')?.textContent).toBe(
+				'September 2024'
+			);
+
+			timelineGrouping.set('year');
+			await settle();
+			const yearHeadings = Array.from(
+				document.querySelectorAll('section.photo-group h2')
+			).map((node) => node.textContent?.trim());
+			expect(yearHeadings).toEqual(['2024', '2023']);
+			expect(document.querySelector('.panel-strip .strip-title')?.textContent).toBe(
+				'2024'
+			);
+		} finally {
+			rectSpy.mockRestore();
+		}
 	});
 });

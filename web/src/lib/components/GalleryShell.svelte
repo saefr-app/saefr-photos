@@ -13,9 +13,9 @@
 	import { session } from '#lib/session';
 	import { upload } from '#lib/upload/upload.svelte';
 	import AccountPopover from './AccountPopover.svelte';
-	import LayoutToggle from './LayoutToggle.svelte';
 	import MobileNav from './MobileNav.svelte';
 	import UploadPanel from './upload/UploadPanel.svelte';
+	import ViewOptionsMenu from './ViewOptionsMenu.svelte';
 	import WarmTooltip from './svelte-bits/WarmTooltip.svelte';
 
 	type NavKey = 'photos' | 'trash' | 'settings';
@@ -25,6 +25,7 @@
 		stripTitle?: string;
 		active?: NavKey;
 		showLayoutToggle?: boolean;
+		showGroupBy?: boolean;
 		onscroll?: (mainEl: HTMLElement) => void;
 		children: Snippet;
 	};
@@ -40,6 +41,7 @@
 		stripTitle,
 		active = 'photos',
 		showLayoutToggle = false,
+		showGroupBy = false,
 		onscroll,
 		children
 	}: ShellProps = $props();
@@ -277,7 +279,7 @@
 				<span class="strip-title">{displayStripTitle}</span>
 				{#if showLayoutToggle}
 					<div class="strip-actions">
-						<LayoutToggle />
+						<ViewOptionsMenu {showGroupBy} />
 					</div>
 				{/if}
 			</div>
