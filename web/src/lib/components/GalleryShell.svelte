@@ -26,7 +26,10 @@
 		active?: NavKey;
 		showLayoutToggle?: boolean;
 		showGroupBy?: boolean;
+		scrubberActive?: boolean;
+		mainEl?: HTMLElement | null;
 		onscroll?: (mainEl: HTMLElement) => void;
+		overlay?: Snippet;
 		children: Snippet;
 	};
 
@@ -42,7 +45,10 @@
 		active = 'photos',
 		showLayoutToggle = false,
 		showGroupBy = false,
+		scrubberActive = false,
+		mainEl = $bindable<HTMLElement | null>(null),
 		onscroll,
+		overlay,
 		children
 	}: ShellProps = $props();
 
@@ -274,7 +280,11 @@
 	/>
 
 	<div class="panel-wrap">
-		<main onscroll={onMainScroll}>
+		<main
+			bind:this={mainEl}
+			class:scrubber-active={scrubberActive}
+			onscroll={onMainScroll}
+		>
 			<div class="panel-strip">
 				<span class="strip-title">{displayStripTitle}</span>
 				{#if showLayoutToggle}
@@ -288,6 +298,11 @@
 				{@render children()}
 			</div>
 		</main>
+		{#if overlay}
+			<div class="panel-overlay">
+				{@render overlay()}
+			</div>
+		{/if}
 	</div>
 
 	<input
@@ -587,11 +602,22 @@
 	}
 
 	.panel-wrap {
+		position: relative;
 		flex: 1 1 0;
 		min-width: 0;
 		min-height: 0;
 		display: flex;
 		padding: 14px 14px 14px 0;
+	}
+
+	.panel-overlay {
+		position: absolute;
+		top: 59px;
+		right: 15px;
+		bottom: 15px;
+		left: 0;
+		z-index: 15;
+		pointer-events: none;
 	}
 
 	main {
@@ -641,6 +667,27 @@
 
 	.panel-body {
 		padding: 0 22px 36px;
+	}
+
+	@media (min-width: 768px) {
+		main.scrubber-active {
+			scrollbar-width: none;
+			-ms-overflow-style: none;
+		}
+
+		main.scrubber-active::-webkit-scrollbar {
+			display: none;
+		}
+
+		main.scrubber-active .panel-body {
+			padding-right: 52px;
+		}
+	}
+
+	@media (max-width: 767px) {
+		.panel-overlay {
+			display: none;
+		}
 	}
 
 	@media (max-width: 999px) {

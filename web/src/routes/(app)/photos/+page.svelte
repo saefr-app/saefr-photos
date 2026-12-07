@@ -5,7 +5,9 @@
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
 	import GalleryGrid from '#lib/components/gallery/GalleryGrid.svelte';
 	import PhotoTile from '#lib/components/gallery/PhotoTile.svelte';
+	import TimelineScrubber from '#lib/components/gallery/TimelineScrubber.svelte';
 	import { gallery } from '#lib/gallery/gallery.svelte';
+	import { gridDensity } from '#lib/gallery/grid-density.svelte';
 	import { layout } from '#lib/gallery/layout.svelte';
 	import { timelineGrouping } from '#lib/gallery/timeline-grouping.svelte';
 	import { groupAssetsByTimeline } from '#lib/gallery/timeline-groups';
@@ -35,6 +37,8 @@
 		gallery.status === 'ready' && gallery.nextCursor !== null
 	);
 
+	let mainEl = $state<HTMLElement | null>(null);
+	let scrubberActive = $state(false);
 	let sentinel = $state<HTMLDivElement | null>(null);
 	let observer: IntersectionObserver | null = null;
 	// Nested dragenter/dragleave events are balanced with a counter so the
@@ -247,8 +251,22 @@
 	active="photos"
 	showLayoutToggle={true}
 	showGroupBy={true}
+	{scrubberActive}
+	bind:mainEl
 	onscroll={updatePinnedGroup}
 >
+	{#snippet overlay()}
+		{#if assetsAvailable && gallery.status === 'ready'}
+			<TimelineScrubber
+				scrollContainer={mainEl}
+				{groups}
+				grouping={timelineGrouping.preference}
+				layoutMode={layout.preference}
+				photosPerRow={gridDensity.photosPerRow}
+				onActiveChange={(active) => (scrubberActive = active)}
+			/>
+		{/if}
+	{/snippet}
 	{#if !assetsAvailable}
 		<div class="state" role="status">
 			<ImageOff size={26} aria-hidden="true" />
@@ -286,6 +304,7 @@
 		{#each groups as group, index (`${timelineGrouping.preference}:${group.key}`)}
 			<section
 				class="photo-group"
+				data-group-key={group.key}
 				data-group-label={group.label}
 				aria-labelledby={`group-${group.key}`}
 			>
