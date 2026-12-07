@@ -373,25 +373,33 @@
 		class:interacting
 		style={`width:${base.width}px;height:${base.height}px;transform:translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`}
 	>
-		<img
-			class="thumbnail"
-			src={thumbnailSrc}
-			alt=""
-			aria-hidden="true"
-			draggable="false"
-			onload={handleThumbnailLoad}
-		/>
-		{#if !originalBroken}
+		<!--
+			Key by the thumbnail identity so switching photos destroys the old
+			<img> elements. Reusing them lets the browser keep painting the
+			previous bitmap until the new `src` decodes, which flashes the prior
+			photo before the new one appears.
+		-->
+		{#key thumbnailSrc}
 			<img
-				class="original"
-				{src}
-				{alt}
+				class="thumbnail"
+				src={thumbnailSrc}
+				alt=""
+				aria-hidden="true"
 				draggable="false"
-				decoding="async"
-				onload={handleOriginalLoad}
-				onerror={handleOriginalError}
+				onload={handleThumbnailLoad}
 			/>
-		{/if}
+			{#if !originalBroken}
+				<img
+					class="original"
+					{src}
+					{alt}
+					draggable="false"
+					decoding="async"
+					onload={handleOriginalLoad}
+					onerror={handleOriginalError}
+				/>
+			{/if}
+		{/key}
 	</div>
 </div>
 

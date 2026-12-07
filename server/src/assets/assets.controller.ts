@@ -251,6 +251,34 @@ export class AssetsController {
     return this.toStreamableFile(file);
   }
 
+  @Get('trash/:assetId/original')
+  @ApiOperation({ summary: 'View an owned Trash original image' })
+  @ApiParam({ name: 'assetId', format: 'uuid' })
+  @ApiProduces('image/jpeg', 'image/png', 'image/webp')
+  @ApiOkResponse({
+    description: 'Original image bytes.',
+    schema: {
+      type: 'string',
+      format: 'binary',
+    },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Asset or original file not found.',
+  })
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  async getTrashOriginal(
+    @Req() request: ActorRequest,
+    @Param('assetId', new ParseUUIDPipe()) assetId: string,
+  ): Promise<StreamableFile> {
+    const file = await this.assetsService.getTrashOriginal(
+      requireAssetActor(request),
+      assetId,
+    );
+    return this.toStreamableFile(file);
+  }
+
   @Post('upload')
   @ApiOperation({
     summary: 'Upload an image',

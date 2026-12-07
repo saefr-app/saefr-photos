@@ -280,8 +280,14 @@ describe('PhotoViewer refinements', () => {
 		expect(document.title).toBe('Trash · Saefr');
 		expect(mocks.getAssetWithEtag).not.toHaveBeenCalled();
 		expect(document.querySelector('button[aria-label="Download original"]')).toBeNull();
-		const imgs = Array.from(document.querySelectorAll<HTMLImageElement>('.stage img'));
-		expect(imgs.every((img) => img.getAttribute('src')?.includes(`/api/v1/assets/trash/${ASSET_1}/thumbnail`))).toBe(true);
+		const thumbnail = document.querySelector<HTMLImageElement>('.stage img.thumbnail');
+		const original = document.querySelector<HTMLImageElement>('.stage img.original');
+		expect(thumbnail?.getAttribute('src')).toContain(
+			`/api/v1/assets/trash/${ASSET_1}/thumbnail`
+		);
+		expect(original?.getAttribute('src')).toContain(
+			`/api/v1/assets/trash/${ASSET_1}/original`
+		);
 
 		// Escape does not close viewer when modalOpen=true.
 		window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));

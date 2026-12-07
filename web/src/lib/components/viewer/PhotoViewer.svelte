@@ -17,6 +17,7 @@
 		ApiRequestError,
 		assetOriginalPath,
 		assetThumbnailPath,
+		assetTrashOriginalPath,
 		assetTrashThumbnailPath,
 		fetchAssetOriginal,
 		getAssetWithEtag,
@@ -115,7 +116,7 @@
 		asset
 			? `${
 					mode === 'trash'
-						? assetTrashThumbnailPath(asset.id)
+						? assetTrashOriginalPath(asset.id)
 						: assetOriginalPath(asset.id)
 				}${originalNonce > 0 ? `?retry=${originalNonce}` : ''}`
 			: ''

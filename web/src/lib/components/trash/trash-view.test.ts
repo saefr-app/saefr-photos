@@ -196,7 +196,7 @@ describe('Trash grid overhaul and Trash expanded Photo Viewer', () => {
 		expect(document.querySelector('.viewer')).not.toBeNull();
 		expect(
 			document.querySelector<HTMLImageElement>('.viewer .stage img.original')?.getAttribute('src')
-		).toContain(`/api/v1/assets/trash/${TRASH_2}/thumbnail`);
+		).toContain(`/api/v1/assets/trash/${TRASH_2}/original`);
 	});
 
 	it('hides the Layout toggle when Trash has no grid items', async () => {

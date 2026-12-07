@@ -147,6 +147,11 @@ export function assetTrashThumbnailPath(id: string): string {
 	return `${ASSETS_PATH}/trash/${encodeURIComponent(id)}/thumbnail`;
 }
 
+/** Same-origin private URL for a trashed asset's full-size original bytes. */
+export function assetTrashOriginalPath(id: string): string {
+	return `${ASSETS_PATH}/trash/${encodeURIComponent(id)}/original`;
+}
+
 export function getAsset(id: string): Promise<Asset> {
 	return request<Asset>(assetPath(id));
 }
