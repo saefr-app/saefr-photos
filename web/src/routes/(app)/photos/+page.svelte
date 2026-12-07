@@ -12,9 +12,21 @@
 	import { upload } from '#lib/upload/upload.svelte';
 
 	const groups = $derived(groupAssetsByDay(gallery.items));
+	let pinnedLabel = $state<string | null>(null);
 	const assetsAvailable = $derived.by(() => {
 		const state = session.state;
 		return state.status !== 'authenticated' || state.assetsAvailable;
+	});
+	const stripTitle = $derived.by(() => {
+		if (
+			!assetsAvailable ||
+			(!gallery.hasLoaded && (gallery.status === 'idle' || gallery.status === 'loading')) ||
+			gallery.status === 'error' ||
+			groups.length === 0
+		) {
+			return 'Photos';
+		}
+		return pinnedLabel ?? groups[0].label;
 	});
 	const canLoadMore = $derived(
 		gallery.status === 'ready' && gallery.nextCursor !== null
@@ -86,6 +98,29 @@
 	 * offset is restored first and focus never scrolls the page, so a gallery
 	 * opened well below the fold keeps both its position and its focus target.
 	 */
+	function updatePinnedGroup(mainEl?: HTMLElement): void {
+		const container = mainEl ?? document.querySelector<HTMLElement>('main');
+		if (!container || groups.length === 0) {
+			pinnedLabel = null;
+			return;
+		}
+		const sections = container.querySelectorAll<HTMLElement>('section.photo-group');
+		if (sections.length === 0) {
+			pinnedLabel = null;
+			return;
+		}
+		const stripBottom = container.getBoundingClientRect().top + 44;
+		let current = groups[0].label;
+		for (const section of sections) {
+			if (section.getBoundingClientRect().top <= stripBottom + 4) {
+				current = section.dataset.groupLabel ?? current;
+			} else {
+				break;
+			}
+		}
+		pinnedLabel = current;
+	}
+
 	function focusOpenedTile(assetId: string | null): void {
 		if (!assetId) return;
 		const tile = document.querySelector<HTMLElement>(
@@ -183,6 +218,12 @@
 		observer.unobserve(sentinel);
 		observer.observe(sentinel);
 	});
+
+	$effect(() => {
+		void groups.length;
+		void layout.preference;
+		void tick().then(() => updatePinnedGroup());
+	});
 </script>
 
 <svelte:head><title>Photos · Saefr</title></svelte:head>
@@ -196,7 +237,13 @@
 	ondrop={onDrop}
 />
 
-<GalleryShell>
+<GalleryShell
+	title="Photos"
+	{stripTitle}
+	active="photos"
+	showLayoutToggle={true}
+	onscroll={updatePinnedGroup}
+>
 	{#if !assetsAvailable}
 		<div class="state" role="status">
 			<ImageOff size={26} aria-hidden="true" />
@@ -217,10 +264,10 @@
 			<p>{gallery.error?.message ?? 'Try again in a moment.'}</p>
 			<button
 				type="button"
-				class="text-action"
+				class="retry-button"
 				onclick={() => void gallery.reload()}
 			>
-				<RefreshCw size={15} aria-hidden="true" />
+				<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
 				<span>Retry</span>
 			</button>
 		</div>
@@ -231,9 +278,13 @@
 			<p>Photos in this library will appear here.</p>
 		</div>
 	{:else}
-		{#each groups as group (group.key)}
-			<section class="photo-group" aria-labelledby={`group-${group.key}`}>
-				<h2 id={`group-${group.key}`}>{group.label}</h2>
+		{#each groups as group, index (group.key)}
+			<section
+				class="photo-group"
+				data-group-label={group.label}
+				aria-labelledby={`group-${group.key}`}
+			>
+				<h2 id={`group-${group.key}`} class:sr-only={index === 0}>{group.label}</h2>
 				<GalleryGrid items={group.items} mode={layout.preference}>
 					{#snippet children(item: AssetPageItem)}
 						<PhotoTile {item} />
@@ -254,10 +305,10 @@
 					<span>{gallery.loadMoreError.message}</span>
 					<button
 						type="button"
-						class="text-action"
+						class="retry-button"
 						onclick={() => void gallery.loadMore()}
 					>
-						<RefreshCw size={15} aria-hidden="true" />
+						<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
 						<span>Retry</span>
 					</button>
 				</div>
@@ -292,23 +343,26 @@
 	}
 
 	.photo-group {
-		margin: 0 0 30px;
+		margin: 0;
 	}
 
 	h2 {
-		margin: 0 0 10px;
-		color: var(--color-text-secondary);
+		display: flex;
+		align-items: center;
+		height: 44px;
+		margin: 0;
+		color: var(--date-text);
 		font-family: var(--font-family);
-		font-size: var(--text-metadata);
-		font-weight: var(--font-regular);
-		line-height: 18px;
-		letter-spacing: 0.1px;
+		font-size: 16px;
+		font-weight: var(--font-medium);
+		line-height: 22px;
+		letter-spacing: 0;
 	}
 
 	.skeleton-tile {
 		aspect-ratio: 1;
-		border-radius: 3px;
-		background: var(--color-input);
+		border-radius: var(--r-xs);
+		background: var(--bg-raised);
 	}
 
 	.state {
@@ -316,13 +370,13 @@
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -349,7 +403,7 @@
 		inset: 0;
 		display: grid;
 		place-items: center;
-		background: var(--color-drop-overlay);
+		background: var(--drop-overlay);
 		backdrop-filter: blur(2px);
 		pointer-events: none;
 	}
@@ -359,7 +413,7 @@
 		justify-items: center;
 		gap: 8px;
 		padding: 32px;
-		color: var(--color-text-primary);
+		color: var(--text);
 		text-align: center;
 	}
 
@@ -373,7 +427,7 @@
 	}
 
 	.drop-copy span {
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: var(--text-metadata);
 		font-weight: var(--font-regular);
 		line-height: 18px;
@@ -388,7 +442,7 @@
 
 	.pagination p {
 		margin: 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 13px;
 	}
 
@@ -398,7 +452,7 @@
 		justify-content: space-between;
 		gap: 16px;
 		width: 100%;
-		color: var(--color-danger);
+		color: var(--danger);
 		font-size: 13px;
 	}
 
@@ -409,13 +463,40 @@
 		min-height: 44px;
 		padding: 0 4px;
 		border: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		background: none;
 		cursor: pointer;
 	}
 
 	.text-action:hover {
 		opacity: 0.8;
+	}
+
+	.retry-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 38px;
+		padding: 0 14px;
+		border: 1px solid var(--border);
+		border-radius: var(--r-md);
+		color: var(--text);
+		background: var(--bg-raised);
+		font-family: var(--font-family);
+		font-size: var(--text-button);
+		font-weight: var(--font-medium);
+		cursor: pointer;
+		transition: background-color 100ms var(--ease-out);
+	}
+
+	.retry-button:hover {
+		background: var(--hover);
+	}
+
+	.retry-button:focus-visible {
+		outline: 2px solid var(--accent-fg);
+		outline-offset: 2px;
 	}
 
 	.sr-only {
@@ -429,7 +510,7 @@
 		border: 0;
 	}
 
-	@media (max-width: 899px) {
+	@media (max-width: 1299px) {
 		.skeleton-grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}

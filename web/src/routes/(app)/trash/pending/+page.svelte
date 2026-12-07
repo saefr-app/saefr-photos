@@ -203,10 +203,10 @@
 			<p>{deletions.error?.message ?? 'Try again in a moment.'}</p>
 			<button
 				type="button"
-				class="text-action"
+				class="retry-button"
 				onclick={() => void deletions.reload()}
 			>
-				<RefreshCw size={15} aria-hidden="true" />
+				<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
 				<span>Retry</span>
 			</button>
 		</div>
@@ -277,10 +277,10 @@
 					<span>{deletions.loadMoreError.message}</span>
 					<button
 						type="button"
-						class="text-action"
+						class="retry-button"
 						onclick={() => void deletions.loadMore()}
 					>
-						<RefreshCw size={15} aria-hidden="true" />
+						<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
 						<span>Retry</span>
 					</button>
 				</div>
@@ -300,7 +300,7 @@
 <style>
 	.intro {
 		margin: -4px 0 24px;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -318,7 +318,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		color: var(--color-text-primary);
+		color: var(--accent-fg);
 		text-underline-offset: 3px;
 	}
 
@@ -336,7 +336,7 @@
 		justify-content: space-between;
 		gap: 20px;
 		padding: 16px 4px;
-		border-bottom: 1px solid var(--color-border-subtle);
+		border-bottom: 1px solid var(--border);
 	}
 
 	.receipt-main {
@@ -351,7 +351,7 @@
 
 	.meta {
 		margin: 3px 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: var(--text-metadata);
 		font-weight: var(--font-regular);
 		line-height: 18px;
@@ -362,16 +362,16 @@
 		margin: 8px 0 0;
 		font-size: 12px;
 		font-weight: 500;
-		color: var(--color-danger);
+		color: var(--danger);
 	}
 
 	.status[data-status='completed'] {
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 	}
 
 	.item-error {
 		margin: 8px 0 0;
-		color: var(--color-danger);
+		color: var(--danger);
 		font-size: 12px;
 		line-height: 1.45;
 	}
@@ -388,11 +388,11 @@
 		place-items: center;
 		min-width: 44px;
 		min-height: 44px;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 	}
 
 	.receipt-actions a:hover {
-		color: var(--color-text-primary);
+		color: var(--text);
 	}
 
 	.skeleton-list {
@@ -402,8 +402,8 @@
 
 	.skeleton-row {
 		height: 88px;
-		border-radius: 12px;
-		background: var(--color-input);
+		border-radius: var(--r-lg);
+		background: var(--bg-raised);
 	}
 
 	.state {
@@ -411,13 +411,13 @@
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -426,9 +426,9 @@
 	}
 
 	.state h2:focus {
-		outline: 2px solid var(--color-focus);
+		outline: 2px solid var(--accent-fg);
 		outline-offset: 3px;
-		border-radius: 2px;
+		border-radius: var(--r-xs);
 	}
 
 	.state p {
@@ -452,7 +452,7 @@
 
 	.pagination p {
 		margin: 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 13px;
 	}
 
@@ -462,7 +462,7 @@
 		justify-content: space-between;
 		gap: 16px;
 		width: 100%;
-		color: var(--color-danger);
+		color: var(--danger);
 		font-size: 13px;
 	}
 
@@ -473,7 +473,7 @@
 		min-height: 44px;
 		padding: 0 4px;
 		border: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		background: none;
 		cursor: pointer;
 	}
@@ -485,6 +485,33 @@
 	.text-action:disabled {
 		opacity: 0.5;
 		cursor: default;
+	}
+
+	.retry-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 38px;
+		padding: 0 14px;
+		border: 1px solid var(--border);
+		border-radius: var(--r-md);
+		color: var(--text);
+		background: var(--bg-raised);
+		font-family: var(--font-family);
+		font-size: var(--text-button);
+		font-weight: var(--font-medium);
+		cursor: pointer;
+		transition: background-color 100ms var(--ease-out);
+	}
+
+	.retry-button:hover {
+		background: var(--hover);
+	}
+
+	.retry-button:focus-visible {
+		outline: 2px solid var(--accent-fg);
+		outline-offset: 2px;
 	}
 
 	.sr-only {

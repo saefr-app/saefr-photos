@@ -312,9 +312,10 @@
 		bottom: 24px;
 		width: min(360px, calc(100vw - 32px));
 		padding: 12px 16px 16px;
-		border-radius: 14px;
-		background: var(--color-elevated);
-		box-shadow: var(--shadow-panel);
+		border: 1px solid var(--border);
+		border-radius: var(--r-xl);
+		background: var(--bg-popover);
+		box-shadow: var(--shadow-popover);
 		animation: panel-in var(--duration-panel) var(--ease-out) both;
 	}
 
@@ -329,11 +330,11 @@
 		min-height: 44px;
 		max-width: min(360px, calc(100vw - 32px));
 		padding: 0 14px;
-		border: 0;
-		border-radius: 12px;
-		color: var(--color-text-primary);
-		background: var(--color-elevated);
-		box-shadow: var(--shadow-panel);
+		border: 1px solid var(--border);
+		border-radius: var(--r-lg);
+		color: var(--text);
+		background: var(--bg-popover);
+		box-shadow: var(--shadow-popover);
 		cursor: pointer;
 	}
 
@@ -348,14 +349,14 @@
 		flex: 0 0 64px;
 		height: 3px;
 		overflow: hidden;
-		border-radius: 999px;
-		background: var(--color-input);
+		border-radius: var(--r-xs);
+		background: var(--bg-raised);
 	}
 
 	.mini-progress span {
 		display: block;
 		height: 100%;
-		background: var(--color-text-secondary);
+		background: var(--accent-fg);
 	}
 
 	.head {
@@ -379,12 +380,12 @@
 	}
 
 	.sub {
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 12px;
 	}
 
 	.sub.error {
-		color: var(--color-danger);
+		color: var(--danger);
 	}
 
 	.head-actions {
@@ -400,15 +401,15 @@
 		height: 44px;
 		padding: 0;
 		border: 0;
-		border-radius: 8px;
-		color: var(--color-text-secondary);
+		border-radius: var(--r-md);
+		color: var(--text-2);
 		background: none;
 		cursor: pointer;
 	}
 
 	.icon:hover,
 	.inline:hover {
-		color: var(--color-text-primary);
+		color: var(--text);
 	}
 
 	.icon.small {
@@ -420,28 +421,28 @@
 		height: 3px;
 		margin-top: 10px;
 		overflow: hidden;
-		border-radius: 999px;
-		background: var(--color-input);
+		border-radius: var(--r-xs);
+		background: var(--bg-raised);
 	}
 
 	.progress > span {
 		display: block;
 		height: 100%;
 		border-radius: inherit;
-		background: var(--color-text-secondary);
+		background: var(--accent-fg);
 		transition: width var(--duration-ui) var(--ease-out);
 	}
 
 	.halt {
 		margin: 10px 0 0;
-		color: var(--color-danger);
+		color: var(--danger);
 		font-size: 12px;
 		line-height: 1.45;
 	}
 
 	.note {
 		margin: 10px 0 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 12px;
 		line-height: 1.45;
 	}
@@ -453,7 +454,7 @@
 		min-height: 44px;
 		padding: 0 8px;
 		border: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		background: none;
 		font-size: 12px;
 		cursor: pointer;
@@ -490,22 +491,22 @@
 	}
 
 	.status {
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 11.5px;
 		line-height: 1.4;
 		overflow-wrap: anywhere;
 	}
 
 	.status.done {
-		color: var(--color-text-primary);
+		color: var(--text);
 	}
 
 	.status.warning {
-		color: var(--color-text-primary);
+		color: var(--text);
 	}
 
 	.status.error {
-		color: var(--color-danger);
+		color: var(--danger);
 	}
 
 	.file-actions {
@@ -520,7 +521,7 @@
 		align-items: center;
 		gap: 6px;
 		margin: 10px 0 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 11px;
 		line-height: 1.4;
 	}
@@ -564,6 +565,14 @@
 
 		.progress > span {
 			transition: none;
+		}
+	}
+
+	@supports (corner-shape: squircle) {
+		.panel,
+		.mini,
+		.icon {
+			corner-shape: squircle;
 		}
 	}
 </style>

@@ -130,6 +130,7 @@ describe('Trash grid overhaul and Trash expanded Photo Viewer', () => {
 
 		const tiles = document.querySelectorAll<HTMLButtonElement>('[data-trash-item]');
 		expect(tiles.length).toBe(2);
+		expect(document.querySelector('[role="radiogroup"][aria-label="Layout"]')).not.toBeNull();
 		expect(document.querySelector('[data-trash-name]')).toBeNull();
 		expect(document.querySelector('[data-trash-restore]')).toBeNull();
 		expect(document.querySelector('[data-trash-delete]')).toBeNull();
@@ -196,5 +197,14 @@ describe('Trash grid overhaul and Trash expanded Photo Viewer', () => {
 		expect(
 			document.querySelector<HTMLImageElement>('.viewer .stage img.original')?.getAttribute('src')
 		).toContain(`/api/v1/assets/trash/${TRASH_2}/thumbnail`);
+	});
+
+	it('hides the Layout toggle when Trash has no grid items', async () => {
+		mocks.listTrash.mockResolvedValue({ items: [], next_cursor: null });
+		component = mount(TrashPage, { target: document.body });
+		await settle();
+
+		expect(document.body.textContent).toContain('Trash is empty');
+		expect(document.querySelector('[role="radiogroup"][aria-label="Layout"]')).toBeNull();
 	});
 });

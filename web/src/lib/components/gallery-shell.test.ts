@@ -4,9 +4,17 @@ import { createRawSnippet, mount, tick, unmount } from 'svelte';
 
 const state = vi.hoisted(() => ({
 	pathname: '/photos',
+	goto: vi.fn(),
 	addFiles: vi.fn(),
 	ensureOwner: vi.fn(),
-	signOut: vi.fn()
+	signOut: vi.fn(),
+	uploadActive: false,
+	uploadTotal: 0,
+	uploadCompleted: 0
+}));
+
+vi.mock('$app/navigation', () => ({
+	goto: (...args: unknown[]) => state.goto(...args)
 }));
 
 vi.mock('$app/state', () => ({
@@ -29,10 +37,16 @@ vi.mock('#lib/session', () => ({
 vi.mock('#lib/upload/upload.svelte', () => ({
 	upload: {
 		items: [],
-		total: 0,
-		completed: 0,
+		get total() {
+			return state.uploadTotal;
+		},
+		get completed() {
+			return state.uploadCompleted;
+		},
 		failed: 0,
-		active: false,
+		get active() {
+			return state.uploadActive;
+		},
 		blocked: null,
 		duplicateCount: 0,
 		canClose: true,
@@ -65,7 +79,14 @@ function installMatchMedia() {
 	});
 }
 
-function mountShell(props: { title?: string; active?: 'photos' | 'trash' | 'settings' } = {}) {
+function mountShell(
+	props: {
+		title?: string;
+		stripTitle?: string;
+		active?: 'photos' | 'trash' | 'settings';
+		showLayoutToggle?: boolean;
+	} = {}
+) {
 	const children = createRawSnippet(() => ({
 		render: () => '<div data-test-body>Gallery body</div>'
 	}));
@@ -78,9 +99,13 @@ function mountShell(props: { title?: string; active?: 'photos' | 'trash' | 'sett
 beforeEach(() => {
 	document.body.innerHTML = '';
 	state.pathname = '/photos';
+	state.goto.mockReset();
 	state.addFiles.mockReset();
 	state.ensureOwner.mockReset();
 	state.signOut.mockReset();
+	state.uploadActive = false;
+	state.uploadTotal = 0;
+	state.uploadCompleted = 0;
 	installMatchMedia();
 });
 
@@ -90,31 +115,36 @@ afterEach(() => {
 	document.body.innerHTML = '';
 });
 
-describe('GalleryShell sticky topbar and sidebar navigation', () => {
-	it('places Saefr branding, Upload button, and Account button in the topbar without a body Upload duplicate', async () => {
-		mountShell({ title: 'Photos', active: 'photos' });
+describe('GalleryShell full-height sidebar and panel strip', () => {
+	it('removes the global top header and places brand, nav, Upload, and Account in the sidebar', async () => {
+		mountShell({ title: 'Photos', stripTitle: 'Fri, Nov 27', active: 'photos', showLayoutToggle: true });
 		await tick();
 
-		const header = document.querySelector('header.topbar');
-		const shellBody = document.querySelector('.shell-body');
-		const sidebar = shellBody?.querySelector('aside.sidebar');
-		const main = shellBody?.querySelector('main');
-		expect(header).not.toBeNull();
-		expect(shellBody).not.toBeNull();
+		expect(document.querySelector('header.topbar')).toBeNull();
+		expect(document.querySelector('button[aria-label="View options"]')).toBeNull();
+
+		const sidebar = document.querySelector('aside.sidebar');
+		const main = document.querySelector('main');
 		expect(sidebar).not.toBeNull();
 		expect(main).not.toBeNull();
-		expect(header?.querySelector('a.wordmark')?.getAttribute('href')).toBe('/photos');
-		expect(header?.querySelector('a.wordmark img.brand-logo')).not.toBeNull();
-		expect(header?.querySelector('a.wordmark')?.textContent).toContain('Saefr');
 
-		const uploadBtn = header?.querySelector<HTMLButtonElement>('button[aria-label="Upload"]');
-		const accountBtn = header?.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
+		const brand = sidebar?.querySelector<HTMLAnchorElement>('a.brand');
+		expect(brand?.getAttribute('href')).toBe('/photos');
+		expect(brand?.querySelector('img.brand-logo')).not.toBeNull();
+		expect(brand?.textContent).toContain('Saefr');
+
+		const uploadBtn = sidebar?.querySelector<HTMLButtonElement>('button[aria-label="Upload"]');
+		const accountBtn = sidebar?.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
 		expect(uploadBtn).not.toBeNull();
+		expect(uploadBtn?.textContent).not.toContain('Ctrl+U');
 		expect(accountBtn).not.toBeNull();
+		expect(accountBtn?.textContent).toContain('alice');
 
-		// No duplicate Upload button in the main body heading.
-		const mainButtons = document.querySelectorAll('main button');
-		expect(mainButtons.length).toBe(0);
+		// Sticky panel strip displays the live label and inline Layout segmented toggle.
+		const strip = main?.querySelector('.panel-strip');
+		expect(strip?.textContent).toContain('Fri, Nov 27');
+		const layoutGroup = strip?.querySelector<HTMLElement>('[role="radiogroup"][aria-label="Layout"]');
+		expect(layoutGroup).not.toBeNull();
 
 		// Wiring Upload button to hidden file input triggers upload.addFiles.
 		const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
@@ -131,15 +161,60 @@ describe('GalleryShell sticky topbar and sidebar navigation', () => {
 		fileInput!.dispatchEvent(new Event('change', { bubbles: true }));
 		expect(state.addFiles).toHaveBeenCalledTimes(1);
 
-		// Account menu still toggles open and shows Sign out.
+		// Account popover toggles open and shows Sign out.
 		accountBtn!.click();
 		await tick();
 		const accountMenu = document.querySelector('#account-menu');
 		expect(accountMenu?.textContent).toContain('alice');
+		expect(accountMenu?.textContent).toContain('Account settings');
 		expect(accountMenu?.textContent).toContain('Sign out');
 	});
 
-	it('marks the active sidebar link with aria-current="page" and a bolder icon stroke for the current route', async () => {
+	it('displays active upload progress inside the sidebar Upload button', async () => {
+		state.uploadActive = true;
+		state.uploadTotal = 4;
+		state.uploadCompleted = 2;
+
+		mountShell({ title: 'Photos', active: 'photos' });
+		await tick();
+
+		const uploadBtn = document.querySelector<HTMLButtonElement>(
+			'aside.sidebar button.upload-btn'
+		);
+		expect(uploadBtn?.textContent).toContain('Uploading 2/4');
+		expect(uploadBtn?.querySelector('.upload-progress')).not.toBeNull();
+	});
+
+	it('supports Ctrl/Cmd+U for upload and Ctrl/Cmd+, for Settings while ignoring inputs', async () => {
+		mountShell({ title: 'Photos', active: 'photos' });
+		await tick();
+
+		const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]')!;
+		const clickSpy = vi.spyOn(fileInput, 'click');
+
+		const editable = document.createElement('input');
+		document.body.appendChild(editable);
+		editable.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'u', ctrlKey: true, bubbles: true, cancelable: true })
+		);
+		editable.dispatchEvent(
+			new KeyboardEvent('keydown', { key: ',', ctrlKey: true, bubbles: true, cancelable: true })
+		);
+		expect(clickSpy).not.toHaveBeenCalled();
+		expect(state.goto).not.toHaveBeenCalled();
+
+		window.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'u', ctrlKey: true, bubbles: true, cancelable: true })
+		);
+		expect(clickSpy).toHaveBeenCalledTimes(1);
+
+		window.dispatchEvent(
+			new KeyboardEvent('keydown', { key: ',', metaKey: true, bubbles: true, cancelable: true })
+		);
+		expect(state.goto).toHaveBeenCalledWith('/settings/account');
+	});
+
+	it('marks the active sidebar link with aria-current="page" and 2px outline icons', async () => {
 		state.pathname = '/trash';
 		mountShell({ title: 'Trash', active: 'photos' });
 		await tick();
@@ -159,11 +234,11 @@ describe('GalleryShell sticky topbar and sidebar navigation', () => {
 
 		expect(photosLink.getAttribute('aria-current')).toBeNull();
 		expect(photosLink.classList.contains('active')).toBe(false);
-		expect(photosLink.querySelector('svg')?.getAttribute('stroke-width')).toBe('1.75');
+		expect(photosLink.querySelector('svg')?.getAttribute('stroke-width')).toBe('2');
 
 		expect(trashLink.getAttribute('aria-current')).toBe('page');
 		expect(trashLink.classList.contains('active')).toBe(true);
-		expect(trashLink.querySelector('svg')?.getAttribute('stroke-width')).toBe('2.4');
+		expect(trashLink.querySelector('svg')?.getAttribute('stroke-width')).toBe('2');
 
 		expect(settingsLink.getAttribute('aria-current')).toBeNull();
 		expect(settingsLink.classList.contains('active')).toBe(false);
@@ -179,5 +254,6 @@ describe('GalleryShell sticky topbar and sidebar navigation', () => {
 		);
 		expect(settingsLink?.getAttribute('aria-current')).toBe('page');
 		expect(settingsLink?.classList.contains('active')).toBe(true);
+		expect(document.querySelector('[role="radiogroup"][aria-label="Layout"]')).toBeNull();
 	});
 });

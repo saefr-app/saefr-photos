@@ -124,16 +124,17 @@
 		display: grid;
 		place-items: center;
 		padding: 20px;
-		background: var(--color-scrim);
+		background: var(--scrim);
 	}
 
 	.dialog {
 		width: min(420px, 100%);
 		padding: 24px;
-		border-radius: 16px;
-		background: var(--color-elevated);
+		border: 1px solid var(--border);
+		border-radius: var(--r-xl);
+		background: var(--bg-popover);
 		box-shadow: var(--shadow-dialog);
-		color: var(--color-text-primary);
+		color: var(--text);
 	}
 
 	h2 {
@@ -147,7 +148,7 @@
 
 	p {
 		margin: 10px 0 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: var(--text-supporting);
 		font-weight: var(--font-regular);
 		line-height: 20px;
@@ -155,13 +156,13 @@
 	}
 
 	p strong {
-		color: var(--color-text-primary);
+		color: var(--text);
 		font-weight: 500;
 		overflow-wrap: anywhere;
 	}
 
 	.error {
-		color: var(--color-danger);
+		color: var(--danger);
 	}
 
 	.dialog-actions {
@@ -178,7 +179,7 @@
 		min-height: 44px;
 		padding: 0 8px;
 		border: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		background: none;
 		cursor: pointer;
 	}
@@ -193,7 +194,7 @@
 	}
 
 	.delete {
-		color: var(--color-danger);
+		color: var(--danger);
 	}
 
 	.spin {
@@ -211,6 +212,13 @@
 	@media (prefers-reduced-motion: reduce) {
 		.spin {
 			animation: none;
+		}
+	}
+
+	@supports (corner-shape: squircle) {
+		.dialog,
+		.text-action {
+			corner-shape: squircle;
 		}
 	}
 </style>

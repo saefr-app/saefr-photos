@@ -82,7 +82,7 @@
 		gap: 14px;
 		min-height: 100svh;
 		padding: 32px 20px;
-		background: var(--color-canvas);
+		background: var(--bg-window);
 		text-align: center;
 	}
 	.brand-mark {
@@ -90,16 +90,16 @@
 		place-items: center;
 		width: 30px;
 		height: 30px;
-		border-radius: 9px;
-		background: var(--color-brand);
-		color: var(--color-brand-foreground);
+		border-radius: var(--r-md);
+		background: var(--accent);
+		color: var(--on-accent);
 		font-size: 16px;
 		font-weight: 600;
 	}
 	.gate p {
 		max-width: 34ch;
 		margin: 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -117,20 +117,20 @@
 		margin-top: 6px;
 		padding: 0 16px;
 		border: 0;
-		border-radius: 9px;
-		color: var(--color-canvas);
-		background: var(--color-text-primary);
+		border-radius: var(--r-md);
+		color: var(--on-accent);
+		background: var(--accent);
 		font-weight: 600;
 		cursor: pointer;
 	}
 	.gate button:hover {
-		opacity: 0.82;
+		background: var(--accent-hover);
 	}
 	.spinner {
 		width: 18px;
 		height: 18px;
-		border: 2px solid var(--color-input);
-		border-top-color: var(--color-text-secondary);
+		border: 2px solid var(--bg-raised);
+		border-top-color: var(--text-2);
 		border-radius: 50%;
 		animation: spin 900ms linear infinite;
 	}

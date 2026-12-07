@@ -813,30 +813,14 @@
 
 <style>
 	.viewer {
-		color-scheme: dark;
-		--color-viewer: #000000;
-		--color-canvas: #000000;
-		--color-elevated: #141414;
-		--color-input: #222222;
-		--color-text-primary: #ffffff;
-		--color-text-secondary: rgba(255, 255, 255, 0.85);
-		--color-text-muted: rgba(255, 255, 255, 0.7);
-		--color-border-subtle: rgba(255, 255, 255, 0.14);
-		--color-focus: #ffffff;
-		--color-viewer-control: rgba(0, 0, 0, 0.6);
-		--color-viewer-control-hover: rgba(255, 255, 255, 0.16);
-		--color-scrim: rgba(0, 0, 0, 0.78);
-		--shadow-panel: 0 12px 30px rgba(0, 0, 0, 0.75);
-		--shadow-menu: 0 16px 40px rgba(0, 0, 0, 0.85);
-		--shadow-dialog: 0 18px 50px rgba(0, 0, 0, 0.9);
 		position: fixed;
 		inset: 0;
 		z-index: 42;
 		display: flex;
 		flex-direction: column;
 		overflow: hidden;
-		background: #000000;
-		color: #ffffff;
+		background: var(--bg-viewer);
+		color: var(--viewer-text);
 	}
 
 	.toolbar {
@@ -851,12 +835,7 @@
 		gap: 10px;
 		min-height: calc(72px + env(safe-area-inset-top));
 		padding: env(safe-area-inset-top) 16px 14px 12px;
-		background: linear-gradient(
-			to bottom,
-			rgba(0, 0, 0, 0.75) 0%,
-			rgba(0, 0, 0, 0.35) 55%,
-			rgba(0, 0, 0, 0) 100%
-		);
+		background: var(--viewer-scrim-gradient);
 		pointer-events: none;
 	}
 
@@ -872,16 +851,16 @@
 		min-height: 44px;
 		padding: 0;
 		border: 0;
-		border-radius: 8px;
-		color: #ffffff;
+		border-radius: var(--r-md);
+		color: var(--viewer-text);
 		background: none;
 		cursor: pointer;
 		transition: background-color var(--duration-fast) var(--ease-out);
 	}
 
 	.icon-action:hover:not(:disabled) {
-		color: #ffffff;
-		background: rgba(255, 255, 255, 0.14);
+		color: var(--viewer-text);
+		background: var(--viewer-control-hover);
 	}
 
 	.icon-action:disabled {
@@ -913,16 +892,16 @@
 		padding: 0;
 		border: 0;
 		border-radius: 50%;
-		background: rgba(0, 0, 0, 0.6);
-		color: #ffffff;
+		background: var(--viewer-control);
+		color: var(--viewer-text);
 		cursor: pointer;
 		transform: translateY(-50%);
 		transition: background-color var(--duration-fast) var(--ease-out);
 	}
 
 	.nav-arrow:hover {
-		background: rgba(255, 255, 255, 0.18);
-		color: #ffffff;
+		background: var(--viewer-control-hover);
+		color: var(--viewer-text);
 	}
 
 	.previous {
@@ -950,11 +929,11 @@
 		justify-content: space-between;
 		gap: 14px;
 		padding: 10px 14px;
-		border: 1px solid var(--color-border-subtle);
-		border-radius: 12px;
-		background: var(--color-elevated);
-		box-shadow: var(--shadow-panel);
-		color: var(--color-text-secondary);
+		border: 1px solid var(--border);
+		border-radius: var(--r-lg);
+		background: var(--bg-popover);
+		box-shadow: var(--shadow-popover);
+		color: var(--text-2);
 		font-size: 13px;
 		line-height: 1.4;
 	}
@@ -962,7 +941,7 @@
 	.notice .text-action {
 		flex: 0 0 auto;
 		min-height: 44px;
-		color: #ffffff;
+		color: var(--text);
 	}
 
 	.state {
@@ -972,13 +951,13 @@
 		align-content: center;
 		gap: 10px;
 		padding: 32px 20px calc(32px + env(safe-area-inset-bottom));
-		color: rgba(255, 255, 255, 0.85);
+		color: var(--viewer-text-2);
 		text-align: center;
 	}
 
 	.state h1 {
 		margin: 2px 0 0;
-		color: #ffffff;
+		color: var(--viewer-text);
 		font-size: 19px;
 		font-weight: 600;
 		letter-spacing: -0.02em;
@@ -1006,7 +985,7 @@
 		padding: 0 8px;
 		border: 0;
 		background: none;
-		color: #ffffff;
+		color: var(--viewer-text);
 		cursor: pointer;
 	}
 
@@ -1055,6 +1034,13 @@
 	@media (prefers-reduced-motion: reduce) {
 		.spin {
 			animation: none;
+		}
+	}
+
+	@supports (corner-shape: squircle) {
+		.icon-action,
+		.notice {
+			corner-shape: squircle;
 		}
 	}
 </style>

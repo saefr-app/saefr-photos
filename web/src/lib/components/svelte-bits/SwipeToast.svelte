@@ -113,9 +113,9 @@
 		onAction,
 		open = true,
 		onClose,
-		background = 'var(--color-elevated)',
-		color = 'var(--color-text-primary)',
-		fuseColor = 'var(--color-text-secondary)',
+		background = 'var(--bg-popover)',
+		color = 'var(--text)',
+		fuseColor = 'var(--text-2)',
 		width = 356,
 		radius = 12,
 		slideMs = 400,
@@ -479,7 +479,7 @@
 		>
 			<div
 				bind:this={cardRef.current}
-				class="relative flex cursor-grab touch-none items-center gap-2 overflow-hidden p-4 outline-none select-none shadow-[0_1px_2px_rgba(0,0,0,0.05),0_4px_12px_rgba(0,0,0,0.1)] [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [background:var(--st-bg)] [border-radius:var(--st-radius)] data-[swiping]:cursor-grabbing group-data-[dismissible=false]:cursor-default group-data-[dismissible=false]:touch-auto"
+				class="relative flex cursor-grab touch-none items-center gap-2 overflow-hidden p-4 outline-none select-none border border-[var(--border)] [box-shadow:var(--shadow-popover)] [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none] [background:var(--st-bg)] [border-radius:var(--st-radius)] data-[swiping]:cursor-grabbing group-data-[dismissible=false]:cursor-default group-data-[dismissible=false]:touch-auto"
 				{role}
 				aria-live={ariaLive}
 				aria-atomic="true"

@@ -26,6 +26,9 @@
 	const canLoadMore = $derived(
 		trash.status === 'ready' && trash.nextCursor !== null
 	);
+	const showLayoutToggle = $derived(
+		assetsAvailable && trash.status === 'ready' && trash.items.length > 0
+	);
 
 	let viewerAssetId = $state<string | null>(null);
 	let deleteTarget = $state<TrashPageItem | null>(null);
@@ -287,14 +290,8 @@
 <svelte:head><title>Trash · Saefr</title></svelte:head>
 
 <div inert={viewerAssetId !== null}>
-	<GalleryShell title="Trash" active="trash">
+	<GalleryShell title="Trash" active="trash" {showLayoutToggle}>
 		<h2 class="sr-only">Trash items</h2>
-
-		<div class="trash-intro">
-			<p class="pending-link">
-				<a href="/trash/pending">Pending deletions</a>
-			</p>
-		</div>
 
 		{#if pendingNotice}
 			<div class="pending-notice" role="status">
@@ -324,10 +321,10 @@
 				<p>{trash.error?.message ?? 'Try again in a moment.'}</p>
 				<button
 					type="button"
-					class="text-action"
+					class="retry-button"
 					onclick={() => void trash.reload()}
 				>
-					<RefreshCw size={15} aria-hidden="true" />
+					<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
 					<span>Retry</span>
 				</button>
 			</div>
@@ -358,10 +355,10 @@
 						<span>{trash.loadMoreError.message}</span>
 						<button
 							type="button"
-							class="text-action"
+							class="retry-button"
 							onclick={() => void trash.loadMore()}
 						>
-							<RefreshCw size={15} aria-hidden="true" />
+							<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
 							<span>Retry</span>
 						</button>
 					</div>
@@ -401,26 +398,13 @@
 {/if}
 
 <style>
-	.trash-intro {
-		margin: -10px 0 18px;
-	}
-
-	.pending-link {
-		margin: 0;
-		font-size: var(--text-button);
-		font-weight: var(--font-medium);
-		line-height: 20px;
-		letter-spacing: 0;
-	}
-
-	.pending-link a,
 	.pending-notice a {
 		/* Inline links keep a full 44px touch height without changing the
 		   surrounding copy rhythm. */
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		color: var(--color-text-primary);
+		color: var(--accent-fg);
 		text-underline-offset: 3px;
 	}
 
@@ -432,9 +416,10 @@
 		gap: 8px 16px;
 		margin: 0 0 20px;
 		padding: 12px 14px;
-		border-radius: 12px;
-		background: var(--color-elevated);
-		color: var(--color-text-secondary);
+		border: 1px solid var(--border);
+		border-radius: var(--r-lg);
+		background: var(--bg-raised);
+		color: var(--text-2);
 		font-size: 13px;
 		line-height: 1.45;
 	}
@@ -447,8 +432,8 @@
 
 	.skeleton-tile {
 		aspect-ratio: 1;
-		border-radius: 3px;
-		background: var(--color-input);
+		border-radius: var(--r-xs);
+		background: var(--bg-raised);
 	}
 
 	.state {
@@ -456,13 +441,13 @@
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -471,9 +456,9 @@
 	}
 
 	.state h2:focus {
-		outline: 2px solid var(--color-focus);
+		outline: 2px solid var(--accent-fg);
 		outline-offset: 3px;
-		border-radius: 2px;
+		border-radius: var(--r-xs);
 	}
 
 	.state p {
@@ -497,7 +482,7 @@
 
 	.pagination p {
 		margin: 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 13px;
 	}
 
@@ -507,7 +492,7 @@
 		justify-content: space-between;
 		gap: 16px;
 		width: 100%;
-		color: var(--color-danger);
+		color: var(--danger);
 		font-size: 13px;
 	}
 
@@ -518,13 +503,40 @@
 		min-height: 44px;
 		padding: 0 4px;
 		border: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		background: none;
 		cursor: pointer;
 	}
 
 	.text-action:hover {
 		opacity: 0.8;
+	}
+
+	.retry-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 38px;
+		padding: 0 14px;
+		border: 1px solid var(--border);
+		border-radius: var(--r-md);
+		color: var(--text);
+		background: var(--bg-raised);
+		font-family: var(--font-family);
+		font-size: var(--text-button);
+		font-weight: var(--font-medium);
+		cursor: pointer;
+		transition: background-color 100ms var(--ease-out);
+	}
+
+	.retry-button:hover {
+		background: var(--hover);
+	}
+
+	.retry-button:focus-visible {
+		outline: 2px solid var(--accent-fg);
+		outline-offset: 2px;
 	}
 
 	.sr-only {
@@ -538,7 +550,7 @@
 		border: 0;
 	}
 
-	@media (max-width: 899px) {
+	@media (max-width: 1299px) {
 		.skeleton-grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}

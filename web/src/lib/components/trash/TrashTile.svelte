@@ -45,8 +45,8 @@
 		padding: 0;
 		border: 0;
 		overflow: hidden;
-		border-radius: 3px;
-		background: var(--color-input);
+		border-radius: var(--r-xs);
+		background: var(--bg-raised);
 		cursor: pointer;
 	}
 
@@ -54,7 +54,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: rgba(0, 0, 0, 0.28);
+		background: var(--tile-hover-scrim);
 		opacity: 0;
 		pointer-events: none;
 		transition: opacity var(--duration-fast) var(--ease-out);
@@ -86,7 +86,7 @@
 	.placeholder {
 		display: grid;
 		place-items: center;
-		color: var(--color-text-disabled);
+		color: var(--text-3);
 	}
 
 	.tile:focus-visible {

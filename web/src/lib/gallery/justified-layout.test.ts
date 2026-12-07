@@ -36,9 +36,9 @@ describe('clampAspectRatio', () => {
 
 describe('defaultTargetRowHeight', () => {
 	it('uses the shorter mobile row and the desktop row otherwise', () => {
-		expect(defaultTargetRowHeight(390)).toBe(160);
-		expect(defaultTargetRowHeight(900)).toBe(220);
-		expect(defaultTargetRowHeight(0)).toBe(220);
+		expect(defaultTargetRowHeight(390)).toBe(195);
+		expect(defaultTargetRowHeight(900)).toBe(280);
+		expect(defaultTargetRowHeight(0)).toBe(280);
 	});
 });
 

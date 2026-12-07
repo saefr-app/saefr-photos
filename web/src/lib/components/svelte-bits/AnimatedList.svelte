@@ -140,11 +140,11 @@
 	{#if showGradients}
 		<div
 			class="absolute top-0 left-0 right-0 h-[50px] pointer-events-none"
-			style="background: linear-gradient(to bottom, var(--color-canvas), transparent); opacity: {topGradientOpacity}; transition: opacity 0.3s ease;"
+			style="background: linear-gradient(to bottom, var(--bg-window), transparent); opacity: {topGradientOpacity}; transition: opacity 0.3s ease;"
 		></div>
 		<div
-			class="absolute bottom-0 left-0 right-0 h-[100px] pointer-events-none"
-			style="background: linear-gradient(to top, var(--color-canvas), transparent); opacity: {bottomGradientOpacity}; transition: opacity 0.3s ease;"
+			class="absolute bottom-0 left-0 right-0 h-[100px]"
+			style="background: linear-gradient(to top, var(--bg-window), transparent); opacity: {bottomGradientOpacity}; transition: opacity 0.3s ease;"
 		></div>
 	{/if}
 </div>
@@ -152,17 +152,17 @@
 <style>
 	.al-scrollbar {
 		scrollbar-width: thin;
-		scrollbar-color: var(--color-input) var(--color-canvas);
+		scrollbar-color: var(--bg-raised) var(--bg-window);
 	}
 	.al-scrollbar::-webkit-scrollbar {
 		width: 8px;
 	}
 	.al-scrollbar::-webkit-scrollbar-track {
-		background: var(--color-canvas);
+		background: var(--bg-window);
 	}
 	.al-scrollbar::-webkit-scrollbar-thumb {
-		background: var(--color-input);
-		border-radius: 4px;
+		background: var(--bg-raised);
+		border-radius: var(--r-xs);
 	}
 	.al-scrollbar-hide {
 		scrollbar-width: none;
@@ -171,6 +171,6 @@
 		display: none;
 	}
 	.al-selected {
-		background: var(--color-input) !important;
+		background: var(--active) !important;
 	}
 </style>

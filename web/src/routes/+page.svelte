@@ -9,12 +9,12 @@
 		display: grid;
 		place-items: center;
 		min-height: 100svh;
-		background: var(--color-canvas);
+		background: var(--bg-window);
 	}
 
 	p {
 		margin: 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 13px;
 	}
 </style>

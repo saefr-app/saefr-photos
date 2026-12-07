@@ -154,36 +154,37 @@
 </main>
 
 <style>
-	.auth-page { min-height: 100svh; display: grid; place-items: center; padding: 32px 20px; background: var(--color-canvas); }
+	.auth-page { min-height: 100svh; display: grid; place-items: center; padding: 32px 20px; background: var(--bg-window); }
 	.auth-content { width: min(100%, 380px); }
-	.brand { display: flex; align-items: center; gap: 10px; color: var(--color-text-primary); font-family: var(--font-family); font-size: 18px; font-weight: var(--font-semibold); letter-spacing: -0.3px; }
-	.brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--color-brand); color: var(--color-brand-foreground); font-size: 16px; }
+	.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-family: var(--font-family); font-size: 18px; font-weight: var(--font-semibold); letter-spacing: -0.3px; }
+	.brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-size: 16px; }
 	.intro { margin: 52px 0 28px; }
-	.eyebrow { margin: 0 0 12px; color: var(--color-brand-highlight); font-family: var(--font-family); font-size: var(--text-eyebrow); font-weight: var(--font-semibold); line-height: 16px; letter-spacing: 1.5px; text-transform: uppercase; }
+	.eyebrow { margin: 0 0 12px; color: var(--accent-fg); font-family: var(--font-family); font-size: var(--text-eyebrow); font-weight: var(--font-semibold); line-height: 16px; letter-spacing: 1.5px; text-transform: uppercase; }
 	h1 { margin: 0 0 8px; font-family: var(--font-family); font-size: var(--text-page-title); font-weight: var(--font-semibold); line-height: 36px; letter-spacing: -0.8px; }
-	.intro > p:last-child { margin: 0; color: var(--color-text-secondary); font-size: var(--text-body); font-weight: var(--font-regular); line-height: 25px; letter-spacing: 0; }
+	.intro > p:last-child { margin: 0; color: var(--text-2); font-size: var(--text-body); font-weight: var(--font-regular); line-height: 25px; letter-spacing: 0; }
 	.auth-form { display: grid; gap: 20px; }
 	.field { display: grid; gap: 8px; }
-	label { color: var(--color-text-primary); font-size: 13px; font-weight: 500; }
-	input { width: 100%; height: 46px; border: 0; border-radius: 9px; padding: 0 50px 0 14px; color: var(--color-text-primary); background: var(--color-input); outline: none; transition: background 160ms ease, box-shadow 160ms ease; }
-	input:focus { background: var(--color-input-focus); box-shadow: 0 0 0 2px var(--color-focus); }
-	input[aria-invalid='true'] { box-shadow: 0 0 0 1px var(--color-danger); }
+	label { color: var(--text); font-size: 13px; font-weight: 500; }
+	input { width: 100%; height: 46px; border: 1px solid var(--border); border-radius: var(--r-md); padding: 0 50px 0 14px; color: var(--text); background: var(--bg-raised); outline: none; transition: background 160ms ease, box-shadow 160ms ease; }
+	input:focus { background: var(--bg-raised); box-shadow: 0 0 0 2px var(--accent-fg); }
+	input[aria-invalid='true'] { box-shadow: 0 0 0 1px var(--danger); }
 	.password-wrap { position: relative; }
-	.icon-button { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; color: var(--color-text-secondary); background: transparent; cursor: pointer; }
-	.icon-button:hover { color: var(--color-text-primary); }
+	.icon-button { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; color: var(--text-2); background: transparent; cursor: pointer; }
+	.icon-button:hover { color: var(--text); }
 	.field-error, .form-message, .requirements { margin: 0; font-size: 12px; line-height: 1.45; }
-	.field-error, .form-message { color: var(--color-danger); }
-	.form-message.success { color: var(--color-text-secondary); }
-	.requirements { display: flex; gap: 6px; color: var(--color-text-secondary); }
-	.submit-button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; margin-top: 4px; border: 0; border-radius: 9px; color: var(--color-canvas); background: var(--color-text-primary); font-family: var(--font-family); font-size: var(--text-button); font-weight: var(--font-semibold); line-height: 20px; letter-spacing: 0; cursor: pointer; transition: opacity 160ms ease; }
-	.submit-button:hover:not(:disabled) { opacity: .82; }
-	.submit-button:disabled { color: var(--color-text-disabled); background: var(--color-input); cursor: wait; }
-	.switch-account { display: grid; justify-items: start; gap: 8px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--color-border-subtle); }
-	.switch-account p { margin: 0; color: var(--color-text-secondary); font-size: 13px; line-height: 1.5; }
-	.signout-button { display: inline-flex; align-items: center; min-height: 44px; border: 0; background: transparent; padding: 8px 0; color: var(--color-text-primary); font: inherit; font-weight: 600; cursor: pointer; }
+	.field-error, .form-message { color: var(--danger); }
+	.form-message.success { color: var(--text-2); }
+	.requirements { display: flex; gap: 6px; color: var(--text-2); }
+	.submit-button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; margin-top: 4px; border: 0; border-radius: var(--r-md); color: var(--on-accent); background: var(--accent); font-family: var(--font-family); font-size: var(--text-button); font-weight: var(--font-semibold); line-height: 20px; letter-spacing: 0; cursor: pointer; transition: background-color 160ms ease; }
+	.submit-button:hover:not(:disabled) { background: var(--accent-hover); }
+	.submit-button:disabled { color: var(--text-3); background: var(--bg-raised); cursor: wait; }
+	.switch-account { display: grid; justify-items: start; gap: 8px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border); }
+	.switch-account p { margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.5; }
+	.signout-button { display: inline-flex; align-items: center; min-height: 44px; border: 0; background: transparent; padding: 8px 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 	.signout-button:hover:not(:disabled) { opacity: .72; }
-	.signout-button:disabled { color: var(--color-text-disabled); cursor: default; }
+	.signout-button:disabled { color: var(--text-3); cursor: default; }
 	:global(.spin) { animation: spin 900ms linear infinite; }
 	@keyframes spin { to { transform: rotate(360deg); } }
 	@media (max-width: 480px) { .auth-page { padding: 24px 16px; } .intro { margin-top: 44px; } }
+	@supports (corner-shape: squircle) { .brand-mark, input, .submit-button { corner-shape: squircle; } }
 </style>
