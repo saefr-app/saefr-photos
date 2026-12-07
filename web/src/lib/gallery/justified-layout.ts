@@ -33,14 +33,14 @@ export interface JustifiedLayoutOptions {
 	maxRatio?: number;
 }
 
-const DEFAULT_TARGET_ROW_HEIGHT = 220;
+const DEFAULT_TARGET_ROW_HEIGHT = 280;
 const DEFAULT_GAP = 4;
 const DEFAULT_MIN_RATIO = 0.45;
 const DEFAULT_MAX_RATIO = 2.75;
 
 /** Responsive row height used by both gallery pages. */
 export function defaultTargetRowHeight(containerWidth: number): number {
-	return containerWidth > 0 && containerWidth < 600 ? 160 : 220;
+	return containerWidth > 0 && containerWidth < 600 ? 195 : 280;
 }
 
 /**

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
+	assetTrashOriginalPath,
 	assetTrashThumbnailPath,
 	getAssetWithEtag,
 	getDeletion,
@@ -129,9 +130,12 @@ describe('Trash page', () => {
 		expect(page.next_cursor).toBe('next');
 	});
 
-	it('builds an encoded owner-only Trash thumbnail path', () => {
+	it('builds encoded owner-only Trash thumbnail and original paths', () => {
 		expect(assetTrashThumbnailPath('a/b?c')).toBe(
 			'/api/v1/assets/trash/a%2Fb%3Fc/thumbnail'
+		);
+		expect(assetTrashOriginalPath('a/b?c')).toBe(
+			'/api/v1/assets/trash/a%2Fb%3Fc/original'
 		);
 	});
 });

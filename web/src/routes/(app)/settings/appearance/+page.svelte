@@ -1,230 +1,108 @@
 <script lang="ts">
-	import {
-		Check,
-		Monitor,
-		Moon,
-		RectangleHorizontal,
-		Square,
-		Sun
-	} from '@lucide/svelte';
-	import type { GalleryLayout } from '#lib/gallery/layout';
-	import { layout } from '#lib/gallery/layout.svelte';
 	import { theme, type ThemePreference } from '#lib/theme';
+	import '../settings.css';
 
 	type ThemeOption = {
 		value: ThemePreference;
 		label: string;
-		description: string;
-		icon: typeof Sun;
-	};
-
-	type LayoutOption = {
-		value: GalleryLayout;
-		label: string;
-		description: string;
-		icon: typeof Sun;
 	};
 
 	const options: ThemeOption[] = [
-		{
-			value: 'auto',
-			label: 'Auto',
-			description: 'Follow this device and update when its theme changes.',
-			icon: Monitor
-		},
-		{
-			value: 'light',
-			label: 'Light',
-			description: 'Always use the light palette.',
-			icon: Sun
-		},
-		{
-			value: 'dark',
-			label: 'Dark',
-			description: 'Always use the dark palette.',
-			icon: Moon
-		}
-	];
-
-	const layoutOptions: LayoutOption[] = [
-		{
-			value: 'justified',
-			label: 'Aspect Ratio (Justified)',
-			description: 'Preserves original photo proportions in balanced rows.',
-			icon: RectangleHorizontal
-		},
-		{
-			value: 'square',
-			label: 'Square (1:1)',
-			description: 'Uniform square grid tiles.',
-			icon: Square
-		}
+		{ value: 'auto', label: 'Auto' },
+		{ value: 'light', label: 'Light' },
+		{ value: 'dark', label: 'Dark' }
 	];
 
 	const resolvedLabel = $derived(theme.resolved === 'dark' ? 'Dark' : 'Light');
-	const layoutLabel = $derived(
-		layout.preference === 'justified' ? 'Aspect Ratio (Justified)' : 'Square (1:1)'
-	);
 </script>
 
 <svelte:head><title>Appearance · Saefr</title></svelte:head>
 
-<section class="page">
+{#snippet previewScene(sceneTheme: 'light' | 'dark')}
+	<span class="preview-window" data-theme={sceneTheme}>
+		<span class="preview-sidebar">
+			<span class="preview-brand"></span>
+			<span class="preview-nav active"></span>
+			<span class="preview-nav"></span>
+			<span class="preview-nav"></span>
+		</span>
+		<span class="preview-panel">
+			<span class="preview-strip">
+				<span class="preview-strip-bar"></span>
+			</span>
+			<span class="preview-grid">
+				<span></span><span></span><span></span>
+				<span></span><span></span><span></span>
+			</span>
+		</span>
+	</span>
+{/snippet}
+
+<section class="settings-page">
 	<div class="page-heading">
-		<p class="eyebrow">Display</p>
-		<h2>Appearance</h2>
-		<p>
-			Choose how Saefr looks in this browser. Your photos and their colours are
-			never altered by the theme.
-		</p>
+		<h1>Appearance</h1>
+		<p>Choose how Saefr looks on this device.</p>
 	</div>
 
-	<fieldset class="theme-options">
-		<legend class="sr-only">Theme</legend>
-		{#each options as option (option.value)}
-			{@const Icon = option.icon}
-			<label class="theme-option" class:selected={theme.preference === option.value}>
-				<input
-					type="radio"
-					name="theme"
-					value={option.value}
-					checked={theme.preference === option.value}
-					onchange={() => theme.set(option.value)}
-				/>
-				<span class="option-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>
-				<span class="option-copy">
-					<strong>{option.label}</strong>
-					<span>{option.description}</span>
-				</span>
-				<span class="option-check" aria-hidden="true">
-					{#if theme.preference === option.value}<Check size={17} strokeWidth={2} />{/if}
-				</span>
-			</label>
-		{/each}
-	</fieldset>
+	<section class="settings-section">
+		<h2>Theme</h2>
+		<fieldset class="theme-grid">
+			<legend class="sr-only">Theme</legend>
+			{#each options as option (option.value)}
+				{@const selected = theme.preference === option.value}
+				<label class="theme-tile" class:selected>
+					<input
+						type="radio"
+						name="theme"
+						value={option.value}
+						checked={selected}
+						onchange={() => theme.set(option.value)}
+					/>
+					<span class="preview-frame" aria-hidden="true">
+						<span class="preview-canvas">
+							{#if option.value === 'auto'}
+								<span class="preview-half left">{@render previewScene('light')}</span>
+								<span class="preview-half right">{@render previewScene('dark')}</span>
+								<span class="preview-seam"></span>
+							{:else}
+								{@render previewScene(option.value)}
+							{/if}
+						</span>
+					</span>
+					<span class="tile-meta">
+						<strong class="tile-label">{option.label}</strong>
+						{#if option.value === 'auto'}
+							<span class="tile-sub">(currently {resolvedLabel})</span>
+						{/if}
+					</span>
+				</label>
+			{/each}
+		</fieldset>
 
-	<p class="status" role="status" aria-live="polite">
-		{#if theme.preference === 'auto'}
-			Following your system preference — currently {resolvedLabel}.
-		{:else}
-			Always using the {resolvedLabel.toLowerCase()} theme.
-		{/if}
-	</p>
-	<p class="hint">
-		Your choice is saved in this browser. It is remembered after reloads and
-		does not affect other devices.
-	</p>
-
-	<h3 class="group-title">Gallery layout</h3>
-	<fieldset class="theme-options layout-options">
-		<legend class="sr-only">Gallery layout</legend>
-		{#each layoutOptions as option (option.value)}
-			{@const Icon = option.icon}
-			<label
-				class="theme-option"
-				class:selected={layout.preference === option.value}
-			>
-				<input
-					type="radio"
-					name="gallery-layout"
-					value={option.value}
-					checked={layout.preference === option.value}
-					onchange={() => layout.set(option.value)}
-				/>
-				<span class="option-icon" aria-hidden="true"><Icon size={19} strokeWidth={1.8} /></span>
-				<span class="option-copy">
-					<strong>{option.label}</strong>
-					<span>{option.description}</span>
-				</span>
-				<span class="option-check" aria-hidden="true">
-					{#if layout.preference === option.value}<Check size={17} strokeWidth={2} />{/if}
-				</span>
-			</label>
-		{/each}
-	</fieldset>
-
-	<p class="status" role="status" aria-live="polite">
-		Photos and Trash use the {layoutLabel.toLowerCase()} layout.
-	</p>
-	<p class="hint">
-		This gallery layout is saved in this browser and does not change your
-		photos.
-	</p>
+		<p class="hint saved-note">Saved on this device.</p>
+	</section>
 </section>
 
 <style>
-	.page {
-		max-width: 620px;
-	}
-	.page-heading h2 {
+	.theme-grid {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 16px;
 		margin: 0;
-		font-family: var(--font-family);
-		font-size: var(--text-section-title);
-		font-weight: var(--font-semibold);
-		line-height: 30px;
-		letter-spacing: -0.5px;
-	}
-	.page-heading p:last-child {
-		margin: 8px 0 0;
-		color: var(--color-text-secondary);
-		font-size: var(--text-body);
-		font-weight: var(--font-regular);
-		line-height: 25px;
-		letter-spacing: 0;
-	}
-	.eyebrow {
-		margin: 0 0 10px;
-		color: var(--color-text-muted);
-		font-family: var(--font-family);
-		font-size: var(--text-eyebrow);
-		font-weight: var(--font-semibold);
-		line-height: 16px;
-		letter-spacing: 1.5px;
-		text-transform: uppercase;
-	}
-
-	.theme-options {
-		display: grid;
-		gap: 6px;
-		margin: 36px 0 0;
 		padding: 0;
 		border: 0;
 	}
 
-	.group-title {
-		margin: 36px 0 0;
-		color: var(--color-text-muted);
-		font-family: var(--font-family);
-		font-size: var(--text-eyebrow);
-		font-weight: var(--font-semibold);
-		line-height: 16px;
-		letter-spacing: 1.5px;
-		text-transform: uppercase;
-	}
-
-	.group-title + .layout-options {
-		margin-top: 16px;
-	}
-	.theme-option {
+	.theme-tile {
 		position: relative;
-		display: grid;
-		grid-template-columns: 44px minmax(0, 1fr) 24px;
-		align-items: center;
-		gap: 14px;
-		min-height: 72px;
-		padding: 12px;
-		border-radius: 12px;
+		display: inline-flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 8px;
 		cursor: pointer;
 	}
-	.theme-option:hover,
-	.theme-option.selected {
-		background: var(--color-input);
-	}
-	.theme-option:has(input:focus-visible) {
-		outline: 2px solid var(--color-focus);
-		outline-offset: 2px;
-	}
-	.theme-option input {
+
+	.theme-tile input {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -235,67 +113,178 @@
 		white-space: nowrap;
 		border: 0;
 	}
-	.option-icon {
-		display: grid;
-		place-items: center;
-		width: 40px;
-		height: 40px;
-		border-radius: 12px;
-		background: var(--color-elevated);
-		color: var(--color-text-secondary);
+
+	.preview-frame {
+		display: block;
+		width: 148px;
+		height: 92px;
+		padding: 2px;
+		border: 2px solid var(--border-strong);
+		border-radius: var(--r-lg);
+		background: transparent;
+		transition: border-color 100ms var(--ease-out);
 	}
-	.theme-option.selected .option-icon {
-		color: var(--color-text-primary);
+
+	.theme-tile:hover .preview-frame {
+		border-color: var(--text-3);
 	}
-	.option-copy {
+
+	.theme-tile.selected .preview-frame {
+		border-color: var(--accent);
+	}
+
+	.theme-tile:has(input:focus-visible) .preview-frame {
+		outline: 2px solid var(--accent-fg);
+		outline-offset: 2px;
+	}
+
+	.preview-canvas {
+		position: relative;
+		display: block;
+		width: 100%;
+		height: 100%;
+		overflow: hidden;
+		border-radius: var(--r-md);
+		border: 1px solid var(--border);
+	}
+
+	.preview-half {
+		position: absolute;
+		inset: 0;
+	}
+
+	.preview-half.left {
+		clip-path: inset(0 50% 0 0);
+	}
+
+	.preview-half.right {
+		clip-path: inset(0 0 0 50%);
+	}
+
+	.preview-seam {
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: 50%;
+		width: 1px;
+		background: var(--border-strong);
+	}
+
+	.preview-window {
 		display: grid;
+		grid-template-columns: 32px minmax(0, 1fr);
+		gap: 5px;
+		width: 100%;
+		height: 100%;
+		padding: 6px;
+		background: var(--bg-window);
+	}
+
+	.preview-sidebar {
+		display: flex;
+		flex-direction: column;
 		gap: 4px;
-		min-width: 0;
+		padding-top: 2px;
 	}
-	.option-copy strong {
-		font-family: var(--font-family);
-		font-size: var(--text-card-title);
-		font-weight: var(--font-semibold);
-		line-height: 23px;
-		letter-spacing: -0.2px;
+
+	.preview-brand {
+		display: block;
+		width: 18px;
+		height: 4px;
+		margin-bottom: 3px;
+		border-radius: var(--r-xs);
+		background: var(--text-3);
 	}
-	.option-copy span {
-		color: var(--color-text-secondary);
-		font-size: var(--text-supporting);
-		font-weight: var(--font-regular);
-		line-height: 20px;
-		letter-spacing: 0;
+
+	.preview-nav {
+		display: block;
+		width: 100%;
+		height: 6px;
+		border-radius: var(--r-xs);
+		background: var(--border-strong);
 	}
-	.option-check {
+
+	.preview-nav.active {
+		background: var(--nav-active-bg);
+	}
+
+	.preview-panel {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding: 5px;
+		border: 1px solid var(--border);
+		border-radius: var(--r-xs);
+		background: var(--bg-panel);
+		overflow: hidden;
+	}
+
+	.preview-strip {
+		display: flex;
+		align-items: center;
+		height: 6px;
+	}
+
+	.preview-strip-bar {
+		display: block;
+		width: 28px;
+		height: 3px;
+		border-radius: var(--r-xs);
+		background: var(--text-3);
+	}
+
+	.preview-grid {
 		display: grid;
-		place-items: center;
-		width: 24px;
-		height: 24px;
-		color: var(--color-brand-highlight);
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 3px;
+		flex: 1 1 auto;
 	}
 
-	.status {
-		margin: 28px 0 0;
-		color: var(--color-text-secondary);
-		font-size: var(--text-supporting);
-		font-weight: var(--font-regular);
+	.preview-grid span {
+		display: block;
+		border-radius: var(--r-xs);
+		background: var(--bg-raised);
+	}
+
+	.tile-meta {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 5px;
+	}
+
+	.tile-label {
+		color: var(--text);
+		font-size: 14px;
+		font-weight: var(--font-medium);
 		line-height: 20px;
-		letter-spacing: 0;
-	}
-	.hint {
-		margin: 6px 0 0;
-		color: var(--color-text-muted);
-		font-size: var(--text-metadata);
-		font-weight: var(--font-regular);
-		line-height: 18px;
-		letter-spacing: 0.1px;
 	}
 
-	@media (max-width: 599px) {
-		.theme-option {
-			grid-template-columns: 40px minmax(0, 1fr) 20px;
-			gap: 12px;
-			padding: 10px 8px;
+	.tile-sub {
+		color: var(--text-3);
+		font-size: 12px;
+		line-height: 16px;
+	}
+
+	.saved-note {
+		margin-top: 12px;
+	}
+
+	.sr-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		margin: -1px;
+		padding: 0;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+		border: 0;
+	}
+
+	@supports (corner-shape: squircle) {
+		.preview-frame,
+		.preview-canvas {
+			corner-shape: squircle;
 		}
 	}
 </style>

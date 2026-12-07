@@ -125,7 +125,7 @@
 	.square-cell {
 		aspect-ratio: 1;
 		overflow: hidden;
-		border-radius: 3px;
+		border-radius: var(--r-xs);
 	}
 
 	.justified {
@@ -151,7 +151,7 @@
 		flex: 0 0 auto;
 	}
 
-	@media (max-width: 899px) {
+	@media (max-width: 1299px) {
 		.grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}

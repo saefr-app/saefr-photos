@@ -23,6 +23,7 @@ export {
 	MAX_UPLOAD_BYTES,
 	assetOriginalPath,
 	assetThumbnailPath,
+	assetTrashOriginalPath,
 	assetTrashThumbnailPath,
 	fetchAssetOriginal,
 	getAsset,

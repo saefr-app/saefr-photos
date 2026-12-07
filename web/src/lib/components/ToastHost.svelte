@@ -20,9 +20,9 @@
 			role={isError ? 'alert' : 'status'}
 			ariaLive={isError ? 'assertive' : 'polite'}
 			fuse="none"
-			background="var(--color-elevated)"
-			color="var(--color-text-primary)"
-			fuseColor="var(--color-text-secondary)"
+			background="var(--bg-popover)"
+			color="var(--text)"
+			fuseColor="var(--text-2)"
 		/>
 	{/key}
 {/if}

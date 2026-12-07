@@ -318,11 +318,11 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		padding: 20px;
-		border: 1px solid var(--color-border-subtle);
-		border-radius: 14px;
-		background: var(--color-elevated);
-		color: var(--color-text-primary);
-		box-shadow: var(--shadow-menu);
+		border: 1px solid var(--border);
+		border-radius: var(--r-xl);
+		background: var(--bg-popover);
+		color: var(--text);
+		box-shadow: var(--shadow-popover);
 		animation: info-in var(--duration-panel) var(--ease-out) both;
 	}
 
@@ -344,7 +344,7 @@
 
 	h3 {
 		margin: 0 0 10px;
-		color: var(--color-text-muted);
+		color: var(--text-3);
 		font-family: var(--font-family);
 		font-size: var(--text-eyebrow);
 		font-weight: var(--font-semibold);
@@ -365,13 +365,13 @@
 		margin: -10px -10px -10px 0;
 		padding: 0;
 		border: 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		background: none;
 		cursor: pointer;
 	}
 
 	.icon-action:hover {
-		color: var(--color-text-primary);
+		color: var(--text);
 	}
 
 	dl {
@@ -386,7 +386,7 @@
 	}
 
 	dt {
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: var(--text-metadata);
 		font-weight: var(--font-regular);
 		line-height: 18px;
@@ -403,7 +403,7 @@
 	}
 
 	.muted {
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 	}
 
 	.notice {
@@ -413,9 +413,9 @@
 		gap: 8px;
 		margin: 20px 0 0;
 		padding: 10px 12px;
-		border-radius: 10px;
-		background: var(--color-input);
-		color: var(--color-text-secondary);
+		border-radius: var(--r-lg);
+		background: var(--bg-raised);
+		color: var(--text-2);
 		font-size: var(--text-metadata);
 		line-height: 1.45;
 	}
@@ -431,9 +431,9 @@
 
 	.pills li {
 		padding: 4px 9px;
-		border-radius: 999px;
-		background: var(--color-input);
-		color: var(--color-text-secondary);
+		border-radius: var(--r-xs);
+		background: var(--bg-raised);
+		color: var(--text-2);
 		font-size: var(--text-metadata);
 		line-height: 18px;
 		white-space: nowrap;
@@ -460,22 +460,23 @@
 		flex: 0 0 auto;
 		min-height: 36px;
 		padding: 0 10px;
-		border: 1px solid var(--color-border-subtle);
-		border-radius: 8px;
-		color: var(--color-text-secondary);
-		background: var(--color-input);
+		border: 1px solid var(--border);
+		border-radius: var(--r-md);
+		color: var(--text-2);
+		background: var(--bg-raised);
 		font-size: var(--text-metadata);
 		cursor: pointer;
 	}
 
 	.copy-action:hover {
-		color: var(--color-text-primary);
+		color: var(--text);
+		background: var(--hover);
 	}
 
 	.copy-error {
 		display: block;
 		margin-top: 8px;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: var(--text-metadata);
 	}
 
@@ -486,7 +487,7 @@
 		min-height: 36px;
 		padding: 0;
 		border: 0;
-		color: var(--color-text-primary);
+		color: var(--accent-fg);
 		background: none;
 		font-size: var(--text-metadata);
 		cursor: pointer;
@@ -524,7 +525,7 @@
 			width: auto;
 			max-height: min(72svh, 520px);
 			padding: 18px 20px calc(22px + env(safe-area-inset-bottom));
-			border-radius: 16px 16px 0 0;
+			border-radius: var(--r-xl) var(--r-xl) 0 0;
 			animation-name: sheet-in;
 		}
 	}
@@ -544,6 +545,14 @@
 		.info,
 		.spin {
 			animation: none;
+		}
+	}
+
+	@supports (corner-shape: squircle) {
+		.info,
+		.notice,
+		.copy-action {
+			corner-shape: squircle;
 		}
 	}
 </style>

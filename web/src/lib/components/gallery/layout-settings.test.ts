@@ -2,27 +2,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, tick, unmount } from 'svelte';
 
+const themeMock = vi.hoisted(() => ({
+	initialize: vi.fn(),
+	set: vi.fn(),
+	preference: 'auto' as 'auto' | 'light' | 'dark',
+	resolved: 'dark' as 'light' | 'dark',
+	systemPrefersDark: true
+}));
+
 vi.mock('#lib/theme', () => ({
-	theme: {
-		initialize: vi.fn(),
-		set: vi.fn(),
-		preference: 'auto',
-		resolved: 'dark',
-		systemPrefersDark: false
-	}
+	theme: themeMock
 }));
 
 import AppearancePage from '../../../routes/(app)/settings/appearance/+page.svelte';
-import {
-	GALLERY_LAYOUT_STORAGE_KEY
-} from '#lib/gallery/layout';
-import { layout } from '#lib/gallery/layout.svelte';
 
 let component: ReturnType<typeof mount> | null = null;
 
 beforeEach(() => {
-	window.localStorage.clear();
-	layout.set('justified');
+	themeMock.preference = 'auto';
+	themeMock.resolved = 'dark';
+	themeMock.set.mockClear();
 });
 
 afterEach(() => {
@@ -31,49 +30,36 @@ afterEach(() => {
 	document.body.innerHTML = '';
 });
 
-describe('Appearance gallery layout switcher', () => {
-	it('defaults to the justified layout', async () => {
+describe('Appearance theme switcher', () => {
+	it('renders Auto, Light, and Dark preview tiles without a Gallery layout section', async () => {
 		component = mount(AppearancePage, { target: document.body });
 		await tick();
 
-		const justified = document.querySelector<HTMLInputElement>(
-			'input[name="gallery-layout"][value="justified"]'
+		const radios = Array.from(
+			document.querySelectorAll<HTMLInputElement>('input[name="theme"]')
 		);
-		const square = document.querySelector<HTMLInputElement>(
-			'input[name="gallery-layout"][value="square"]'
-		);
+		expect(radios.map((radio) => radio.value)).toEqual(['auto', 'light', 'dark']);
+		expect(radios[0].checked).toBe(true);
 
-		expect(justified?.checked).toBe(true);
-		expect(square?.checked).toBe(false);
-		expect(document.body.textContent).toContain('Aspect Ratio (Justified)');
-		expect(document.body.textContent).toContain('Square (1:1)');
+		expect(document.body.textContent).toContain(
+			'Choose how Saefr looks on this device.'
+		);
+		expect(document.body.textContent).toContain('(currently Dark)');
+		expect(document.body.textContent).toContain('Saved on this device.');
+		expect(document.querySelector('input[name="gallery-layout"]')).toBeNull();
+		expect(document.body.textContent).not.toContain('Gallery layout');
 	});
 
-	it('switches to Square and persists it in localStorage', async () => {
+	it('updates theme preference when selecting a theme tile', async () => {
 		component = mount(AppearancePage, { target: document.body });
 		await tick();
 
-		const square = document.querySelector<HTMLInputElement>(
-			'input[name="gallery-layout"][value="square"]'
+		const light = document.querySelector<HTMLInputElement>(
+			'input[name="theme"][value="light"]'
 		)!;
-		square.click();
+		light.click();
 		await tick();
 
-		expect(layout.preference).toBe('square');
-		expect(square.checked).toBe(true);
-		expect(window.localStorage.getItem(GALLERY_LAYOUT_STORAGE_KEY)).toBe(
-			'square'
-		);
-
-		const justified = document.querySelector<HTMLInputElement>(
-			'input[name="gallery-layout"][value="justified"]'
-		)!;
-		justified.click();
-		await tick();
-
-		expect(layout.preference).toBe('justified');
-		expect(window.localStorage.getItem(GALLERY_LAYOUT_STORAGE_KEY)).toBe(
-			'justified'
-		);
+		expect(themeMock.set).toHaveBeenCalledWith('light');
 	});
 });

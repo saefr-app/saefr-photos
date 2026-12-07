@@ -172,10 +172,10 @@
 			<p>{loadError?.message ?? 'Try again in a moment.'}</p>
 			<button
 				type="button"
-				class="text-action"
+				class="retry-button"
 				onclick={() => void load(page.params.id ?? '')}
 			>
-				<RefreshCw size={15} aria-hidden="true" />
+				<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
 				<span>Retry</span>
 			</button>
 		</div>
@@ -252,41 +252,42 @@
 		align-items: center;
 		gap: 8px;
 		min-height: 44px;
-		color: var(--color-text-secondary);
+		color: var(--accent-fg);
 		font-size: 13px;
 		text-decoration: none;
 	}
 
 	.back a:hover,
 	.text-link:hover {
-		color: var(--color-text-primary);
+		color: var(--text);
 	}
 
 	.status-box {
 		padding: 18px;
-		border-radius: 12px;
-		background: var(--color-elevated);
+		border: 1px solid var(--border);
+		border-radius: var(--r-lg);
+		background: var(--bg-raised);
 	}
 
 	.status-box:focus {
-		outline: 2px solid var(--color-focus);
+		outline: 2px solid var(--accent-fg);
 		outline-offset: 3px;
 	}
 
 	.status-box strong {
-		color: var(--color-danger);
+		color: var(--danger);
 		font-size: 14px;
 		font-weight: 600;
 	}
 
 	.status-box[data-status='completed'] strong {
-		color: var(--color-text-primary);
+		color: var(--text);
 	}
 
 	.status-box p {
 		max-width: 62ch;
 		margin: 6px 0 0;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -300,7 +301,7 @@
 	}
 
 	dt {
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		font-size: var(--text-metadata);
 		font-weight: var(--font-regular);
 		line-height: 18px;
@@ -320,7 +321,7 @@
 	}
 
 	.retry-error {
-		color: var(--color-danger);
+		color: var(--danger);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -332,7 +333,7 @@
 		min-height: 44px;
 		padding: 0;
 		border: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		background: none;
 		cursor: pointer;
 	}
@@ -346,18 +347,45 @@
 		cursor: default;
 	}
 
+	.retry-button {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		min-height: 38px;
+		padding: 0 14px;
+		border: 1px solid var(--border);
+		border-radius: var(--r-md);
+		color: var(--text);
+		background: var(--bg-raised);
+		font-family: var(--font-family);
+		font-size: var(--text-button);
+		font-weight: var(--font-medium);
+		cursor: pointer;
+		transition: background-color 100ms var(--ease-out);
+	}
+
+	.retry-button:hover {
+		background: var(--hover);
+	}
+
+	.retry-button:focus-visible {
+		outline: 2px solid var(--accent-fg);
+		outline-offset: 2px;
+	}
+
 	.state {
 		display: grid;
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--color-text-secondary);
+		color: var(--text-2);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--color-text-primary);
+		color: var(--text);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -366,9 +394,9 @@
 	}
 
 	.state h2:focus {
-		outline: 2px solid var(--color-focus);
+		outline: 2px solid var(--accent-fg);
 		outline-offset: 3px;
-		border-radius: 2px;
+		border-radius: var(--r-xs);
 	}
 
 	.state p {

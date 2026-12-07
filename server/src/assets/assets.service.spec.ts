@@ -360,6 +360,44 @@ describe('AssetsService', () => {
     file.stream.destroy();
   });
 
+  it('opens a trashed original image through the storage service', async () => {
+    const findTrashFileById = vi.fn().mockResolvedValue(asset);
+    const repository = {
+      findTrashFileById,
+    } as unknown as AssetsRepository;
+
+    const { storage, openOriginal } = createStorageMock();
+    const service = new AssetsService(repository, storage);
+
+    const file = await service.getTrashOriginal(actor, asset.id);
+
+    expect(file.contentType).toBe('image/jpeg');
+    expect(file.size).toBe(8);
+    expect(findTrashFileById).toHaveBeenCalledWith(asset.id, actor.userId);
+    expect(openOriginal).toHaveBeenCalledWith(
+      asset.id,
+      asset.mime_type,
+      asset.storage_path,
+    );
+
+    file.stream.destroy();
+  });
+
+  it('rejects Trash originals for active or unknown assets', async () => {
+    const repository = {
+      findTrashFileById: vi.fn().mockResolvedValue(undefined),
+    } as unknown as AssetsRepository;
+
+    const { storage, openOriginal } = createStorageMock();
+    const service = new AssetsService(repository, storage);
+
+    await expect(
+      service.getTrashOriginal(actor, '11111111-1111-4111-8111-111111111111'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+
+    expect(openOriginal).not.toHaveBeenCalled();
+  });
+
   it('opens thumbnails as JPEG files', async () => {
     const findFileById = vi.fn().mockResolvedValue(asset);
     const repository = {

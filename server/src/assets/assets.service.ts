@@ -483,6 +483,28 @@ export class AssetsService {
     return { ...file, contentType: 'image/jpeg' };
   }
 
+  async getTrashOriginal(
+    actor: AuthenticatedActor,
+    assetId: string,
+  ): Promise<AssetContent> {
+    const asset = await this.assetsRepository.findTrashFileById(
+      assetId,
+      actor.userId,
+    );
+    if (!asset) throw new NotFoundException('Asset not found');
+
+    const file = await this.storage.openOriginal(
+      asset.id,
+      asset.mime_type,
+      asset.storage_path,
+    );
+
+    return {
+      ...file,
+      contentType: asset.mime_type,
+    };
+  }
+
   async getOriginal(
     actor: AuthenticatedActor,
     assetId: string,
