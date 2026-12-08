@@ -1,7 +1,9 @@
 <script lang="ts">
-	import IconCheck from '@tabler/icons-svelte/icons/check';
-	import IconMinus from '@tabler/icons-svelte/icons/minus';
-	import IconPlus from '@tabler/icons-svelte/icons/plus';
+	import IconChevronLeft from '@tabler/icons-svelte/icons/chevron-left';
+	import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right';
+	import IconDeviceDesktop from '@tabler/icons-svelte/icons/device-desktop';
+	import IconMoon from '@tabler/icons-svelte/icons/moon';
+	import IconSun from '@tabler/icons-svelte/icons/sun';
 	import { Button } from '#lib/components/ui/button';
 	import { Separator } from '#lib/components/ui/separator';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group';
@@ -20,12 +22,13 @@
 	type ThemeOption = {
 		value: ThemePreference;
 		label: string;
+		icon: typeof IconDeviceDesktop;
 	};
 
 	const options: ThemeOption[] = [
-		{ value: 'auto', label: 'Auto' },
-		{ value: 'light', label: 'Light' },
-		{ value: 'dark', label: 'Dark' }
+		{ value: 'auto', label: 'Auto', icon: IconDeviceDesktop },
+		{ value: 'light', label: 'Light', icon: IconSun },
+		{ value: 'dark', label: 'Dark', icon: IconMoon }
 	];
 
 	const layoutOptions: { value: GalleryLayout; label: string }[] = [
@@ -46,96 +49,75 @@
 
 <svelte:head><title>Appearance · Saefr</title></svelte:head>
 
-{#snippet previewScene(sceneTheme: 'light' | 'dark')}
-	<span class="preview-window" data-theme={sceneTheme}>
-		<span class="preview-sidebar">
-			<span class="preview-brand"></span>
-			<span class="preview-nav active"></span>
-			<span class="preview-nav"></span>
-			<span class="preview-nav"></span>
-		</span>
-		<span class="preview-panel">
-			<span class="preview-strip">
-				<span class="preview-strip-bar"></span>
-			</span>
-			<span class="preview-grid">
-				<span></span><span></span><span></span>
-				<span></span><span></span><span></span>
-			</span>
-		</span>
-	</span>
-{/snippet}
-
 <section class="settings-page">
 	<div class="page-heading">
 		<h1>Appearance</h1>
-		<p>Choose how Saefr looks on this device.</p>
+		<p>Choose how Saefr Photos looks on this device.</p>
 	</div>
 
-	<section class="settings-section">
-		<h2>Theme</h2>
-		<fieldset class="theme-grid">
-			<legend class="sr-only">Theme</legend>
-			{#each options as option (option.value)}
-				{@const selected = theme.preference === option.value}
-				<label
-					class={cn(
-						'theme-tile group relative flex cursor-pointer flex-col items-start gap-2 rounded-lg border p-2.5 transition-colors',
-						selected
-							? 'selected border-primary bg-primary/5 ring-1 ring-primary'
-							: 'border-border bg-card hover:bg-accent/50'
-					)}
-				>
-					<input
-						type="radio"
-						name="theme"
-						value={option.value}
-						checked={selected}
-						onchange={() => theme.set(option.value)}
-					/>
-					<span class="preview-frame" aria-hidden="true">
-						<span class="preview-canvas">
-							{#if option.value === 'auto'}
-								<span class="preview-half left">{@render previewScene('light')}</span>
-								<span class="preview-half right">{@render previewScene('dark')}</span>
-								<span class="preview-seam"></span>
-							{:else}
-								{@render previewScene(option.value)}
-							{/if}
-						</span>
-					</span>
-					<span class="inline-flex items-baseline gap-1.5 px-0.5">
-						<strong class="text-sm font-medium text-foreground">{option.label}</strong>
-						{#if option.value === 'auto'}
-							<span class="text-xs text-muted-foreground">(currently {resolvedLabel})</span>
-						{/if}
-					</span>
-				</label>
-			{/each}
-		</fieldset>
+	<div class="mt-6 rounded-xl bg-muted/45 dark:bg-card">
+		<div class="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+			<div class="grid min-w-0 gap-0.5">
+				<span class="text-sm font-medium text-foreground">Theme</span>
+				<span class="text-xs text-muted-foreground">
+					{theme.preference === 'auto' ? `Auto (currently ${resolvedLabel}) · ` : ''}Saved on this device.
+				</span>
+			</div>
 
-		<p class="hint mt-3">Saved on this device.</p>
-	</section>
+			<fieldset
+				class="inline-flex shrink-0 items-center gap-0.5 rounded-[10px] border-0 bg-muted p-[3px] dark:bg-background"
+			>
+				<legend class="sr-only">Theme</legend>
+				{#each options as option (option.value)}
+					{@const Icon = option.icon}
+					{@const selected = theme.preference === option.value}
+					<label
+						class={cn(
+							'appearance-option relative inline-flex size-7 cursor-pointer items-center justify-center rounded-[7px] border-0 transition-colors',
+							selected
+								? 'bg-background text-foreground shadow-2xs dark:bg-[#3a3c3f]'
+								: 'text-muted-foreground hover:text-foreground'
+						)}
+						title={option.label}
+					>
+						<input
+							type="radio"
+							name="theme"
+							value={option.value}
+							checked={selected}
+							aria-label={option.label}
+							onchange={() => theme.set(option.value)}
+						/>
+						<Icon size={15} stroke={1.75} aria-hidden="true" />
+					</label>
+				{/each}
+			</fieldset>
+		</div>
 
-	<Separator class="my-7" />
+		<div class="px-4">
+			<Separator class="bg-(--hairline)" />
+		</div>
 
-	<section class="settings-section !mt-0">
-		<h2>Gallery layout</h2>
-		<p class="section-helper">
-			Choose how photos and Trash items are arranged on this device.
-		</p>
+		<div class="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+			<div class="grid min-w-0 gap-0.5">
+				<span class="text-sm font-medium text-foreground">Gallery layout</span>
+				<span class="text-xs text-muted-foreground">
+					Choose how photos and Trash items are arranged on this device.
+				</span>
+			</div>
 
-		<div class="max-w-lg">
-			<fieldset class="grid grid-cols-2 gap-3 border-0 p-0">
+			<fieldset
+				class="inline-flex shrink-0 items-center gap-0.5 rounded-[10px] border-0 bg-muted p-[3px] dark:bg-background"
+			>
 				<legend class="sr-only">Gallery layout</legend>
 				{#each layoutOptions as option (option.value)}
 					{@const selected = layout.preference === option.value}
 					<label
 						class={cn(
-							'layout-tile relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border p-3 transition-colors',
+							'appearance-option relative inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] border-0 px-2.5 text-xs transition-colors',
 							selected
-								? 'selected border-primary bg-primary/5 text-foreground ring-1 ring-primary'
-								: 'border-border bg-card text-muted-foreground hover:bg-accent/50 hover:text-foreground'
+								? 'bg-background font-medium text-foreground shadow-2xs dark:bg-[#3a3c3f]'
+								: 'text-muted-foreground hover:text-foreground'
 						)}
 					>
 						<input
@@ -145,19 +127,14 @@
 							checked={selected}
 							onchange={() => layout.set(option.value)}
 						/>
-						{#if selected}
-							<span class="absolute top-2.5 right-2.5 inline-flex text-primary" aria-hidden="true">
-								<IconCheck size={15} stroke={2.25} />
-							</span>
-						{/if}
 						{#if option.value === 'square'}
 							<svg
-								width="32"
-								height="32"
+								width="14"
+								height="14"
 								viewBox="0 0 36 36"
 								fill="none"
 								stroke="currentColor"
-								stroke-width="1.5"
+								stroke-width="2.2"
 								stroke-linecap="round"
 								stroke-linejoin="round"
 								aria-hidden="true"
@@ -170,12 +147,12 @@
 							</svg>
 						{:else}
 							<svg
-								width="32"
-								height="32"
+								width="14"
+								height="14"
 								viewBox="0 0 36 36"
 								fill="none"
 								stroke="currentColor"
-								stroke-width="1.5"
+								stroke-width="2.2"
 								stroke-linecap="round"
 								stroke-linejoin="round"
 								aria-hidden="true"
@@ -186,102 +163,104 @@
 								<line x1="15" y1="20" x2="15" y2="32" />
 							</svg>
 						{/if}
-						<span class="text-sm font-medium">{option.label}</span>
+						<span>{option.label}</span>
 					</label>
 				{/each}
 			</fieldset>
+		</div>
 
-			<Separator class="mt-5" />
+		<div class="px-4">
+			<Separator class="bg-(--hairline)" />
+		</div>
+
+		<div
+			class={cn(
+				'flex flex-wrap items-center justify-between gap-4 px-4 py-3.5 transition-opacity',
+				isMosaic && 'opacity-55'
+			)}
+			data-settings-density
+		>
+			<div class="grid min-w-0 gap-0.5">
+				<span class="text-sm font-medium text-foreground">Photos per row</span>
+				<span class="text-xs text-muted-foreground">
+					{isMosaic ? 'Applies to Grid layout' : '5 to 10 columns on desktop'}
+				</span>
+			</div>
 
 			<div
-				class={cn(
-					'flex flex-wrap items-center justify-between gap-4 py-3.5 transition-opacity',
-					isMosaic && 'opacity-55'
-				)}
-				data-settings-density
+				class="inline-flex h-8 shrink-0 items-center rounded-[10px] border-0 bg-muted p-[3px] dark:bg-background"
+				role="group"
+				aria-label="Photos per row"
 			>
-				<div class="grid min-w-0 gap-0.5">
-					<span class="text-sm font-medium text-foreground">Photos per row</span>
-					<span class="text-xs text-muted-foreground">
-						{isMosaic ? 'Applies to Grid layout' : '5 to 10 columns on desktop'}
-					</span>
-				</div>
-
-				<div class="inline-flex shrink-0 items-center gap-1.5" role="group" aria-label="Photos per row">
-					<Button
-						type="button"
-						variant="outline"
-						size="icon"
-						class="size-7"
-						aria-label="Decrease photos per row"
-						disabled={isMosaic || isMinDensity}
-						onclick={() => gridDensity.decrement()}
-					>
-						<IconMinus size={14} stroke={2} aria-hidden="true" />
-					</Button>
-					<span class="stepper-value min-w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
-						{gridDensity.photosPerRow}
-					</span>
-					<Button
-						type="button"
-						variant="outline"
-						size="icon"
-						class="size-7"
-						aria-label="Increase photos per row"
-						disabled={isMosaic || isMaxDensity}
-						onclick={() => gridDensity.increment()}
-					>
-						<IconPlus size={14} stroke={2} aria-hidden="true" />
-					</Button>
-				</div>
-			</div>
-
-			<Separator />
-
-			<div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
-				<div class="grid min-w-0 gap-0.5">
-					<span class="text-sm font-medium text-foreground" id="settings-group-by-label">
-						Group photos by
-					</span>
-					<span class="text-xs text-muted-foreground">
-						Timeline section headers in Photos
-					</span>
-				</div>
-
-				<ToggleGroup.Root
-					type="single"
-					size="sm"
-					value={timelineGrouping.preference}
-					onValueChange={selectGrouping}
-					aria-labelledby="settings-group-by-label"
-					class="rounded-[10px] border border-border bg-muted p-[3px]"
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					class="size-[26px] rounded-[7px] border-0 bg-transparent text-foreground shadow-none hover:bg-background/60 disabled:opacity-30 dark:bg-transparent dark:hover:bg-white/10"
+					aria-label="Decrease photos per row"
+					disabled={isMosaic || isMinDensity}
+					onclick={() => gridDensity.decrement()}
 				>
-					{#each TIMELINE_GROUPING_OPTIONS as option (option.value)}
-						<ToggleGroup.Item
-							value={option.value}
-							class="h-7 rounded-[7px] border border-transparent px-2.5 text-xs text-muted-foreground hover:text-foreground data-[state=on]:border-border data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-2xs"
-						>
-							{option.label}
-						</ToggleGroup.Item>
-					{/each}
-				</ToggleGroup.Root>
+					<IconChevronLeft size={14} stroke={2.2} aria-hidden="true" />
+				</Button>
+				<span
+					class="stepper-value min-w-8 text-center text-xs font-medium tabular-nums text-foreground"
+					aria-live="polite"
+				>
+					{gridDensity.photosPerRow}
+				</span>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon"
+					class="size-[26px] rounded-[7px] border-0 bg-transparent text-foreground shadow-none hover:bg-background/60 disabled:opacity-30 dark:bg-transparent dark:hover:bg-white/10"
+					aria-label="Increase photos per row"
+					disabled={isMosaic || isMaxDensity}
+					onclick={() => gridDensity.increment()}
+				>
+					<IconChevronRight size={14} stroke={2.2} aria-hidden="true" />
+				</Button>
 			</div>
 		</div>
-	</section>
+
+		<div class="px-4">
+			<Separator class="bg-(--hairline)" />
+		</div>
+
+		<div class="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+			<div class="grid min-w-0 gap-0.5">
+				<span class="text-sm font-medium text-foreground" id="settings-group-by-label">
+					Group photos by
+				</span>
+				<span class="text-xs text-muted-foreground">
+					Timeline section headers in Photos
+				</span>
+			</div>
+
+			<ToggleGroup.Root
+				type="single"
+				size="sm"
+				spacing={1}
+				value={timelineGrouping.preference}
+				onValueChange={selectGrouping}
+				aria-labelledby="settings-group-by-label"
+				class="gap-0.5 rounded-[10px] border-0 bg-muted p-[3px] dark:bg-background"
+			>
+				{#each TIMELINE_GROUPING_OPTIONS as option (option.value)}
+					<ToggleGroup.Item
+						value={option.value}
+						class="h-7 rounded-[7px] border-0 px-2.5 text-xs text-muted-foreground hover:text-foreground data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-2xs dark:data-[state=on]:bg-[#3a3c3f]"
+					>
+						{option.label}
+					</ToggleGroup.Item>
+				{/each}
+			</ToggleGroup.Root>
+		</div>
+	</div>
 </section>
 
 <style>
-	.theme-grid {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 12px;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	.theme-tile input,
-	.layout-tile input {
+	.appearance-option input {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -293,122 +272,8 @@
 		border: 0;
 	}
 
-	.theme-tile:has(input:focus-visible),
-	.layout-tile:has(input:focus-visible) {
+	.appearance-option:has(input:focus-visible) {
 		outline: 2px solid var(--ring);
 		outline-offset: 2px;
-	}
-
-	.preview-frame {
-		display: block;
-		width: 148px;
-		height: 88px;
-		overflow: hidden;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--border);
-	}
-
-	.preview-canvas {
-		position: relative;
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
-	.preview-half {
-		position: absolute;
-		inset: 0;
-	}
-
-	.preview-half.left {
-		clip-path: inset(0 50% 0 0);
-	}
-
-	.preview-half.right {
-		clip-path: inset(0 0 0 50%);
-	}
-
-	.preview-seam {
-		position: absolute;
-		top: 0;
-		bottom: 0;
-		left: 50%;
-		width: 1px;
-		background: var(--border);
-	}
-
-	.preview-window {
-		display: grid;
-		grid-template-columns: 32px minmax(0, 1fr);
-		gap: 5px;
-		width: 100%;
-		height: 100%;
-		padding: 6px;
-		background: var(--sidebar);
-	}
-
-	.preview-sidebar {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		padding-top: 2px;
-	}
-
-	.preview-brand {
-		display: block;
-		width: 18px;
-		height: 4px;
-		margin-bottom: 3px;
-		border-radius: 2px;
-		background: var(--muted-foreground);
-	}
-
-	.preview-nav {
-		display: block;
-		width: 100%;
-		height: 6px;
-		border-radius: 2px;
-		background: var(--border);
-	}
-
-	.preview-nav.active {
-		background: var(--nav-active-bg);
-	}
-
-	.preview-panel {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		padding: 5px;
-		border-radius: 4px;
-		background: var(--background);
-		overflow: hidden;
-	}
-
-	.preview-strip {
-		display: flex;
-		align-items: center;
-		height: 6px;
-	}
-
-	.preview-strip-bar {
-		display: block;
-		width: 28px;
-		height: 3px;
-		border-radius: 2px;
-		background: var(--muted-foreground);
-	}
-
-	.preview-grid {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 3px;
-		flex: 1 1 auto;
-	}
-
-	.preview-grid span {
-		display: block;
-		border-radius: 2px;
-		background: var(--muted);
 	}
 </style>

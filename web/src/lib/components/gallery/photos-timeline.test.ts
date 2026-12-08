@@ -176,7 +176,7 @@ describe('Photos timeline layout', () => {
 		expect(document.querySelector('section.photo-group h2')?.classList.contains('sr-only')).toBe(
 			false
 		);
-		expect(document.body.textContent).toContain('3 memories');
+		expect(document.body.textContent).toContain('3 memories captured');
 		expect(document.querySelectorAll('a.tile')).toHaveLength(3);
 		expect(
 			document.querySelector('[data-gallery-layout="justified"]')

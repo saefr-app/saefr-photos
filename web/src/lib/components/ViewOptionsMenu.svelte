@@ -1,8 +1,7 @@
 <script lang="ts">
-	import IconCheck from '@tabler/icons-svelte/icons/check';
+	import IconChevronLeft from '@tabler/icons-svelte/icons/chevron-left';
+	import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right';
 	import IconDotsVertical from '@tabler/icons-svelte/icons/dots-vertical';
-	import IconMinus from '@tabler/icons-svelte/icons/minus';
-	import IconPlus from '@tabler/icons-svelte/icons/plus';
 	import IconX from '@tabler/icons-svelte/icons/x';
 	import { tick } from 'svelte';
 	import { Button } from '#lib/components/ui/button';
@@ -153,13 +152,13 @@
 						event.preventDefault();
 						closePopover(true);
 					}}
-					class="w-72 gap-0 rounded-xl border border-border bg-popover p-3 text-popover-foreground shadow-lg"
+					class="w-76 gap-0 rounded-xl border border-border/70 bg-popover p-3 text-popover-foreground shadow-lg"
 					role="dialog"
 					aria-modal="false"
 					aria-label="Layout"
 				>
-					<div class="flex items-center justify-between gap-2">
-						<h2 class="text-sm font-semibold text-foreground">Layout</h2>
+					<div class="mb-1 flex items-center justify-between gap-2">
+						<h2 class="text-sm font-semibold text-foreground">View options</h2>
 						<Button
 							bind:ref={closeButtonEl}
 							type="button"
@@ -173,88 +172,86 @@
 						</Button>
 					</div>
 
-					<div class="mt-2.5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Layout mode">
-						<button
-							type="button"
-							class={cn(
-								'relative flex flex-col items-center justify-center gap-1 rounded-lg border p-2.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-								layout.preference === 'square'
-									? 'border-primary bg-primary/5 text-foreground ring-1 ring-primary'
-									: 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-							)}
-							role="radio"
-							aria-checked={layout.preference === 'square'}
-							aria-label="Grid"
-							onclick={() => selectLayout('square')}
-						>
-							{#if layout.preference === 'square'}
-								<span class="absolute top-1.5 right-1.5 inline-flex text-primary" aria-hidden="true">
-									<IconCheck size={14} stroke={2.25} />
-								</span>
-							{/if}
-							<svg
-								width="28"
-								height="28"
-								viewBox="0 0 36 36"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.5"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
-							>
-								<rect x="4" y="4" width="28" height="28" rx="4.5" />
-								<line x1="13.33" y1="4" x2="13.33" y2="32" />
-								<line x1="22.67" y1="4" x2="22.67" y2="32" />
-								<line x1="4" y1="13.33" x2="32" y2="13.33" />
-								<line x1="4" y1="22.67" x2="32" y2="22.67" />
-							</svg>
-							<span class="text-xs font-medium">Grid</span>
-						</button>
+					<div class="flex items-center justify-between gap-3 py-2">
+						<span class="text-sm font-medium text-foreground">Layout</span>
 
-						<button
-							type="button"
-							class={cn(
-								'relative flex flex-col items-center justify-center gap-1 rounded-lg border p-2.5 text-center transition-colors focus-visible:outline-2 focus-visible:outline-ring',
-								layout.preference === 'justified'
-									? 'border-primary bg-primary/5 text-foreground ring-1 ring-primary'
-									: 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-							)}
-							role="radio"
-							aria-checked={layout.preference === 'justified'}
-							aria-label="Mosaic"
-							onclick={() => selectLayout('justified')}
+						<div
+							class="inline-flex shrink-0 items-center gap-0.5 rounded-[10px] bg-muted p-[3px] dark:bg-background"
+							role="radiogroup"
+							aria-label="Layout mode"
 						>
-							{#if layout.preference === 'justified'}
-								<span class="absolute top-1.5 right-1.5 inline-flex text-primary" aria-hidden="true">
-									<IconCheck size={14} stroke={2.25} />
-								</span>
-							{/if}
-							<svg
-								width="28"
-								height="28"
-								viewBox="0 0 36 36"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.5"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-								aria-hidden="true"
+							<button
+								type="button"
+								class={cn(
+									'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+									layout.preference === 'square'
+										? 'bg-background font-medium text-foreground shadow-2xs dark:bg-[#3a3c3f]'
+										: 'text-muted-foreground hover:text-foreground'
+								)}
+								role="radio"
+								aria-checked={layout.preference === 'square'}
+								aria-label="Grid"
+								onclick={() => selectLayout('square')}
 							>
-								<rect x="4" y="4" width="28" height="28" rx="4.5" />
-								<line x1="20" y1="4" x2="20" y2="20" />
-								<line x1="4" y1="20" x2="32" y2="20" />
-								<line x1="15" y1="20" x2="15" y2="32" />
-							</svg>
-							<span class="text-xs font-medium">Mosaic</span>
-						</button>
+								<svg
+									width="14"
+									height="14"
+									viewBox="0 0 36 36"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<rect x="4" y="4" width="28" height="28" rx="4.5" />
+									<line x1="13.33" y1="4" x2="13.33" y2="32" />
+									<line x1="22.67" y1="4" x2="22.67" y2="32" />
+									<line x1="4" y1="13.33" x2="32" y2="13.33" />
+									<line x1="4" y1="22.67" x2="32" y2="22.67" />
+								</svg>
+								<span>Grid</span>
+							</button>
+
+							<button
+								type="button"
+								class={cn(
+									'inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-[7px] px-2.5 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+									layout.preference === 'justified'
+										? 'bg-background font-medium text-foreground shadow-2xs dark:bg-[#3a3c3f]'
+										: 'text-muted-foreground hover:text-foreground'
+								)}
+								role="radio"
+								aria-checked={layout.preference === 'justified'}
+								aria-label="Mosaic"
+								onclick={() => selectLayout('justified')}
+							>
+								<svg
+									width="14"
+									height="14"
+									viewBox="0 0 36 36"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<rect x="4" y="4" width="28" height="28" rx="4.5" />
+									<line x1="20" y1="4" x2="20" y2="20" />
+									<line x1="4" y1="20" x2="32" y2="20" />
+									<line x1="15" y1="20" x2="15" y2="32" />
+								</svg>
+								<span>Mosaic</span>
+							</button>
+						</div>
 					</div>
 
-					<Separator class="my-2.5" />
+					<Separator class="bg-(--hairline)" />
 
 					<div
 						class={cn(
-							'flex items-center justify-between gap-2 transition-opacity',
+							'flex items-center justify-between gap-3 py-2 transition-opacity',
 							isMosaic && 'opacity-55'
 						)}
 						data-density-row
@@ -266,56 +263,61 @@
 							{/if}
 						</div>
 
-						<div class="inline-flex shrink-0 items-center gap-1" role="group" aria-label="Photos per row">
+						<div
+							class="inline-flex h-8 shrink-0 items-center rounded-[10px] bg-muted p-[3px] dark:bg-background"
+							role="group"
+							aria-label="Photos per row"
+						>
 							<Button
 								type="button"
-								variant="outline"
+								variant="ghost"
 								size="icon"
-								class="size-7"
+								class="size-[26px] rounded-[7px] border-0 bg-transparent text-foreground shadow-none hover:bg-background/60 disabled:opacity-30 dark:bg-transparent dark:hover:bg-white/10"
 								aria-label="Decrease photos per row"
 								disabled={isMosaic || isMinDensity}
 								onclick={() => gridDensity.decrement()}
 							>
-								<IconMinus size={14} stroke={2} aria-hidden="true" />
+								<IconChevronLeft size={14} stroke={2.2} aria-hidden="true" />
 							</Button>
-							<span class="stepper-value min-w-5 text-center text-sm font-semibold tabular-nums" aria-live="polite">
+							<span class="stepper-value min-w-7 text-center text-xs font-medium tabular-nums text-foreground" aria-live="polite">
 								{gridDensity.photosPerRow}
 							</span>
 							<Button
 								type="button"
-								variant="outline"
+								variant="ghost"
 								size="icon"
-								class="size-7"
+								class="size-[26px] rounded-[7px] border-0 bg-transparent text-foreground shadow-none hover:bg-background/60 disabled:opacity-30 dark:bg-transparent dark:hover:bg-white/10"
 								aria-label="Increase photos per row"
 								disabled={isMosaic || isMaxDensity}
 								onclick={() => gridDensity.increment()}
 							>
-								<IconPlus size={14} stroke={2} aria-hidden="true" />
+								<IconChevronRight size={14} stroke={2.2} aria-hidden="true" />
 							</Button>
 						</div>
 					</div>
 
 					{#if showGroupBy}
-						<Separator class="my-2.5" />
+						<Separator class="bg-(--hairline)" />
 
-						<div class="flex items-center justify-between gap-2" data-group-by-card>
+						<div class="flex items-center justify-between gap-2 pt-2 pb-0.5" data-group-by-card>
 							<span class="text-sm font-medium text-foreground" id="view-options-group-label">
 								Group by
 							</span>
 
 							<ToggleGroup.Root
 								type="single"
-								variant="outline"
 								size="sm"
+								spacing={1}
 								value={timelineGrouping.preference}
 								onValueChange={selectGrouping}
 								aria-labelledby="view-options-group-label"
 								id="view-options-group-list"
+								class="gap-0.5 rounded-[10px] border-0 bg-muted p-[3px] dark:bg-background"
 							>
 								{#each TIMELINE_GROUPING_OPTIONS as option (option.value)}
 									<ToggleGroup.Item
 										value={option.value}
-										class="h-7 px-2 text-xs data-[state=on]:bg-accent data-[state=on]:font-medium data-[state=on]:text-accent-foreground"
+										class="h-7 rounded-[7px] border-0 px-2 text-xs text-muted-foreground hover:text-foreground data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-2xs dark:data-[state=on]:bg-[#3a3c3f]"
 									>
 										{option.label}
 									</ToggleGroup.Item>

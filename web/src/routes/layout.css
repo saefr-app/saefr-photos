@@ -19,9 +19,10 @@
 	--popover: oklch(1 0 0);
 	--popover-foreground: oklch(0.145 0 0);
 	--primary: #3b5f95;
-	--primary-foreground: oklch(0.985 0 0);
-	--upload-bg: #d3e3fd;
-	--upload-fg: #041e49;
+	--primary-foreground: #ffffff;
+	--upload-bg: #729bd2;
+	--upload-fg: #ffffff;
+	--upload-hover-bg: #638bc2;
 	--secondary: oklch(0.946 0.002 68);
 	--secondary-foreground: oklch(0.205 0 0);
 	--muted: oklch(0.946 0.002 68);
@@ -81,7 +82,7 @@
 	--shadow-dialog: 0 18px 50px oklch(0 0 0 / 0.16);
 	--scrim: oklch(0 0 0 / 0.45);
 	--drop-overlay: var(--background);
-	--tile-hover-scrim: oklch(0 0 0 / 0.24);
+	--tile-hover-scrim: oklch(0 0 0 / 0.12);
 	--scrollbar-thumb: oklch(0.145 0 0 / 0.2);
 	--scrollbar-thumb-hover: oklch(0.145 0 0 / 0.34);
 	--tooltip-surface: var(--foreground);
@@ -111,10 +112,11 @@
 	--card-foreground: oklch(0.985 0 0);
 	--popover: oklch(0.248 0 0);
 	--popover-foreground: oklch(0.985 0 0);
-	--primary: #6889ba;
-	--primary-foreground: oklch(0.985 0 0);
-	--upload-bg: #004a77;
+	--primary: #4d76ad;
+	--primary-foreground: #ffffff;
+	--upload-bg: #174f68;
 	--upload-fg: #c2e7ff;
+	--upload-hover-bg: #205d78;
 	--secondary: oklch(0.285 0 0);
 	--secondary-foreground: oklch(0.985 0 0);
 	--muted: oklch(0.285 0 0);
@@ -125,7 +127,7 @@
 	--destructive-foreground: oklch(0.985 0 0);
 	--border: oklch(0.32 0 0);
 	--input: oklch(0.32 0 0);
-	--ring: #6889ba;
+	--ring: #4d76ad;
 
 	--sidebar: oklch(0.248 0 0);
 	--sidebar-foreground: oklch(0.88 0 0);
@@ -162,7 +164,7 @@
 	--nav-hover-bg: var(--sidebar-accent);
 	--nav-active-bg: #37393b;
 	--nav-active-fg: var(--foreground);
-	--accent-hover: #7997c4;
+	--accent-hover: #5d84b8;
 	--accent-fg: var(--primary);
 	--accent-subtle: color-mix(in oklab, var(--primary) 16%, transparent);
 	--on-accent: var(--primary-foreground);
@@ -171,7 +173,7 @@
 	--shadow-dialog: 0 18px 50px oklch(0 0 0 / 0.65);
 	--scrim: oklch(0 0 0 / 0.62);
 	--drop-overlay: var(--background);
-	--tile-hover-scrim: oklch(0 0 0 / 0.28);
+	--tile-hover-scrim: oklch(0 0 0 / 0.16);
 	--scrollbar-thumb: oklch(0.985 0 0 / 0.2);
 	--scrollbar-thumb-hover: oklch(0.985 0 0 / 0.32);
 	--tooltip-surface: var(--foreground);

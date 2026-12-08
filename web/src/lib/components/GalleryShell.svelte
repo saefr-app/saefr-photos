@@ -1,7 +1,7 @@
 <script lang="ts">
 	import IconPhoto from '@tabler/icons-svelte/icons/photo';
 	import IconSelector from '@tabler/icons-svelte/icons/selector';
-	import IconSettings from '@tabler/icons-svelte/icons/settings';
+	import IconSettings2 from '@tabler/icons-svelte/icons/settings-2';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
 	import IconUpload from '@tabler/icons-svelte/icons/upload';
 	import IconUser from '@tabler/icons-svelte/icons/user';
@@ -45,7 +45,7 @@
 	] as const;
 
 	const systemNav = [
-		{ key: 'settings', label: 'Settings', href: '/settings/account', icon: IconSettings }
+		{ key: 'settings', label: 'Settings', href: '/settings/account', icon: IconSettings2 }
 	] as const;
 
 	let {
@@ -158,7 +158,7 @@
 	<Sidebar.Root variant="inset" collapsible="offcanvas" class="border-0">
 		<Sidebar.Content class="flex h-full flex-col gap-0 overflow-hidden bg-transparent p-0">
 			<aside
-				class="sidebar flex h-full flex-col px-1.5 py-2.5"
+				class="sidebar flex h-full flex-col px-2.5 py-2.5"
 				aria-label="Primary navigation"
 			>
 				<div class="brand-row mb-3">
@@ -185,10 +185,10 @@
 								<a
 									href={item.href}
 									class={cn(
-										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+										'nav-link flex h-10 w-full items-center gap-2.5 rounded-[10px] px-3 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
 										isActive
-											? 'active bg-(--nav-active-bg) font-medium text-foreground'
-											: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+											? 'active bg-(--nav-active-bg) font-semibold text-foreground'
+											: 'font-medium text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 									)}
 									aria-label={item.label}
 									aria-current={isActive ? 'page' : undefined}
@@ -213,10 +213,10 @@
 								<a
 									href={item.href}
 									class={cn(
-										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+										'nav-link flex h-10 w-full items-center gap-2.5 rounded-[10px] px-3 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
 										isActive
-											? 'active bg-(--nav-active-bg) font-medium text-foreground'
-											: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+											? 'active bg-(--nav-active-bg) font-semibold text-foreground'
+											: 'font-medium text-sidebar-foreground/90 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 									)}
 									aria-label={item.label}
 									aria-current={isActive ? 'page' : undefined}
@@ -234,7 +234,7 @@
 				<div class="sidebar-footer flex shrink-0 flex-col pt-2">
 					<Button
 						type="button"
-						class="upload-btn relative h-9 w-full justify-center gap-2 overflow-hidden rounded-[10px] border-0 bg-(--upload-bg) text-(--upload-fg) transition-none hover:bg-(--upload-bg) active:translate-y-0"
+						class="upload-btn relative h-[42px] w-full justify-center gap-2 overflow-hidden rounded-[10px] border-0 bg-(--upload-bg) text-(--upload-fg) transition-colors hover:bg-(--upload-hover-bg) hover:text-(--upload-fg) active:translate-y-0"
 						aria-label={uploadActive ? `Uploading ${upload.completed} of ${upload.total}` : 'Upload'}
 						disabled={!assetsAvailable}
 						title={assetsAvailable ? undefined : 'Uploads are unavailable for this account'}
@@ -243,7 +243,7 @@
 						<span class="inline-flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
 							<IconUpload size={16} stroke={2} />
 						</span>
-						<span class="upload-text truncate text-sm font-medium">
+						<span class="upload-text truncate text-sm font-semibold">
 							{uploadActive ? `Uploading ${upload.completed}/${upload.total}` : 'Upload'}
 						</span>
 						{#if uploadActive}
@@ -260,7 +260,7 @@
 							bind:this={accountButton}
 							type="button"
 							class={cn(
-								'account-trigger flex min-h-[48px] w-full items-center gap-3 rounded-lg bg-transparent px-1.5 py-1.5 text-left text-foreground focus-visible:outline-2 focus-visible:outline-ring',
+								'account-trigger flex min-h-[54px] w-full items-center gap-3 rounded-[10px] bg-[#ffffff] px-3 py-2.5 text-left text-[#171717] transition-colors hover:bg-[#f7f7f6] focus-visible:outline-2 focus-visible:outline-ring dark:bg-[#38393a] dark:text-[#f2f2f2] dark:hover:bg-[#424344]',
 								accountOpen && 'open'
 							)}
 							aria-label="Account"
@@ -269,7 +269,7 @@
 							onclick={toggleAccount}
 						>
 							<Avatar class="size-9 shrink-0">
-								<AvatarFallback class="bg-background text-foreground">
+								<AvatarFallback class="bg-[#f0f0ef] text-[#303030] dark:bg-[#292a2b] dark:text-[#eeeeee]">
 									{#if user?.role === 'admin'}
 										<IconUserShield size={18} stroke={1.75} aria-hidden="true" />
 									{:else}
@@ -278,10 +278,10 @@
 								</AvatarFallback>
 							</Avatar>
 							<span class="account-meta grid min-w-0 flex-1 gap-0.5">
-								<strong class="account-name truncate text-sm font-medium leading-tight text-foreground">
+								<strong class="account-name truncate text-sm font-medium leading-tight text-[#171717] dark:text-[#f2f2f2]">
 									{user?.username ?? 'Account'}
 								</strong>
-								<span class="account-role truncate text-xs leading-tight text-muted-foreground">
+								<span class="account-role truncate text-xs leading-tight text-[#777777] dark:text-[#a5a5a5]">
 									{roleLabel}
 								</span>
 							</span>

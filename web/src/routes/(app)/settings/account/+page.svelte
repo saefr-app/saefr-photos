@@ -51,53 +51,55 @@
 		<p>View your account details and current sign-in information.</p>
 	</div>
 
-	<div class="settings-section">
-		<div class="flex items-center gap-3">
-			<Avatar class="size-10">
-				<AvatarFallback class="bg-muted text-foreground">
-					{#if user?.role === 'admin'}
-						<IconUserShield size={20} stroke={1.75} aria-hidden="true" />
-					{:else}
-						<IconUser size={20} stroke={1.75} aria-hidden="true" />
-					{/if}
-				</AvatarFallback>
-			</Avatar>
-			<div class="grid min-w-0 gap-0.5">
-				<strong class="text-sm font-semibold text-foreground">{user?.username ?? 'Signed in'}</strong>
-				<span class="text-xs text-muted-foreground">{roleLabel}</span>
+	<div class="mt-6 rounded-xl bg-muted/45 dark:bg-card">
+		<div class="flex flex-wrap items-center justify-between gap-4 px-4 py-3.5">
+			<div class="flex min-w-0 items-center gap-3">
+				<Avatar class="size-9">
+					<AvatarFallback class="bg-muted text-foreground">
+						{#if user?.role === 'admin'}
+							<IconUserShield size={18} stroke={1.75} aria-hidden="true" />
+						{:else}
+							<IconUser size={18} stroke={1.75} aria-hidden="true" />
+						{/if}
+					</AvatarFallback>
+				</Avatar>
+				<div class="grid min-w-0 gap-0.5">
+					<strong class="text-sm font-medium text-foreground">{user?.username ?? 'Signed in'}</strong>
+					<span class="text-xs text-muted-foreground">{roleLabel}</span>
+				</div>
 			</div>
-		</div>
-	</div>
 
-	<section class="settings-section">
-		<h2>Session</h2>
-		<Separator />
-		<dl class="m-0">
-			<div class="flex min-h-11 items-center justify-between gap-4 py-2.5">
-				<dt class="text-sm text-muted-foreground">Signed in on</dt>
-				<dd class="m-0 text-right text-sm font-medium text-foreground">This device</dd>
-			</div>
-			<Separator />
-			<div class="flex min-h-11 items-center justify-between gap-4 py-2.5">
-				<dt class="text-sm text-muted-foreground">Expires</dt>
-				<dd class="m-0 text-right text-sm font-medium text-foreground">{expiryLabel ?? 'Not reported'}</dd>
-			</div>
-		</dl>
-		<Separator />
-
-		<div class="mt-5">
 			<Button
 				bind:ref={signOutButton}
 				type="button"
 				variant="outline"
-				class="btn-secondary gap-2"
+				size="sm"
+				class="btn-secondary gap-1.5 hover:border-destructive/75 hover:bg-transparent hover:text-destructive dark:hover:border-destructive/75 dark:hover:bg-input/30 dark:hover:text-destructive"
 				onclick={() => (showConfirm = true)}
 			>
-				<IconLogout size={16} stroke={1.75} aria-hidden="true" />
+				<IconLogout size={15} stroke={1.75} aria-hidden="true" />
 				<span>Sign out</span>
 			</Button>
 		</div>
-	</section>
+
+		<div class="px-4">
+			<Separator class="bg-(--hairline)" />
+		</div>
+
+		<dl class="m-0">
+			<div class="flex items-center justify-between gap-4 px-4 py-3">
+				<dt class="text-sm text-muted-foreground">Signed in on</dt>
+				<dd class="m-0 text-right text-sm font-medium text-foreground">This device</dd>
+			</div>
+			<div class="px-4">
+				<Separator class="bg-(--hairline)" />
+			</div>
+			<div class="flex items-center justify-between gap-4 px-4 py-3">
+				<dt class="text-sm text-muted-foreground">Expires</dt>
+				<dd class="m-0 text-right text-sm font-medium text-foreground">{expiryLabel ?? 'Not reported'}</dd>
+			</div>
+		</dl>
+	</div>
 </section>
 
 <Dialog.Root

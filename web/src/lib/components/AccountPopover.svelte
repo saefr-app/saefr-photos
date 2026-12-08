@@ -103,14 +103,14 @@
 				event.preventDefault();
 				onclose(true);
 			}}
-			class="w-56 gap-0 rounded-xl border border-border bg-popover p-1.5 text-popover-foreground shadow-lg"
+			class="w-56 gap-0 rounded-xl border border-[#d8d8d8] bg-[#ffffff] p-1.5 text-[#171717] shadow-lg dark:border-[#3b3b3b] dark:bg-[#272727] dark:text-[#f2f2f2]"
 			role="dialog"
 			aria-modal="false"
 			aria-label="Account"
 		>
 			<div class="flex items-center gap-2.5 px-2 py-1.5">
 				<Avatar class="size-8 shrink-0">
-					<AvatarFallback class="avatar bg-muted text-foreground">
+					<AvatarFallback class="avatar bg-[#f0f0ef] text-[#303030] dark:bg-[#292a2b] dark:text-[#eeeeee]">
 						{#if user?.role === 'admin'}
 							<IconUserShield size={16} stroke={1.75} aria-hidden="true" />
 						{:else}
@@ -119,16 +119,16 @@
 					</AvatarFallback>
 				</Avatar>
 				<div class="min-w-0 flex-1">
-					<p class="username truncate text-sm font-medium leading-tight text-foreground">
+					<p class="username truncate text-sm font-medium leading-tight text-[#171717] dark:text-[#f2f2f2]">
 						{user?.username ?? 'Account'}
 					</p>
-					<p class="role truncate text-xs leading-tight text-muted-foreground">
+					<p class="role truncate text-xs leading-tight text-[#777777] dark:text-[#a5a5a5]">
 						{roleLabel}
 					</p>
 				</div>
 			</div>
 
-			<Separator class="my-1" />
+			<Separator class="my-1 bg-[#e3e3e3] dark:bg-[#414141]" />
 
 			<div class="flex flex-col gap-0.5">
 				<Button
@@ -136,10 +136,10 @@
 					href="/settings/account"
 					variant="ghost"
 					size="sm"
-					class="h-8 w-full justify-start gap-2 px-2 font-normal"
+					class="h-8 w-full justify-start gap-2 px-2 font-normal text-[#171717] hover:bg-[#f2f2f1] dark:text-[#f2f2f2] dark:hover:bg-[#363636]"
 					onclick={() => onclose(false)}
 				>
-					<IconSettings size={16} stroke={1.75} class="text-muted-foreground" aria-hidden="true" />
+					<IconSettings size={16} stroke={1.75} class="text-[#777777] dark:text-[#a5a5a5]" aria-hidden="true" />
 					<span>Account settings</span>
 				</Button>
 				{#if isAdmin}
@@ -147,22 +147,22 @@
 						href="/settings/users"
 						variant="ghost"
 						size="sm"
-						class="h-8 w-full justify-start gap-2 px-2 font-normal"
+						class="h-8 w-full justify-start gap-2 px-2 font-normal text-[#171717] hover:bg-[#f2f2f1] dark:text-[#f2f2f2] dark:hover:bg-[#363636]"
 						onclick={() => onclose(false)}
 					>
-						<IconTool size={16} stroke={1.75} class="text-muted-foreground" aria-hidden="true" />
+						<IconTool size={16} stroke={1.75} class="text-[#777777] dark:text-[#a5a5a5]" aria-hidden="true" />
 						<span>Administration</span>
 					</Button>
 				{/if}
 			</div>
 
-			<Separator class="my-1" />
+			<Separator class="my-1 bg-[#e3e3e3] dark:bg-[#414141]" />
 
 			<Button
 				type="button"
 				variant="ghost"
 				size="sm"
-				class="sign-out h-8 w-full justify-start gap-2 px-2 font-normal text-muted-foreground hover:text-foreground"
+				class="sign-out h-8 w-full justify-start gap-2 px-2 font-medium text-[#c93b3b] hover:bg-[#c93b3b]/10 hover:text-[#b42c2c] dark:text-[#f07167] dark:hover:bg-[#f07167]/12 dark:hover:text-[#ff857c]"
 				onclick={onsignout}
 				disabled={signingOut}
 			>

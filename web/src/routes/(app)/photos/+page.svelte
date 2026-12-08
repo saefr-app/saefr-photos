@@ -43,7 +43,7 @@
 			return 'Loading memories…';
 		}
 		const count = gallery.items.length;
-		return `${count} ${count === 1 ? 'memory' : 'memories'}`;
+		return `${count} ${count === 1 ? 'memory' : 'memories'} captured`;
 	});
 	const canLoadMore = $derived(
 		gallery.status === 'ready' && gallery.nextCursor !== null

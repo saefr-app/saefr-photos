@@ -308,10 +308,10 @@
 		z-index: 35;
 		right: 24px;
 		bottom: 24px;
-		width: min(360px, calc(100vw - 32px));
-		padding: 12px 16px 16px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-xl);
+		width: min(352px, calc(100vw - 32px));
+		padding: 14px 16px 16px;
+		border: 0;
+		border-radius: 14px;
 		background: var(--popover);
 		color: var(--popover-foreground);
 		box-shadow: var(--shadow-popover);
@@ -326,11 +326,11 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		min-height: 44px;
-		max-width: min(360px, calc(100vw - 32px));
+		min-height: 42px;
+		max-width: min(352px, calc(100vw - 32px));
 		padding: 0 14px;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
+		border: 0;
+		border-radius: 12px;
 		color: var(--popover-foreground);
 		background: var(--popover);
 		box-shadow: var(--shadow-popover);
@@ -390,38 +390,44 @@
 	.head-actions {
 		display: flex;
 		flex: 0 0 auto;
-		margin: -6px -10px 0 0;
+		gap: 2px;
+		margin: -2px -4px 0 0;
 	}
 
 	.icon {
 		display: grid;
 		place-items: center;
-		width: 44px;
-		height: 44px;
+		width: 28px;
+		height: 28px;
 		padding: 0;
 		border: 0;
-		border-radius: var(--radius-md);
+		border-radius: 7px;
 		color: var(--muted-foreground);
 		background: none;
 		cursor: pointer;
+		transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
 	}
 
-	.icon:hover,
+	.icon:hover {
+		background: var(--accent);
+		color: var(--foreground);
+	}
+
 	.inline:hover {
 		color: var(--foreground);
 	}
 
 	.icon.small {
-		width: 44px;
-		height: 44px;
+		width: 28px;
+		height: 28px;
 	}
 
 	.progress {
-		height: 3px;
+		height: 2px;
 		margin-top: 10px;
 		overflow: hidden;
-		border-radius: var(--radius-sm);
-		background: var(--muted);
+		border-radius: 999px;
+		background: var(--hairline);
 	}
 
 	.progress > span {

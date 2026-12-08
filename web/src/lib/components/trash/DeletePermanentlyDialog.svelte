@@ -75,7 +75,7 @@
 		forceMount
 		portalProps={{ disabled: true }}
 		bind:ref={dialog}
-		class="dialog max-w-md"
+		class="dialog max-w-md rounded-2xl border-0 bg-background p-6 shadow-xl dark:bg-card"
 		aria-busy={busy}
 		onEscapeKeydown={(event) => {
 			event.preventDefault();
@@ -100,6 +100,7 @@
 				bind:ref={cancelButton}
 				type="button"
 				variant="outline"
+				class="rounded-lg"
 				disabled={busy}
 				onclick={onCancel}
 			>
@@ -108,6 +109,7 @@
 			<Button
 				type="button"
 				variant="destructive"
+				class="rounded-lg border-0 bg-[#c93b3b] text-white hover:bg-[#b42c2c] dark:bg-[#c93b3b] dark:text-white dark:hover:bg-[#b42c2c]"
 				disabled={busy}
 				aria-busy={busy}
 				onclick={onConfirm}

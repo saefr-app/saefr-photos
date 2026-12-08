@@ -13,10 +13,13 @@
 <Sonner
 	theme={theme.resolved}
 	class="toaster group"
-	style="--normal-bg: var(--popover); --normal-text: var(--popover-foreground); --normal-border: var(--border);"
+	style="--normal-bg: var(--popover); --normal-text: var(--popover-foreground); --normal-border: transparent;"
 	toastOptions={{
 		classes: {
-			toast: 'cn-toast'
+			toast: 'cn-toast !rounded-xl !border-0 !bg-popover !text-popover-foreground !shadow-lg',
+			description: '!text-muted-foreground',
+			actionButton: '!rounded-lg !bg-muted !text-foreground hover:!bg-accent !font-medium !px-3 !h-7 !text-xs',
+			cancelButton: '!rounded-lg !bg-transparent !text-muted-foreground hover:!text-foreground !text-xs'
 		}
 	}}
 	{...restProps}

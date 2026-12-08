@@ -350,8 +350,7 @@
 			{#if canManage}
 				<Button
 					bind:ref={addButton}
-					variant="outline"
-					class="gap-2"
+					class="gap-2 border-0 bg-(--upload-bg) text-(--upload-fg) transition-colors hover:bg-(--upload-hover-bg)"
 					type="button"
 					onclick={openAddDialog}
 				>
@@ -371,7 +370,7 @@
 			</p>
 		{/if}
 
-		<div class="settings-section">
+		<div class="settings-section !mt-6">
 			{#if !session.isAdmin || loadState === 'restricted'}
 				<div class="grid max-w-prose justify-items-start gap-2" role="status">
 					<h2 class="m-0 text-base font-semibold text-foreground">Administrator access required</h2>
@@ -382,17 +381,20 @@
 				</div>
 			{:else if loadState === 'loading'}
 				<p class="sr-only" role="status">Loading users…</p>
-				<div class="m-0 list-none p-0" aria-hidden="true">
-					<Separator />
+				<div class="m-0 list-none overflow-hidden rounded-xl bg-muted/45 p-0 dark:bg-card" aria-hidden="true">
 					{#each [0, 1, 2, 3] as row (row)}
-						<div class="flex min-h-14 items-center gap-3 py-2">
+						{#if row > 0}
+							<div class="px-4">
+								<Separator class="bg-(--hairline)" />
+							</div>
+						{/if}
+						<div class="flex min-h-14 items-center gap-3 px-4 py-2">
 							<span class="size-8 animate-pulse rounded-full bg-muted"></span>
 							<span class="grid flex-1 gap-1.5">
 								<span class="h-2.5 w-3/5 animate-pulse rounded-xs bg-muted"></span>
 								<span class="h-2.5 w-1/3 animate-pulse rounded-xs bg-muted"></span>
 							</span>
 						</div>
-						<Separator />
 					{/each}
 				</div>
 			{:else if loadState === 'error'}
@@ -406,11 +408,17 @@
 			{:else if visibleUsers.length === 0}
 				<p class="m-0 text-sm text-muted-foreground">No user accounts to show.</p>
 			{:else}
-				<Separator />
-				<ul class="m-0 list-none p-0">
-					{#each visibleUsers as user (user.id)}
-						<li
-							class="user-row focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+				<div class="overflow-hidden rounded-xl bg-muted/45 dark:bg-card">
+					<ul class="m-0 list-none p-0">
+						{#each visibleUsers as user, i (user.id)}
+							{#if i > 0}
+								<div class="px-4">
+									<Separator class="bg-(--hairline)" />
+								</div>
+							{/if}
+							<li
+								class="user-row focus-visible:rounded-md focus-visible:outline-2 focus-visible:outline-ring"
+								class:opacity-55={user.status === 'disabled'}
 							id={`user-row-${user.id}`}
 							tabindex="-1"
 						>
@@ -483,9 +491,9 @@
 								</p>
 							{/if}
 						</li>
-						<Separator />
 					{/each}
 				</ul>
+				</div>
 
 				{#if loadMoreError}
 					<div class="mt-5 flex flex-wrap items-center gap-3 text-sm text-destructive" role="alert">
@@ -687,7 +695,7 @@
 		align-items: center;
 		gap: 12px;
 		min-height: 56px;
-		padding: 8px 0;
+		padding: 10px 16px;
 		transition: background-color 100ms var(--ease-out);
 	}
 

@@ -1,6 +1,6 @@
 <script lang="ts">
-	import IconArrowLeft from '@tabler/icons-svelte/icons/arrow-left';
-	import IconArrowRight from '@tabler/icons-svelte/icons/arrow-right';
+	import IconChevronLeft from '@tabler/icons-svelte/icons/chevron-left';
+	import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right';
 	import IconDownload from '@tabler/icons-svelte/icons/download';
 	import IconInfoCircle from '@tabler/icons-svelte/icons/info-circle';
 	import IconLoader from '@tabler/icons-svelte/icons/loader';
@@ -8,6 +8,7 @@
 	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import IconRestore from '@tabler/icons-svelte/icons/restore';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
+	import IconTrashX from '@tabler/icons-svelte/icons/trash-x';
 	import IconX from '@tabler/icons-svelte/icons/x';
 	import { goto } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
@@ -72,6 +73,7 @@
 	let originalNonce = $state(0);
 	let actionBusy = $state(false);
 	let actionError = $state('');
+	let hoverZone = $state<'left' | 'right' | 'none'>('none');
 
 	let requestEpoch = 0;
 	let previousId: string | undefined;
@@ -252,6 +254,21 @@
 			replace: true,
 			reset: false
 		});
+	}
+
+	function onStagePointerMove(event: PointerEvent): void {
+		if (event.pointerType === 'touch') return;
+		const target = event.currentTarget as HTMLElement;
+		const rect = target.getBoundingClientRect();
+		if (rect.width <= 0) return;
+		const ratio = (event.clientX - rect.left) / rect.width;
+		if (ratio <= 0.28) hoverZone = 'left';
+		else if (ratio >= 0.72) hoverZone = 'right';
+		else hoverZone = 'none';
+	}
+
+	function onStagePointerLeave(): void {
+		hoverZone = 'none';
 	}
 
 	function openInfo() {
@@ -666,7 +683,7 @@
 						disabled={actionBusy}
 						onclick={requestPermanentDelete}
 					>
-						<IconTrash size={22} stroke={2} aria-hidden="true" />
+						<IconTrashX size={22} stroke={2} aria-hidden="true" />
 					</button>
 				{/if}
 			</div>
@@ -712,15 +729,21 @@
 			<p>Loading photo…</p>
 		</div>
 	{:else}
-		<div class="stage-wrap">
+		<div
+			class="stage-wrap"
+			role="presentation"
+			onpointermove={onStagePointerMove}
+			onpointerleave={onStagePointerLeave}
+		>
 			{#if previous && !infoOpen}
 				<button
 					type="button"
 					class="nav-arrow previous"
+					class:visible={hoverZone === 'left'}
 					aria-label="Previous photo"
 					onclick={() => goTo(previous)}
 				>
-					<IconArrowLeft size={24} stroke={2} aria-hidden="true" />
+					<IconChevronLeft size={24} stroke={2} aria-hidden="true" />
 				</button>
 			{/if}
 
@@ -739,10 +762,11 @@
 				<button
 					type="button"
 					class="nav-arrow next"
+					class:visible={hoverZone === 'right'}
 					aria-label="Next photo"
 					onclick={() => goTo(next)}
 				>
-					<IconArrowRight size={24} stroke={2} aria-hidden="true" />
+					<IconChevronRight size={24} stroke={2} aria-hidden="true" />
 				</button>
 			{/if}
 
@@ -833,9 +857,14 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
-		min-height: calc(68px + env(safe-area-inset-top));
-		padding: env(safe-area-inset-top) 16px 12px 16px;
-		background: transparent;
+		min-height: calc(76px + env(safe-area-inset-top));
+		padding: env(safe-area-inset-top) 16px 16px 16px;
+		background: linear-gradient(
+			to bottom,
+			rgba(0, 0, 0, 0.34) 0%,
+			rgba(0, 0, 0, 0.12) 55%,
+			rgba(0, 0, 0, 0) 100%
+		);
 		pointer-events: none;
 	}
 
@@ -888,23 +917,32 @@
 		top: 50%;
 		display: grid;
 		place-items: center;
-		width: 42px;
-		height: 42px;
+		width: 44px;
+		height: 44px;
 		padding: 0;
 		border: 0;
-		background: transparent;
+		border-radius: 9999px;
+		background: rgba(20, 20, 22, 0.6);
 		color: #ffffff;
-		opacity: 0.9;
-		filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+		backdrop-filter: blur(6px);
+		opacity: 0;
+		pointer-events: none;
 		cursor: pointer;
 		transform: translateY(-50%);
-		transition: opacity var(--duration-fast) var(--ease-out);
+		transition:
+			opacity 160ms var(--ease-out),
+			background-color 140ms var(--ease-out);
+	}
+
+	.nav-arrow.visible,
+	.nav-arrow:focus-visible {
+		opacity: 1;
+		pointer-events: auto;
 	}
 
 	.nav-arrow:hover {
-		background: transparent;
+		background: rgba(20, 20, 22, 0.82);
 		color: #ffffff;
-		opacity: 1;
 	}
 
 	.previous {

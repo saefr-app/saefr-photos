@@ -187,19 +187,20 @@
 		<p>Update your password and manage your signed-in devices.</p>
 	</div>
 
-	<section class="settings-section">
+	<section class="settings-section !mt-6">
 		<h2>Password</h2>
 		<p class="section-helper">
 			Changing your password signs you out on all devices.
 		</p>
-		<form
-			class="settings-form"
-			onsubmit={(event) => {
-				event.preventDefault();
-				void changePassword();
-			}}
-			novalidate
-		>
+		<div class="rounded-xl bg-muted/45 p-4 dark:bg-card">
+			<form
+				class="settings-form !gap-3.5"
+				onsubmit={(event) => {
+					event.preventDefault();
+					void changePassword();
+				}}
+				novalidate
+			>
 			<div class="field">
 				<label for="security-current-password">Current password</label>
 				<div class="input-wrap">
@@ -307,20 +308,32 @@
 
 			<div>
 				<Button
-					class="btn-primary"
+					class="btn-primary disabled:opacity-100"
 					type="submit"
 					disabled={!canSubmitPassword}
 				>
 					{changing ? 'Changing password…' : 'Change password'}
 				</Button>
 			</div>
-		</form>
+			</form>
+		</div>
 	</section>
 
-	<Separator class="my-8" />
-
-	<section class="settings-section !mt-0" id="devices">
-		<h2>Signed-in devices</h2>
+	<section class="settings-section !mt-7" id="devices">
+		<div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+			<h2 class="!m-0">Signed-in devices</h2>
+			<Button
+				bind:ref={logoutButton}
+				type="button"
+				variant="outline"
+				size="sm"
+				class="btn-secondary gap-1.5 hover:border-destructive/75 hover:bg-transparent hover:text-destructive dark:hover:border-destructive/75 dark:hover:bg-input/30 dark:hover:text-destructive"
+				onclick={() => (logoutOpen = true)}
+			>
+				<IconLogout size={15} stroke={1.75} aria-hidden="true" />
+				<span>Log out all devices</span>
+			</Button>
+		</div>
 
 		{#if sessionsState === 'loading'}
 			<div class="flex items-center gap-2.5 text-sm text-muted-foreground" role="status" aria-live="polite">
@@ -342,43 +355,53 @@
 				</Button>
 			</div>
 		{:else}
-			<Separator />
-			<ul class="m-0 list-none p-0" aria-live="polite">
-				{#each sessions as item (item.id)}
-					<li class="device-row">
-						<span class="inline-flex items-center justify-center text-muted-foreground" aria-hidden="true">
-							<IconDeviceDesktop size={20} stroke={1.75} />
-						</span>
-						<div class="grid min-w-0 gap-0.5">
-							<div class="flex min-w-0 items-center gap-2">
-								<strong class="text-sm font-medium text-foreground">
-									{item.current ? 'Current browser' : 'Other device'}
-								</strong>
-								{#if item.current}
-									<Badge variant="secondary">This device</Badge>
-								{/if}
+			<div class="overflow-hidden rounded-xl bg-muted/45 dark:bg-card">
+				<ul class="m-0 list-none p-0" aria-live="polite">
+					{#each sessions as item, i (item.id)}
+						{#if i > 0}
+							<div class="px-4">
+								<Separator class="bg-(--hairline)" />
 							</div>
-							<p class="m-0 text-xs text-muted-foreground">
-								Created {formatDate(item.createdAt)} · Expires {formatDate(item.expiresAt)}
-							</p>
-						</div>
-						{#if !item.current}
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								onclick={() => revokeDevice(item)}
-								disabled={pendingSessionId === item.id}
-							>
-								{pendingSessionId === item.id ? 'Revoking…' : 'Revoke'}
-							</Button>
 						{/if}
-					</li>
-					<Separator />
-				{:else}
-					<li class="py-4 text-sm text-muted-foreground">No active devices to show.</li>
-				{/each}
-			</ul>
+						<li class="device-row">
+							<span class="inline-flex items-center justify-center text-muted-foreground" aria-hidden="true">
+								<IconDeviceDesktop size={20} stroke={1.75} />
+							</span>
+							<div class="grid min-w-0 gap-0.5">
+								<div class="flex min-w-0 items-center gap-2">
+									<strong class="text-sm font-medium text-foreground">
+										{item.current ? 'Current browser' : 'Other device'}
+									</strong>
+									{#if item.current}
+										<Badge
+											variant="secondary"
+											class="border-0 bg-primary/14 text-primary dark:bg-primary/22 dark:text-[#7da7de]"
+										>
+											This device
+										</Badge>
+									{/if}
+								</div>
+								<p class="m-0 text-xs text-muted-foreground">
+									Created {formatDate(item.createdAt)} · Expires {formatDate(item.expiresAt)}
+								</p>
+							</div>
+							{#if !item.current}
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onclick={() => revokeDevice(item)}
+									disabled={pendingSessionId === item.id}
+								>
+									{pendingSessionId === item.id ? 'Revoking…' : 'Revoke'}
+								</Button>
+							{/if}
+						</li>
+					{:else}
+						<li class="px-4 py-4 text-sm text-muted-foreground">No active devices to show.</li>
+					{/each}
+				</ul>
+			</div>
 
 			{#if sessionNotice}
 				<p
@@ -390,19 +413,6 @@
 				</p>
 			{/if}
 		{/if}
-
-		<div class="mt-5">
-			<Button
-				bind:ref={logoutButton}
-				type="button"
-				variant="outline"
-				class="btn-secondary gap-2"
-				onclick={() => (logoutOpen = true)}
-			>
-				<IconLogout size={16} stroke={1.75} aria-hidden="true" />
-				<span>Log out all devices</span>
-			</Button>
-		</div>
 	</section>
 </section>
 
@@ -454,7 +464,7 @@
 		align-items: center;
 		gap: 12px;
 		min-height: 56px;
-		padding: 10px 0;
+		padding: 10px 16px;
 	}
 
 	@media (max-width: 599px) {

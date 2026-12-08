@@ -34,7 +34,7 @@
 					class={cn(
 						'settings-link h-9 w-full justify-start rounded-[9px] border-0 px-3 text-sm transition-colors',
 						active
-							? 'active bg-(--nav-active-bg) font-medium text-foreground hover:bg-(--nav-active-bg)'
+							? 'active !bg-[#f7f7f6] font-medium text-foreground hover:!bg-[#f7f7f6] dark:!bg-(--nav-active-bg) dark:hover:!bg-(--nav-active-bg)'
 							: 'font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
 					)}
 					aria-current={active ? 'page' : undefined}
@@ -52,7 +52,7 @@
 					class={cn(
 						'settings-link h-9 w-full justify-start rounded-[9px] border-0 px-3 text-sm transition-colors',
 						adminActive
-							? 'active bg-(--nav-active-bg) font-medium text-foreground hover:bg-(--nav-active-bg)'
+							? 'active !bg-[#f7f7f6] font-medium text-foreground hover:!bg-[#f7f7f6] dark:!bg-(--nav-active-bg) dark:hover:!bg-(--nav-active-bg)'
 							: 'font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
 					)}
 					aria-current={adminActive ? 'page' : undefined}
@@ -80,6 +80,8 @@
 	}
 
 	.settings-nav {
+		position: sticky;
+		top: 46px;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
@@ -94,6 +96,8 @@
 		}
 
 		.settings-nav {
+			position: static;
+			top: auto;
 			flex-flow: row wrap;
 			align-items: center;
 			gap: 4px;
