@@ -160,9 +160,9 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 <Tooltip.Provider delayDuration={300}>
-	<div class="shell flex h-dvh overflow-hidden bg-background text-foreground">
+	<div class="shell flex h-dvh overflow-hidden bg-card text-foreground">
 		<aside
-			class="sidebar flex shrink-0 flex-col border-r border-border bg-card px-3 py-3.5"
+			class="sidebar flex shrink-0 flex-col bg-card px-3 py-3.5"
 			aria-label="Primary navigation"
 		>
 			<div class="sidebar-top min-h-0 flex-initial overflow-y-auto">
@@ -311,14 +311,14 @@
 			onsignout={() => void signOut()}
 		/>
 
-		<div class="panel-wrap relative flex min-h-0 min-w-0 flex-1">
+		<div class="panel-wrap relative flex min-h-0 min-w-0 flex-1 py-3.5 pr-3.5 pl-0">
 			<main
 				bind:this={mainEl}
-				class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain bg-background"
+				class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-[var(--r-xl)] border border-border bg-background"
 				class:scrubber-active={scrubberActive}
 				onscroll={onMainScroll}
 			>
-				<header class="panel-strip sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-background px-6">
+				<header class="panel-strip sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-background pr-4 pl-6">
 					<span class="strip-title min-w-0 truncate text-base font-medium text-foreground">
 						{displayStripTitle}
 					</span>
@@ -329,7 +329,7 @@
 					{/if}
 				</header>
 
-				<div class="panel-body px-6 pt-4 pb-10">
+				<div class="panel-body px-6 pt-1 pb-9">
 					{@render children()}
 				</div>
 			</main>
@@ -375,16 +375,22 @@
 
 	.panel-overlay {
 		position: absolute;
-		top: 56px;
-		right: 0;
-		bottom: 0;
+		top: 59px;
+		right: 15px;
+		bottom: 15px;
 		left: 0;
 		z-index: 15;
 		pointer-events: none;
 	}
 
 	main {
-		scroll-padding-top: 56px;
+		scroll-padding-top: 44px;
+	}
+
+	@supports (corner-shape: squircle) {
+		main {
+			corner-shape: squircle;
+		}
 	}
 
 	@media (min-width: 768px) {
@@ -460,15 +466,15 @@
 		}
 
 		.panel-wrap {
-			padding-bottom: calc(64px + env(safe-area-inset-bottom));
+			padding: 6px 6px calc(64px + env(safe-area-inset-bottom));
 		}
 
 		.panel-strip {
-			padding-inline: 14px;
+			padding-inline: 12px 6px;
 		}
 
 		.panel-body {
-			padding: 10px 14px 24px;
+			padding: 4px 12px 24px;
 		}
 	}
 </style>
