@@ -234,7 +234,7 @@
 				<div class="sidebar-footer flex shrink-0 flex-col pt-2">
 					<Button
 						type="button"
-						class="upload-btn relative h-9 w-full justify-center gap-2 overflow-hidden rounded-[10px] border-0 bg-primary text-primary-foreground transition-none hover:bg-primary active:translate-y-0"
+						class="upload-btn relative h-9 w-full justify-center gap-2 overflow-hidden rounded-[10px] border-0 bg-(--upload-bg) text-(--upload-fg) transition-none hover:bg-(--upload-bg) active:translate-y-0"
 						aria-label={uploadActive ? `Uploading ${upload.completed} of ${upload.total}` : 'Upload'}
 						disabled={!assetsAvailable}
 						title={assetsAvailable ? undefined : 'Uploads are unavailable for this account'}
@@ -392,13 +392,13 @@
 		bottom: 0;
 		left: 0;
 		height: 2px;
-		background: color-mix(in oklab, var(--primary-foreground) 28%, transparent);
+		background: color-mix(in oklab, var(--upload-fg) 28%, transparent);
 	}
 
 	.upload-progress > span {
 		display: block;
 		height: 100%;
-		background: var(--primary-foreground);
+		background: var(--upload-fg);
 		transition: width 150ms var(--ease-out);
 	}
 

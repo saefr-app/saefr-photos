@@ -18,8 +18,10 @@
 	--card-foreground: oklch(0.145 0 0);
 	--popover: oklch(1 0 0);
 	--popover-foreground: oklch(0.145 0 0);
-	--primary: oklch(0.546 0.245 262.881);
+	--primary: #3b5f95;
 	--primary-foreground: oklch(0.985 0 0);
+	--upload-bg: #c2e7ff;
+	--upload-fg: #001d35;
 	--secondary: oklch(0.946 0.002 68);
 	--secondary-foreground: oklch(0.205 0 0);
 	--muted: oklch(0.946 0.002 68);
@@ -30,7 +32,7 @@
 	--destructive-foreground: oklch(0.985 0 0);
 	--border: oklch(0.892 0.002 68);
 	--input: oklch(0.892 0.002 68);
-	--ring: oklch(0.546 0.245 262.881);
+	--ring: #3b5f95;
 
 	/* Recessed outer frame & navigation rail (#eeedec in light mode) */
 	--sidebar: oklch(0.946 0.002 68);
@@ -70,9 +72,9 @@
 	--nav-hover-bg: var(--sidebar-accent);
 	--nav-active-bg: var(--background);
 	--nav-active-fg: var(--foreground);
-	--accent-hover: oklch(0.488 0.243 264.376);
+	--accent-hover: #325180;
 	--accent-fg: var(--primary);
-	--accent-subtle: oklch(0.546 0.245 262.881 / 0.1);
+	--accent-subtle: color-mix(in oklab, var(--primary) 12%, transparent);
 	--on-accent: var(--primary-foreground);
 	--danger: var(--destructive);
 	--shadow-popover: 0 8px 24px oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);
@@ -109,8 +111,10 @@
 	--card-foreground: oklch(0.985 0 0);
 	--popover: oklch(0.248 0 0);
 	--popover-foreground: oklch(0.985 0 0);
-	--primary: oklch(0.623 0.214 259.815);
-	--primary-foreground: oklch(0.985 0 0);
+	--primary: #6889ba;
+	--primary-foreground: oklch(0.145 0 0);
+	--upload-bg: #004a77;
+	--upload-fg: #c2e7ff;
 	--secondary: oklch(0.285 0 0);
 	--secondary-foreground: oklch(0.985 0 0);
 	--muted: oklch(0.285 0 0);
@@ -121,7 +125,7 @@
 	--destructive-foreground: oklch(0.985 0 0);
 	--border: oklch(0.32 0 0);
 	--input: oklch(0.32 0 0);
-	--ring: oklch(0.623 0.214 259.815);
+	--ring: #6889ba;
 
 	--sidebar: oklch(0.248 0 0);
 	--sidebar-foreground: oklch(0.88 0 0);
@@ -158,9 +162,9 @@
 	--nav-hover-bg: var(--sidebar-accent);
 	--nav-active-bg: #37393b;
 	--nav-active-fg: var(--foreground);
-	--accent-hover: oklch(0.66 0.2 259.815);
+	--accent-hover: #7997c4;
 	--accent-fg: var(--primary);
-	--accent-subtle: oklch(0.623 0.214 259.815 / 0.14);
+	--accent-subtle: color-mix(in oklab, var(--primary) 16%, transparent);
 	--on-accent: var(--primary-foreground);
 	--danger: var(--destructive);
 	--shadow-popover: 0 12px 32px oklch(0 0 0 / 0.45), 0 2px 6px oklch(0 0 0 / 0.25);
