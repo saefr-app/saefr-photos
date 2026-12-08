@@ -182,7 +182,6 @@
 	title="Pending deletions"
 	pageTitle="Pending deletions"
 	pageSubtitle="Deletions accepted by the server awaiting storage confirmation."
-	breadcrumbTrail={['Trash', 'Pending deletions']}
 	active="trash"
 >
 	{#snippet pageActions()}

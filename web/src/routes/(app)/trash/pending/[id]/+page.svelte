@@ -153,11 +153,7 @@
 	<title>{receipt ? `Receipt ${receipt.asset_id}` : 'Deletion receipt'} · Saefr</title>
 </svelte:head>
 
-<GalleryShell
-	title="Deletion receipt"
-	breadcrumbTrail={['Trash', 'Pending deletions', 'Receipt']}
-	active="trash"
->
+<GalleryShell title="Deletion receipt" active="trash">
 	<p class="back">
 		<a href="/trash/pending">
 			<IconArrowLeft size={16} stroke={1.75} aria-hidden="true" />

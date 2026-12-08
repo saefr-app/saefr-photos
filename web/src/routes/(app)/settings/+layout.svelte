@@ -15,13 +15,6 @@
 	] as const;
 
 	const path = $derived(page.url.pathname);
-	const currentLabel = $derived.by(() => {
-		if (path.startsWith('/settings/appearance')) return 'Appearance';
-		if (path.startsWith('/settings/security')) return 'Security';
-		if (path.startsWith('/settings/sessions')) return 'Sessions';
-		if (path.startsWith('/settings/users')) return 'Administration';
-		return 'Account';
-	});
 
 	function isActive(href: string): boolean {
 		return path === href || path.startsWith(`${href}/`);
@@ -30,7 +23,7 @@
 
 <svelte:head><title>Settings · Saefr</title></svelte:head>
 
-<GalleryShell title="Settings" breadcrumbTrail={['Settings', currentLabel]} active="settings">
+<GalleryShell title="Settings" active="settings">
 	<div class="settings-layout">
 		<nav class="settings-nav" aria-label="Settings sections">
 			{#each primarySections as section (section.href)}

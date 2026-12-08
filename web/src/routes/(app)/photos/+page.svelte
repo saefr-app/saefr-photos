@@ -12,15 +12,10 @@
 	import { gallery } from '#lib/gallery/gallery.svelte';
 	import { gridDensity } from '#lib/gallery/grid-density.svelte';
 	import { layout } from '#lib/gallery/layout.svelte';
-	import {
-		TIMELINE_GROUPING_OPTIONS,
-		type TimelineGrouping
-	} from '#lib/gallery/timeline-grouping';
 	import { timelineGrouping } from '#lib/gallery/timeline-grouping.svelte';
 	import { groupAssetsByTimeline } from '#lib/gallery/timeline-groups';
 	import { session } from '#lib/session';
 	import { upload } from '#lib/upload/upload.svelte';
-	import { cn } from '#lib/utils';
 
 	const groups = $derived(
 		groupAssetsByTimeline(gallery.items, timelineGrouping.preference)
@@ -44,15 +39,6 @@
 	const canLoadMore = $derived(
 		gallery.status === 'ready' && gallery.nextCursor !== null
 	);
-	const pageSubtitle = $derived.by(() => {
-		if (!assetsAvailable) return 'Library access restricted';
-		if (gallery.status === 'error') return 'Could not load photos';
-		if (!gallery.hasLoaded) return 'Loading library…';
-		const count = gallery.items.length;
-		const noun = count === 1 ? 'photo' : 'photos';
-		const viewLabel = layout.preference === 'justified' ? 'Mosaic' : 'Grid';
-		return `${count} ${noun} · ${viewLabel} view`;
-	});
 
 	let mainEl = $state<HTMLElement | null>(null);
 	let scrubberActive = $state(false);
@@ -267,8 +253,6 @@
 <GalleryShell
 	title="Photos"
 	{stripTitle}
-	pageTitle="Photos"
-	{pageSubtitle}
 	active="photos"
 	showLayoutToggle={true}
 	showGroupBy={true}
@@ -276,66 +260,6 @@
 	bind:mainEl
 	onscroll={updatePinnedGroup}
 >
-	{#snippet pageActions()}
-		{#if assetsAvailable && gallery.items.length > 0}
-			<div
-				role="group"
-				aria-label="Layout mode"
-				class="flex rounded-[10px] border border-border bg-muted p-[3px]"
-			>
-				<button
-					type="button"
-					aria-pressed={layout.preference === 'square'}
-					onclick={() => layout.set('square')}
-					class={cn(
-						'h-7 cursor-pointer rounded-[7px] border px-2.5 text-[13px] transition-colors',
-						layout.preference === 'square'
-							? 'border-border bg-background font-medium text-foreground shadow-2xs'
-							: 'border-transparent text-muted-foreground hover:text-foreground'
-					)}
-				>
-					Grid
-				</button>
-				<button
-					type="button"
-					aria-pressed={layout.preference === 'justified'}
-					onclick={() => layout.set('justified')}
-					class={cn(
-						'h-7 cursor-pointer rounded-[7px] border px-2.5 text-[13px] transition-colors',
-						layout.preference === 'justified'
-							? 'border-border bg-background font-medium text-foreground shadow-2xs'
-							: 'border-transparent text-muted-foreground hover:text-foreground'
-					)}
-				>
-					Mosaic
-				</button>
-			</div>
-
-			<div
-				role="group"
-				aria-label="Group timeline by"
-				class="hidden rounded-[10px] border border-border bg-muted p-[3px] sm:flex"
-			>
-				{#each TIMELINE_GROUPING_OPTIONS as option (option.value)}
-					{@const active = timelineGrouping.preference === option.value}
-					<button
-						type="button"
-						aria-pressed={active}
-						onclick={() => timelineGrouping.set(option.value as TimelineGrouping)}
-						class={cn(
-							'h-7 cursor-pointer rounded-[7px] border px-2.5 text-[13px] transition-colors',
-							active
-								? 'border-border bg-background font-medium text-foreground shadow-2xs'
-								: 'border-transparent text-muted-foreground hover:text-foreground'
-						)}
-					>
-						{option.label}
-					</button>
-				{/each}
-			</div>
-		{/if}
-	{/snippet}
-
 	{#snippet overlay()}
 		{#if assetsAvailable && gallery.status === 'ready'}
 			<TimelineScrubber

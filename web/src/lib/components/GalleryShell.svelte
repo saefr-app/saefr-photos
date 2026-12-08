@@ -1,10 +1,7 @@
 <script lang="ts">
-	import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right';
-	import IconMoon from '@tabler/icons-svelte/icons/moon';
 	import IconPhoto from '@tabler/icons-svelte/icons/photo';
 	import IconSelector from '@tabler/icons-svelte/icons/selector';
 	import IconSettings from '@tabler/icons-svelte/icons/settings';
-	import IconSun from '@tabler/icons-svelte/icons/sun';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
 	import IconUpload from '@tabler/icons-svelte/icons/upload';
 	import { goto } from '$app/navigation';
@@ -17,8 +14,6 @@
 	import { cn } from '#lib/utils';
 	import saefrLogo from '#lib/assets/saefr-logo.png';
 	import { session } from '#lib/session';
-	import { theme } from '#lib/theme';
-	import { trash } from '#lib/trash/trash.svelte';
 	import { upload } from '#lib/upload/upload.svelte';
 	import AccountPopover from './AccountPopover.svelte';
 	import UploadPanel from './upload/UploadPanel.svelte';
@@ -31,7 +26,6 @@
 		stripTitle?: string;
 		pageTitle?: string;
 		pageSubtitle?: string;
-		breadcrumbTrail?: readonly string[];
 		active?: NavKey;
 		showLayoutToggle?: boolean;
 		showGroupBy?: boolean;
@@ -57,7 +51,6 @@
 		stripTitle,
 		pageTitle,
 		pageSubtitle,
-		breadcrumbTrail,
 		active = 'photos',
 		showLayoutToggle = false,
 		showGroupBy = false,
@@ -93,12 +86,6 @@
 		return state.status !== 'authenticated' || state.assetsAvailable;
 	});
 	const displayStripTitle = $derived(stripTitle ?? title);
-	const crumbs = $derived(
-		breadcrumbTrail && breadcrumbTrail.length > 0 ? breadcrumbTrail : [title]
-	);
-	const trashCount = $derived(
-		trash.belongsToCurrentUser && trash.hasLoaded ? trash.items.length : 0
-	);
 	const uploadActive = $derived(upload.active && upload.total > 0);
 	const uploadPercent = $derived(
 		upload.total === 0 ? 0 : Math.round((upload.completed / upload.total) * 100)
@@ -138,10 +125,6 @@
 		accountOpen = !accountOpen;
 	}
 
-	function toggleQuickTheme() {
-		theme.set(theme.resolved === 'dark' ? 'light' : 'dark');
-	}
-
 	function onMainScroll(event: Event) {
 		onscroll?.(event.currentTarget as HTMLElement);
 	}
@@ -179,14 +162,14 @@
 				class="sidebar flex h-full flex-col px-1.5 py-2.5"
 				aria-label="Primary navigation"
 			>
-				<div class="brand-row mb-4">
-					<div class="brand flex h-[52px] w-full items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 text-foreground shadow-2xs select-none">
-						<span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background" aria-hidden="true">
-							<img class="brand-logo block h-4 w-5 object-contain" src={saefrLogo} alt="" width="20" height="16" />
+				<div class="brand-row mb-3">
+					<div class="brand flex h-10 w-full items-center gap-2.5 bg-transparent px-2.5 text-lg tracking-tight text-foreground select-none">
+						<span class="inline-flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
+							<img class="brand-logo block h-5 w-[26px] object-contain" src={saefrLogo} alt="" width="26" height="20" />
 						</span>
-						<span class="min-w-0 flex-1">
-							<span class="brand-name block truncate text-sm font-semibold leading-tight tracking-tight text-foreground">Saefr</span>
-							<span class="block truncate text-xs leading-4 text-muted-foreground">Private library</span>
+						<span class="brand-name truncate">
+							<strong class="font-bold">Saefr</strong>
+							<span class="font-normal">Photos</span>
 						</span>
 					</div>
 				</div>
@@ -215,11 +198,6 @@
 										<Icon size={17} stroke={2} />
 									</span>
 									<span class="nav-label flex-1 truncate">{item.label}</span>
-									{#if item.key === 'trash' && trashCount > 0}
-										<span class="grid h-[18px] min-w-[18px] place-items-center rounded-[5px] border border-border bg-muted px-1 text-[11px] font-medium text-muted-foreground tabular-nums">
-											{trashCount}
-										</span>
-									{/if}
 								</a>
 							{/each}
 						</div>
@@ -336,66 +314,32 @@
 		)}
 		onscroll={onMainScroll}
 	>
-		<header class="panel-strip sticky top-0 z-20 flex h-13 shrink-0 items-center gap-2.5 border-b border-border bg-background pr-4 pl-3.5">
-			<Sidebar.Trigger
-				class="size-7 shrink-0 rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground"
-				aria-label="Toggle navigation"
-			/>
-			<span aria-hidden="true" class="h-4 w-px shrink-0 bg-border"></span>
-			<nav aria-label="Breadcrumb" class="min-w-0">
-				<ol class="m-0 flex list-none items-center gap-1.5 p-0 text-[13.5px]">
-					<li class="hidden text-muted-foreground sm:block">Saefr</li>
-					<li aria-hidden="true" class="hidden text-muted-foreground/60 sm:block">
-						<IconChevronRight size={14} stroke={1.75} />
-					</li>
-					{#each crumbs as crumb, idx (idx)}
-						{#if idx < crumbs.length - 1}
-							<li class="truncate text-muted-foreground">{crumb}</li>
-							<li aria-hidden="true" class="text-muted-foreground/60">
-								<IconChevronRight size={14} stroke={1.75} />
-							</li>
-						{:else}
-							<li aria-current="page" class="truncate font-medium text-foreground">
-								{crumb}
-							</li>
-						{/if}
-					{/each}
-				</ol>
-			</nav>
-
-			<div class="strip-actions ms-auto flex shrink-0 items-center gap-2">
-				<span class="inline-flex h-7 items-center rounded-full border border-border bg-muted px-2.5 text-xs font-medium text-foreground">
-					<span class="strip-title max-w-44 truncate">{displayStripTitle}</span>
+		<header class="panel-strip sticky top-0 z-20 flex h-11 shrink-0 items-center justify-between gap-3 bg-background pr-4 pl-6">
+			<div class="flex min-w-0 items-center gap-2">
+				<Sidebar.Trigger
+					class="size-7 shrink-0 rounded-[7px] text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
+					aria-label="Open navigation"
+				/>
+				<span class="strip-title min-w-0 truncate text-base font-medium text-foreground">
+					{displayStripTitle}
 				</span>
-				<Button
-					type="button"
-					variant="outline"
-					size="icon-sm"
-					class="size-8 rounded-[9px] border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
-					aria-label={theme.resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-					onclick={toggleQuickTheme}
-				>
-					{#if theme.resolved === 'dark'}
-						<IconSun size={16} stroke={1.75} aria-hidden="true" />
-					{:else}
-						<IconMoon size={16} stroke={1.75} aria-hidden="true" />
-					{/if}
-				</Button>
-				{#if showLayoutToggle}
-					<ViewOptionsMenu {showGroupBy} />
-				{/if}
 			</div>
+			{#if showLayoutToggle}
+				<div class="strip-actions relative flex shrink-0 items-center gap-1.5">
+					<ViewOptionsMenu {showGroupBy} />
+				</div>
+			{/if}
 		</header>
 
 		{#if overlay}
-			<div class="panel-overlay pointer-events-none sticky top-13 right-0 z-15 h-0 overflow-visible">
-				<div class="relative h-[calc(100dvh-76px)] w-full">
+			<div class="panel-overlay pointer-events-none sticky top-11 right-0 z-15 h-0 overflow-visible">
+				<div class="relative h-[calc(100dvh-68px)] w-full">
 					{@render overlay()}
 				</div>
 			</div>
 		{/if}
 
-		<div class="panel-body px-6 pt-5 pb-10">
+		<div class="panel-body px-6 pt-1 pb-9">
 			{#if pageTitle || pageActions}
 				<div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
 					{#if pageTitle}
@@ -451,7 +395,7 @@
 	}
 
 	:global(.panel-inset) {
-		scroll-padding-top: 52px;
+		scroll-padding-top: 44px;
 	}
 
 	@media (min-width: 768px) {
@@ -476,8 +420,12 @@
 	}
 
 	@media (max-width: 639px) {
+		.panel-strip {
+			padding-inline: 14px 10px;
+		}
+
 		.panel-body {
-			padding: 16px 14px 28px;
+			padding: 4px 14px 28px;
 		}
 	}
 </style>
