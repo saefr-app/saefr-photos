@@ -1,22 +1,26 @@
 <script lang="ts">
+	import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right';
+	import IconMoon from '@tabler/icons-svelte/icons/moon';
 	import IconPhoto from '@tabler/icons-svelte/icons/photo';
 	import IconSelector from '@tabler/icons-svelte/icons/selector';
 	import IconSettings from '@tabler/icons-svelte/icons/settings';
+	import IconSun from '@tabler/icons-svelte/icons/sun';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
 	import IconUpload from '@tabler/icons-svelte/icons/upload';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { onMount, type Snippet } from 'svelte';
+	import type { Snippet } from 'svelte';
 	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
 	import { Button } from '#lib/components/ui/button';
 	import { Separator } from '#lib/components/ui/separator';
-	import * as Tooltip from '#lib/components/ui/tooltip';
+	import * as Sidebar from '#lib/components/ui/sidebar';
 	import { cn } from '#lib/utils';
 	import saefrLogo from '#lib/assets/saefr-logo.png';
 	import { session } from '#lib/session';
+	import { theme } from '#lib/theme';
+	import { trash } from '#lib/trash/trash.svelte';
 	import { upload } from '#lib/upload/upload.svelte';
 	import AccountPopover from './AccountPopover.svelte';
-	import MobileNav from './MobileNav.svelte';
 	import UploadPanel from './upload/UploadPanel.svelte';
 	import ViewOptionsMenu from './ViewOptionsMenu.svelte';
 
@@ -25,38 +29,47 @@
 	type ShellProps = {
 		title?: string;
 		stripTitle?: string;
+		pageTitle?: string;
+		pageSubtitle?: string;
+		breadcrumbTrail?: readonly string[];
 		active?: NavKey;
 		showLayoutToggle?: boolean;
 		showGroupBy?: boolean;
 		scrubberActive?: boolean;
 		mainEl?: HTMLElement | null;
 		onscroll?: (mainEl: HTMLElement) => void;
+		pageActions?: Snippet;
 		overlay?: Snippet;
 		children: Snippet;
 	};
 
-	const navItems = [
+	const libraryNav = [
 		{ key: 'photos', label: 'Photos', href: '/photos', icon: IconPhoto },
-		{ key: 'trash', label: 'Trash', href: '/trash', icon: IconTrash },
+		{ key: 'trash', label: 'Trash', href: '/trash', icon: IconTrash }
+	] as const;
+
+	const systemNav = [
 		{ key: 'settings', label: 'Settings', href: '/settings/account', icon: IconSettings }
 	] as const;
 
 	let {
 		title = 'Photos',
 		stripTitle,
+		pageTitle,
+		pageSubtitle,
+		breadcrumbTrail,
 		active = 'photos',
 		showLayoutToggle = false,
 		showGroupBy = false,
 		scrubberActive = false,
 		mainEl = $bindable<HTMLElement | null>(null),
 		onscroll,
+		pageActions,
 		overlay,
 		children
 	}: ShellProps = $props();
 
 	let accountOpen = $state(false);
-	let railCollapsed = $state(false);
-
 	let accountButton = $state<HTMLButtonElement | null>(null);
 	let fileInput = $state<HTMLInputElement | null>(null);
 	let signingOut = $state(false);
@@ -80,20 +93,16 @@
 		return state.status !== 'authenticated' || state.assetsAvailable;
 	});
 	const displayStripTitle = $derived(stripTitle ?? title);
+	const crumbs = $derived(
+		breadcrumbTrail && breadcrumbTrail.length > 0 ? breadcrumbTrail : [title]
+	);
+	const trashCount = $derived(
+		trash.belongsToCurrentUser && trash.hasLoaded ? trash.items.length : 0
+	);
 	const uploadActive = $derived(upload.active && upload.total > 0);
 	const uploadPercent = $derived(
 		upload.total === 0 ? 0 : Math.round((upload.completed / upload.total) * 100)
 	);
-
-	onMount(() => {
-		const media = window.matchMedia('(max-width: 999px)');
-		railCollapsed = media.matches;
-		const onChange = () => {
-			railCollapsed = media.matches;
-		};
-		media.addEventListener('change', onChange);
-		return () => media.removeEventListener('change', onChange);
-	});
 
 	$effect(() => {
 		// Drop any upload rows and ignore in-flight results if the owner changes.
@@ -129,6 +138,10 @@
 		accountOpen = !accountOpen;
 	}
 
+	function toggleQuickTheme() {
+		theme.set(theme.resolved === 'dark' ? 'light' : 'dark');
+	}
+
 	function onMainScroll(event: Event) {
 		onscroll?.(event.currentTarget as HTMLElement);
 	}
@@ -159,204 +172,268 @@
 
 <svelte:window onkeydown={onWindowKeydown} />
 
-<Tooltip.Provider delayDuration={300}>
-	<div class="shell flex h-dvh overflow-hidden bg-card text-foreground">
-		<aside
-			class="sidebar flex shrink-0 flex-col bg-card px-3 py-3.5"
-			aria-label="Primary navigation"
-		>
-			<div class="sidebar-top min-h-0 flex-initial overflow-y-auto">
-				<div class="brand-row mb-3 flex h-10 items-center">
-					<div class="brand flex h-10 w-full items-center gap-3 px-3 text-lg font-semibold tracking-tight text-foreground select-none">
-						<span class="leading-slot inline-flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
-							<img class="brand-logo block h-5 w-[26px] object-contain" src={saefrLogo} alt="" width="26" height="20" />
+<Sidebar.Provider class="h-dvh min-h-0 overflow-hidden bg-sidebar text-foreground">
+	<Sidebar.Root variant="inset" collapsible="offcanvas" class="border-0">
+		<Sidebar.Content class="flex h-full flex-col gap-0 overflow-hidden bg-transparent p-0">
+			<aside
+				class="sidebar flex h-full flex-col px-1.5 py-2.5"
+				aria-label="Primary navigation"
+			>
+				<div class="brand-row mb-4">
+					<div class="brand flex h-[52px] w-full items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 text-foreground shadow-2xs select-none">
+						<span class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background" aria-hidden="true">
+							<img class="brand-logo block h-4 w-5 object-contain" src={saefrLogo} alt="" width="20" height="16" />
 						</span>
-						<span class="brand-name truncate">Saefr</span>
+						<span class="min-w-0 flex-1">
+							<span class="brand-name block truncate text-sm font-semibold leading-tight tracking-tight text-foreground">Saefr</span>
+							<span class="block truncate text-xs leading-4 text-muted-foreground">Private library</span>
+						</span>
 					</div>
 				</div>
 
-				<nav class="flex w-full flex-col gap-1">
-					{#each navItems as item (item.key)}
-						{@const Icon = item.icon}
-						{@const isActive = currentNav === item.key}
-						<Tooltip.Root disabled={!railCollapsed}>
-							<Tooltip.Trigger>
-								{#snippet child({ props })}
-									<Button
-										{...props}
-										href={item.href}
-										variant="ghost"
-										class={cn(
-											'nav-link h-9 w-full justify-start gap-3 px-3 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-											isActive && 'active bg-accent font-medium text-accent-foreground'
-										)}
-										aria-label={item.label}
-										aria-current={isActive ? 'page' : undefined}
-									>
-										<span class="leading-slot inline-flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
-											<Icon size={18} stroke={2} />
-										</span>
-										<span class="nav-label truncate">{item.label}</span>
-									</Button>
-								{/snippet}
-							</Tooltip.Trigger>
-							<Tooltip.Content side="right">{item.label}</Tooltip.Content>
-						</Tooltip.Root>
-					{/each}
-				</nav>
-			</div>
-
-			<div class="sidebar-spacer min-h-3 flex-1" aria-hidden="true"></div>
-
-			<div class="sidebar-footer flex shrink-0 flex-col">
-				<Tooltip.Root disabled={!railCollapsed}>
-					<Tooltip.Trigger>
-						{#snippet child({ props })}
-							<Button
-								{...props}
-								type="button"
-								class="upload-btn relative h-9 w-full justify-center gap-2 overflow-hidden bg-primary text-primary-foreground hover:bg-primary/90"
-								aria-label={uploadActive ? `Uploading ${upload.completed} of ${upload.total}` : 'Upload'}
-								disabled={!assetsAvailable}
-								title={assetsAvailable ? undefined : 'Uploads are unavailable for this account'}
-								onclick={openPicker}
-							>
-								<span class="leading-slot inline-flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
-									<IconUpload size={18} stroke={2} />
-								</span>
-								<span class="upload-text truncate">
-									{uploadActive ? `Uploading ${upload.completed}/${upload.total}` : 'Upload'}
-								</span>
-								{#if uploadActive}
-									<span class="upload-progress" aria-hidden="true">
-										<span style:width={`${uploadPercent}%`}></span>
-									</span>
-								{/if}
-							</Button>
-						{/snippet}
-					</Tooltip.Trigger>
-					<Tooltip.Content side="right">
-						{uploadActive ? `Uploading ${upload.completed}/${upload.total}` : 'Upload'}
-					</Tooltip.Content>
-				</Tooltip.Root>
-
-				<Separator class="my-3" />
-
-				<div class="account-section relative flex flex-col">
-					<Tooltip.Root disabled={!railCollapsed || accountOpen}>
-						<Tooltip.Trigger>
-							{#snippet child({ props })}
-								<button
-									{...props}
-									bind:this={accountButton}
-									type="button"
+				<nav class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4" aria-label="Navigation sections">
+					<div>
+						<p class="mb-1.5 px-2.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+							Library
+						</p>
+						<div class="flex flex-col gap-1">
+							{#each libraryNav as item (item.key)}
+								{@const Icon = item.icon}
+								{@const isActive = currentNav === item.key}
+								<a
+									href={item.href}
 									class={cn(
-										'account-trigger flex min-h-11 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring',
-										accountOpen && 'open bg-accent'
+										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] border px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+										isActive
+											? 'active border-border bg-card font-medium text-foreground shadow-2xs'
+											: 'border-transparent text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 									)}
-									aria-label="Account"
-									aria-controls="account-menu"
-									aria-expanded={accountOpen}
-									onclick={toggleAccount}
+									aria-label={item.label}
+									aria-current={isActive ? 'page' : undefined}
 								>
-									<Avatar class="size-8 shrink-0">
-										<AvatarFallback class="bg-primary/10 text-xs font-semibold text-primary">
-											{initial}
-										</AvatarFallback>
-									</Avatar>
-									<span class="account-meta grid min-w-0 flex-1 gap-0.5">
-										<strong class="account-name truncate text-sm font-medium leading-tight">
-											{user?.username ?? 'Account'}
-										</strong>
-										<span class="account-role truncate text-xs leading-tight text-muted-foreground">
-											{roleLabel}
-										</span>
+									<span class="inline-flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+										<Icon size={17} stroke={2} />
 									</span>
-									<IconSelector
-										size={16}
-										stroke={1.75}
-										class="account-chevron shrink-0 text-muted-foreground"
-										aria-hidden="true"
-									/>
-								</button>
-							{/snippet}
-						</Tooltip.Trigger>
-						<Tooltip.Content side="right">{user?.username ?? 'Account'}</Tooltip.Content>
-					</Tooltip.Root>
-
-					<AccountPopover
-						open={accountOpen}
-						anchorEl={accountButton}
-						{user}
-						isAdmin={session.isAdmin}
-						{signingOut}
-						{signOutError}
-						onsignout={() => void signOut()}
-						onclose={closeAccount}
-					/>
-				</div>
-			</div>
-		</aside>
-
-		<!-- Primary mobile navigation comes before main content so keyboard users
-		     reach it before gallery tile actions. It is fixed-positioned on <600px. -->
-		<MobileNav
-			active={currentNav}
-			{assetsAvailable}
-			{user}
-			isAdmin={session.isAdmin}
-			{signingOut}
-			{signOutError}
-			onupload={openPicker}
-			onsignout={() => void signOut()}
-		/>
-
-		<div class="panel-wrap relative flex min-h-0 min-w-0 flex-1 py-3.5 pr-3.5 pl-0">
-			<main
-				bind:this={mainEl}
-				class="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain rounded-[var(--r-xl)] border border-border bg-background"
-				class:scrubber-active={scrubberActive}
-				onscroll={onMainScroll}
-			>
-				<header class="panel-strip sticky top-0 z-20 flex h-11 items-center justify-between gap-3 bg-background pr-4 pl-6">
-					<span class="strip-title min-w-0 truncate text-base font-medium text-foreground">
-						{displayStripTitle}
-					</span>
-					{#if showLayoutToggle}
-						<div class="strip-actions relative flex shrink-0 items-center gap-1.5">
-							<ViewOptionsMenu {showGroupBy} />
+									<span class="nav-label flex-1 truncate">{item.label}</span>
+									{#if item.key === 'trash' && trashCount > 0}
+										<span class="grid h-[18px] min-w-[18px] place-items-center rounded-[5px] border border-border bg-muted px-1 text-[11px] font-medium text-muted-foreground tabular-nums">
+											{trashCount}
+										</span>
+									{/if}
+								</a>
+							{/each}
 						</div>
-					{/if}
-				</header>
+					</div>
 
-				<div class="panel-body px-6 pt-1 pb-9">
-					{@render children()}
+					<div>
+						<p class="mb-1.5 px-2.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+							System
+						</p>
+						<div class="flex flex-col gap-1">
+							{#each systemNav as item (item.key)}
+								{@const Icon = item.icon}
+								{@const isActive = currentNav === item.key}
+								<a
+									href={item.href}
+									class={cn(
+										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] border px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+										isActive
+											? 'active border-border bg-card font-medium text-foreground shadow-2xs'
+											: 'border-transparent text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+									)}
+									aria-label={item.label}
+									aria-current={isActive ? 'page' : undefined}
+								>
+									<span class="inline-flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
+										<Icon size={17} stroke={2} />
+									</span>
+									<span class="nav-label flex-1 truncate">{item.label}</span>
+								</a>
+							{/each}
+						</div>
+					</div>
+				</nav>
+
+				<div class="sidebar-footer flex shrink-0 flex-col pt-2">
+					<Button
+						type="button"
+						class="upload-btn relative h-9 w-full justify-center gap-2 overflow-hidden rounded-[10px] bg-primary text-primary-foreground shadow-2xs hover:bg-primary/90"
+						aria-label={uploadActive ? `Uploading ${upload.completed} of ${upload.total}` : 'Upload'}
+						disabled={!assetsAvailable}
+						title={assetsAvailable ? undefined : 'Uploads are unavailable for this account'}
+						onclick={openPicker}
+					>
+						<span class="inline-flex size-4 shrink-0 items-center justify-center" aria-hidden="true">
+							<IconUpload size={16} stroke={2} />
+						</span>
+						<span class="upload-text truncate text-sm font-medium">
+							{uploadActive ? `Uploading ${upload.completed}/${upload.total}` : 'Upload'}
+						</span>
+						{#if uploadActive}
+							<span class="upload-progress" aria-hidden="true">
+								<span style:width={`${uploadPercent}%`}></span>
+							</span>
+						{/if}
+					</Button>
+
+					<Separator class="my-3 bg-sidebar-border" />
+
+					<div class="account-section relative flex flex-col">
+						<button
+							bind:this={accountButton}
+							type="button"
+							class={cn(
+								'account-trigger flex min-h-[52px] w-full items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-left text-foreground shadow-2xs transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-ring',
+								accountOpen && 'open bg-accent'
+							)}
+							aria-label="Account"
+							aria-controls="account-menu"
+							aria-expanded={accountOpen}
+							onclick={toggleAccount}
+						>
+							<Avatar class="size-8 shrink-0">
+								<AvatarFallback class="bg-primary/10 text-xs font-semibold text-primary">
+									{initial}
+								</AvatarFallback>
+							</Avatar>
+							<span class="account-meta grid min-w-0 flex-1 gap-0.5">
+								<strong class="account-name truncate text-sm font-semibold leading-tight text-foreground">
+									{user?.username ?? 'Account'}
+								</strong>
+								<span class="account-role truncate text-xs leading-tight text-muted-foreground">
+									{roleLabel}
+								</span>
+							</span>
+							<IconSelector
+								size={15}
+								stroke={1.75}
+								class="account-chevron shrink-0 text-muted-foreground"
+								aria-hidden="true"
+							/>
+						</button>
+
+						<AccountPopover
+							open={accountOpen}
+							anchorEl={accountButton}
+							{user}
+							isAdmin={session.isAdmin}
+							{signingOut}
+							{signOutError}
+							onsignout={() => void signOut()}
+							onclose={closeAccount}
+						/>
+					</div>
 				</div>
-			</main>
-			{#if overlay}
-				<div class="panel-overlay">
+			</aside>
+		</Sidebar.Content>
+	</Sidebar.Root>
+
+	<Sidebar.Inset
+		bind:ref={mainEl}
+		class={cn(
+			'panel-inset min-h-0 overflow-y-auto overscroll-contain',
+			scrubberActive && 'scrubber-active'
+		)}
+		onscroll={onMainScroll}
+	>
+		<header class="panel-strip sticky top-0 z-20 flex h-13 shrink-0 items-center gap-2.5 border-b border-border bg-background pr-4 pl-3.5">
+			<Sidebar.Trigger
+				class="size-7 shrink-0 rounded-[7px] text-muted-foreground hover:bg-muted hover:text-foreground"
+				aria-label="Toggle navigation"
+			/>
+			<span aria-hidden="true" class="h-4 w-px shrink-0 bg-border"></span>
+			<nav aria-label="Breadcrumb" class="min-w-0">
+				<ol class="m-0 flex list-none items-center gap-1.5 p-0 text-[13.5px]">
+					<li class="hidden text-muted-foreground sm:block">Saefr</li>
+					<li aria-hidden="true" class="hidden text-muted-foreground/60 sm:block">
+						<IconChevronRight size={14} stroke={1.75} />
+					</li>
+					{#each crumbs as crumb, idx (idx)}
+						{#if idx < crumbs.length - 1}
+							<li class="truncate text-muted-foreground">{crumb}</li>
+							<li aria-hidden="true" class="text-muted-foreground/60">
+								<IconChevronRight size={14} stroke={1.75} />
+							</li>
+						{:else}
+							<li aria-current="page" class="truncate font-medium text-foreground">
+								{crumb}
+							</li>
+						{/if}
+					{/each}
+				</ol>
+			</nav>
+
+			<div class="strip-actions ms-auto flex shrink-0 items-center gap-2">
+				<span class="inline-flex h-7 items-center rounded-full border border-border bg-muted px-2.5 text-xs font-medium text-foreground">
+					<span class="strip-title max-w-44 truncate">{displayStripTitle}</span>
+				</span>
+				<Button
+					type="button"
+					variant="outline"
+					size="icon-sm"
+					class="size-8 rounded-[9px] border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground"
+					aria-label={theme.resolved === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+					onclick={toggleQuickTheme}
+				>
+					{#if theme.resolved === 'dark'}
+						<IconSun size={16} stroke={1.75} aria-hidden="true" />
+					{:else}
+						<IconMoon size={16} stroke={1.75} aria-hidden="true" />
+					{/if}
+				</Button>
+				{#if showLayoutToggle}
+					<ViewOptionsMenu {showGroupBy} />
+				{/if}
+			</div>
+		</header>
+
+		{#if overlay}
+			<div class="panel-overlay pointer-events-none sticky top-13 right-0 z-15 h-0 overflow-visible">
+				<div class="relative h-[calc(100dvh-76px)] w-full">
 					{@render overlay()}
 				</div>
-			{/if}
-		</div>
+			</div>
+		{/if}
 
-		<input
-			bind:this={fileInput}
-			type="file"
-			accept="image/jpeg,image/png,image/webp"
-			multiple
-			hidden
-			onchange={onFilesPicked}
-		/>
-		<UploadPanel />
-	</div>
-</Tooltip.Provider>
+		<div class="panel-body px-6 pt-5 pb-10">
+			{#if pageTitle || pageActions}
+				<div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+					{#if pageTitle}
+						<div class="min-w-0">
+							<h1 class="m-0 text-2xl leading-8 font-medium tracking-[-0.02em] text-foreground">
+								{pageTitle}
+							</h1>
+							{#if pageSubtitle}
+								<p class="mt-0.5 mb-0 text-[13.5px] text-muted-foreground">
+									{pageSubtitle}
+								</p>
+							{/if}
+						</div>
+					{/if}
+					{#if pageActions}
+						<div class="flex flex-wrap items-center gap-2">
+							{@render pageActions()}
+						</div>
+					{/if}
+				</div>
+			{/if}
+
+			{@render children()}
+		</div>
+	</Sidebar.Inset>
+
+	<input
+		bind:this={fileInput}
+		type="file"
+		accept="image/jpeg,image/png,image/webp"
+		multiple
+		hidden
+		onchange={onFilesPicked}
+	/>
+	<UploadPanel />
+</Sidebar.Provider>
 
 <style>
-	.sidebar {
-		flex: 0 0 240px;
-	}
-
 	.upload-progress {
 		position: absolute;
 		right: 0;
@@ -373,37 +450,21 @@
 		transition: width 150ms var(--ease-out);
 	}
 
-	.panel-overlay {
-		position: absolute;
-		top: 59px;
-		right: 15px;
-		bottom: 15px;
-		left: 0;
-		z-index: 15;
-		pointer-events: none;
-	}
-
-	main {
-		scroll-padding-top: 44px;
-	}
-
-	@supports (corner-shape: squircle) {
-		main {
-			corner-shape: squircle;
-		}
+	:global(.panel-inset) {
+		scroll-padding-top: 52px;
 	}
 
 	@media (min-width: 768px) {
-		main.scrubber-active {
+		:global(.panel-inset.scrubber-active) {
 			scrollbar-width: none;
 			-ms-overflow-style: none;
 		}
 
-		main.scrubber-active::-webkit-scrollbar {
+		:global(.panel-inset.scrubber-active::-webkit-scrollbar) {
 			display: none;
 		}
 
-		main.scrubber-active .panel-body {
+		:global(.panel-inset.scrubber-active) .panel-body {
 			padding-right: 52px;
 		}
 	}
@@ -414,67 +475,9 @@
 		}
 	}
 
-	@media (max-width: 999px) {
-		.sidebar {
-			flex: 0 0 64px;
-			padding: 14px 10px;
-			align-items: center;
-		}
-
-		.brand-row {
-			justify-content: center;
-		}
-
-		.brand,
-		.sidebar :global(.nav-link) {
-			justify-content: center;
-			width: 40px;
-			padding: 0;
-		}
-
-		.brand-name,
-		.nav-label,
-		.upload-text,
-		.account-meta,
-		.sidebar :global(.account-chevron) {
-			display: none;
-		}
-
-		.sidebar :global(.upload-btn) {
-			justify-content: center;
-			width: 40px;
-			padding: 0;
-		}
-
-		.account-section {
-			flex-direction: row;
-			justify-content: center;
-			width: 100%;
-		}
-
-		.account-trigger {
-			justify-content: center;
-			width: 40px;
-			min-height: 40px;
-			padding: 0;
-		}
-	}
-
-	@media (max-width: 599px) {
-		.sidebar {
-			display: none;
-		}
-
-		.panel-wrap {
-			padding: 6px 6px calc(64px + env(safe-area-inset-bottom));
-		}
-
-		.panel-strip {
-			padding-inline: 12px 6px;
-		}
-
+	@media (max-width: 639px) {
 		.panel-body {
-			padding: 4px 12px 24px;
+			padding: 16px 14px 28px;
 		}
 	}
 </style>

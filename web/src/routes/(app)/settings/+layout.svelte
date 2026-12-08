@@ -15,6 +15,13 @@
 	] as const;
 
 	const path = $derived(page.url.pathname);
+	const currentLabel = $derived.by(() => {
+		if (path.startsWith('/settings/appearance')) return 'Appearance';
+		if (path.startsWith('/settings/security')) return 'Security';
+		if (path.startsWith('/settings/sessions')) return 'Sessions';
+		if (path.startsWith('/settings/users')) return 'Administration';
+		return 'Account';
+	});
 
 	function isActive(href: string): boolean {
 		return path === href || path.startsWith(`${href}/`);
@@ -23,7 +30,7 @@
 
 <svelte:head><title>Settings · Saefr</title></svelte:head>
 
-<GalleryShell title="Settings" active="settings">
+<GalleryShell title="Settings" breadcrumbTrail={['Settings', currentLabel]} active="settings">
 	<div class="settings-layout">
 		<nav class="settings-nav" aria-label="Settings sections">
 			{#each primarySections as section (section.href)}
@@ -32,10 +39,10 @@
 					href={section.href}
 					variant="ghost"
 					class={cn(
-						'settings-link h-9 w-full justify-start px-3 text-sm',
+						'settings-link h-9 w-full justify-start rounded-[9px] border px-3 text-sm transition-colors',
 						active
-							? 'active bg-accent font-medium text-accent-foreground'
-							: 'font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+							? 'active border-border bg-muted font-medium text-foreground shadow-2xs hover:bg-muted'
+							: 'border-transparent font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
 					)}
 					aria-current={active ? 'page' : undefined}
 				>
@@ -50,10 +57,10 @@
 					href="/settings/users"
 					variant="ghost"
 					class={cn(
-						'settings-link h-9 w-full justify-start px-3 text-sm',
+						'settings-link h-9 w-full justify-start rounded-[9px] border px-3 text-sm transition-colors',
 						adminActive
-							? 'active bg-accent font-medium text-accent-foreground'
-							: 'font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+							? 'active border-border bg-muted font-medium text-foreground shadow-2xs hover:bg-muted'
+							: 'border-transparent font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
 					)}
 					aria-current={adminActive ? 'page' : undefined}
 				>

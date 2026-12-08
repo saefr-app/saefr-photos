@@ -1,11 +1,9 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
-	import {
-		LoaderCircle,
-		MoreHorizontal,
-		Plus,
-		RefreshCw
-	} from '@lucide/svelte';
+	import IconDots from '@tabler/icons-svelte/icons/dots';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
+	import IconPlus from '@tabler/icons-svelte/icons/plus';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
 	import { Badge } from '#lib/components/ui/badge';
 	import { Button } from '#lib/components/ui/button';
@@ -359,7 +357,7 @@
 					type="button"
 					onclick={openAddDialog}
 				>
-					<Plus class="size-4" strokeWidth={1.75} aria-hidden="true" />
+					<IconPlus size={16} stroke={1.75} aria-hidden="true" />
 					<span>Add user</span>
 				</Button>
 			{/if}
@@ -403,7 +401,7 @@
 				<div class="grid justify-items-start gap-3 text-sm text-destructive" role="alert">
 					<p class="m-0">{loadError}</p>
 					<Button variant="outline" size="sm" class="gap-2" type="button" onclick={loadFirst}>
-						<RefreshCw class="size-4" strokeWidth={1.75} aria-hidden="true" />
+						<IconRefresh size={16} stroke={1.75} aria-hidden="true" />
 						<span>Try again</span>
 					</Button>
 				</div>
@@ -458,7 +456,7 @@
 												aria-label={`Actions for ${user.username}`}
 											>
 												<span use:trackMenuButton={user.id} class="inline-flex">
-													<MoreHorizontal class="size-4" strokeWidth={1.75} aria-hidden="true" />
+													<IconDots size={16} stroke={1.75} aria-hidden="true" />
 												</span>
 											</Button>
 										{/snippet}
@@ -491,7 +489,7 @@
 					<div class="mt-5 flex flex-wrap items-center gap-3 text-sm text-destructive" role="alert">
 						<p class="m-0">{loadMoreError}</p>
 						<Button variant="outline" size="sm" class="gap-2" type="button" onclick={loadMore}>
-							<RefreshCw class="size-4" strokeWidth={1.75} aria-hidden="true" />
+							<IconRefresh size={16} stroke={1.75} aria-hidden="true" />
 							<span>Try again</span>
 						</Button>
 					</div>
@@ -507,7 +505,7 @@
 							class="gap-2"
 						>
 							{#if loadingMore}
-								<LoaderCircle class="size-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+								<IconLoader class="size-4 animate-spin" stroke={1.75} aria-hidden="true" />
 								<span>Loading…</span>
 							{:else}
 								<span>Load more</span>

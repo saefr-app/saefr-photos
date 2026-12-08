@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { RefreshCw } from '@lucide/svelte';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { safeNextPath } from '#lib/auth/policy';
@@ -66,7 +66,7 @@
 		<h1>Saefr is unavailable</h1>
 		<p>{current.message}</p>
 		<button type="button" onclick={() => session.retryBootstrap()}>
-			<RefreshCw size={16} aria-hidden="true" />
+			<IconRefresh size={16} stroke={1.75} aria-hidden="true" />
 			<span>Try again</span>
 		</button>
 	</div>

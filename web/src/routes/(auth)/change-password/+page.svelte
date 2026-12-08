@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle } from '@lucide/svelte';
+	import IconArrowRight from '@tabler/icons-svelte/icons/arrow-right';
+	import IconEye from '@tabler/icons-svelte/icons/eye';
+	import IconEyeOff from '@tabler/icons-svelte/icons/eye-off';
+	import IconKey from '@tabler/icons-svelte/icons/key';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
 	import { goto } from '$app/navigation';
 	import type { ApiError } from '#lib/api';
 	import {
@@ -128,17 +132,17 @@
 							aria-describedby={errors[field] ? `${field}-error` : undefined}
 						/>
 						<button class="icon-button" type="button" aria-label={show[field] ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`} aria-pressed={show[field]} onclick={() => toggle(field)}>
-							{#if show[field]}<EyeOff size={18} strokeWidth={1.8} />{:else}<Eye size={18} strokeWidth={1.8} />{/if}
+							{#if show[field]}<IconEyeOff size={18} stroke={1.75} />{:else}<IconEye size={18} stroke={1.75} />{/if}
 						</button>
 					</div>
 					{#if errors[field]}<p class="field-error" id={`${field}-error`}>{errors[field]}</p>{/if}
 				</div>
 			{/each}
 
-			<p class="requirements"><KeyRound size={14} aria-hidden="true" /> Use {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters. A successful change signs you out on this device.</p>
+			<p class="requirements"><IconKey size={14} stroke={1.75} aria-hidden="true" /> Use {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters. A successful change signs you out on this device.</p>
 			{#if message}<p class:success={formState === 'success'} class="form-message" role={formState === 'failure' ? 'alert' : 'status'} aria-live="polite">{message}</p>{/if}
 			<button class="submit-button" type="submit" disabled={signingOut || formState === 'loading' || formState === 'success'}>
-				{#if formState === 'loading'}<LoaderCircle class="spin" size={18} aria-hidden="true" /><span>Saving…</span>{:else}<span>Change password</span><ArrowRight size={18} aria-hidden="true" />{/if}
+				{#if formState === 'loading'}<IconLoader class="spin" size={18} stroke={1.75} aria-hidden="true" /><span>Saving…</span>{:else}<span>Change password</span><IconArrowRight size={18} stroke={1.75} aria-hidden="true" />{/if}
 			</button>
 		</form>
 

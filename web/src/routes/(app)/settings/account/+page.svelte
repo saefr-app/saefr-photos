@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { LogOut } from '@lucide/svelte';
+	import IconLogout from '@tabler/icons-svelte/icons/logout';
 	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
 	import { Button } from '#lib/components/ui/button';
 	import * as Dialog from '#lib/components/ui/dialog';
@@ -90,7 +90,7 @@
 				class="btn-secondary gap-2"
 				onclick={() => (showConfirm = true)}
 			>
-				<LogOut class="size-4" strokeWidth={1.75} aria-hidden="true" />
+				<IconLogout size={16} stroke={1.75} aria-hidden="true" />
 				<span>Sign out</span>
 			</Button>
 		</div>

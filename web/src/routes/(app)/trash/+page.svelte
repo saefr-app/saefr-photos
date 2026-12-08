@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { Check, RefreshCw } from '@lucide/svelte';
+	import IconCheck from '@tabler/icons-svelte/icons/check';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { onMount, tick } from 'svelte';
+	import { Button } from '#lib/components/ui/button';
+	import { cn } from '#lib/utils';
 	import {
 		ApiRequestError,
 		lifecycleEtag,
@@ -29,6 +32,15 @@
 	const showLayoutToggle = $derived(
 		assetsAvailable && trash.status === 'ready' && trash.items.length > 0
 	);
+	const pageSubtitle = $derived.by(() => {
+		if (!assetsAvailable) return 'Trash access restricted';
+		if (trash.status === 'error') return 'Could not load Trash';
+		if (!trash.hasLoaded) return 'Loading Trash…';
+		const count = trash.items.length;
+		return count === 0
+			? 'No items in Trash'
+			: `${count} ${count === 1 ? 'item' : 'items'} in Trash`;
+	});
 
 	let viewerAssetId = $state<string | null>(null);
 	let deleteTarget = $state<TrashPageItem | null>(null);
@@ -290,7 +302,60 @@
 <svelte:head><title>Trash · Saefr</title></svelte:head>
 
 <div inert={viewerAssetId !== null}>
-	<GalleryShell title="Trash" active="trash" {showLayoutToggle}>
+	<GalleryShell
+		title="Trash"
+		pageTitle="Trash"
+		{pageSubtitle}
+		active="trash"
+		{showLayoutToggle}
+	>
+		{#snippet pageActions()}
+			{#if assetsAvailable}
+				<Button
+					href="/trash/pending"
+					variant="outline"
+					size="sm"
+					class="h-8 rounded-[9px] border-border bg-background text-[13px] font-medium text-foreground hover:bg-accent"
+				>
+					Pending deletions
+				</Button>
+			{/if}
+			{#if showLayoutToggle}
+				<div
+					role="group"
+					aria-label="Layout mode"
+					class="flex rounded-[10px] border border-border bg-muted p-[3px]"
+				>
+					<button
+						type="button"
+						aria-pressed={layout.preference === 'square'}
+						onclick={() => layout.set('square')}
+						class={cn(
+							'h-7 cursor-pointer rounded-[7px] border px-2.5 text-[13px] transition-colors',
+							layout.preference === 'square'
+								? 'border-border bg-background font-medium text-foreground shadow-2xs'
+								: 'border-transparent text-muted-foreground hover:text-foreground'
+						)}
+					>
+						Grid
+					</button>
+					<button
+						type="button"
+						aria-pressed={layout.preference === 'justified'}
+						onclick={() => layout.set('justified')}
+						class={cn(
+							'h-7 cursor-pointer rounded-[7px] border px-2.5 text-[13px] transition-colors',
+							layout.preference === 'justified'
+								? 'border-border bg-background font-medium text-foreground shadow-2xs'
+								: 'border-transparent text-muted-foreground hover:text-foreground'
+						)}
+					>
+						Mosaic
+					</button>
+				</div>
+			{/if}
+		{/snippet}
+
 		<h2 class="sr-only">Trash items</h2>
 
 		{#if pendingNotice}
@@ -324,13 +389,13 @@
 					class="retry-button"
 					onclick={() => void trash.reload()}
 				>
-					<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+					<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 					<span>Retry</span>
 				</button>
 			</div>
 		{:else if trash.status === 'ready' && trash.items.length === 0}
 			<div class="state">
-				<Check size={26} aria-hidden="true" />
+				<IconCheck size={26} stroke={1.75} aria-hidden="true" />
 				<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash is empty</h2>
 				<p>Photos you move to Trash will appear here.</p>
 			</div>
@@ -358,7 +423,7 @@
 							class="retry-button"
 							onclick={() => void trash.loadMore()}
 						>
-							<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+							<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 							<span>Retry</span>
 						</button>
 					</div>

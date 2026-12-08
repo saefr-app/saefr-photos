@@ -1,12 +1,10 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import {
-		Eye,
-		EyeOff,
-		LogOut,
-		MonitorSmartphone,
-		RefreshCw
-	} from '@lucide/svelte';
+	import IconDeviceDesktop from '@tabler/icons-svelte/icons/device-desktop';
+	import IconEye from '@tabler/icons-svelte/icons/eye';
+	import IconEyeOff from '@tabler/icons-svelte/icons/eye-off';
+	import IconLogout from '@tabler/icons-svelte/icons/logout';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { Badge } from '#lib/components/ui/badge';
 	import { Button } from '#lib/components/ui/button';
 	import * as Dialog from '#lib/components/ui/dialog';
@@ -223,9 +221,9 @@
 						onclick={() => (showCurrent = !showCurrent)}
 					>
 						{#if showCurrent}
-							<EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
+							<IconEyeOff size={16} stroke={1.75} aria-hidden="true" />
 						{:else}
-							<Eye size={16} strokeWidth={1.5} aria-hidden="true" />
+							<IconEye size={16} stroke={1.75} aria-hidden="true" />
 						{/if}
 					</button>
 				</div>
@@ -257,9 +255,9 @@
 						onclick={() => (showNew = !showNew)}
 					>
 						{#if showNew}
-							<EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
+							<IconEyeOff size={16} stroke={1.75} aria-hidden="true" />
 						{:else}
-							<Eye size={16} strokeWidth={1.5} aria-hidden="true" />
+							<IconEye size={16} stroke={1.75} aria-hidden="true" />
 						{/if}
 					</button>
 				</div>
@@ -294,9 +292,9 @@
 						onclick={() => (showConfirm = !showConfirm)}
 					>
 						{#if showConfirm}
-							<EyeOff size={16} strokeWidth={1.5} aria-hidden="true" />
+							<IconEyeOff size={16} stroke={1.75} aria-hidden="true" />
 						{:else}
-							<Eye size={16} strokeWidth={1.5} aria-hidden="true" />
+							<IconEye size={16} stroke={1.75} aria-hidden="true" />
 						{/if}
 					</button>
 				</div>
@@ -326,7 +324,7 @@
 
 		{#if sessionsState === 'loading'}
 			<div class="flex items-center gap-2.5 text-sm text-muted-foreground" role="status" aria-live="polite">
-				<RefreshCw class="size-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+				<IconRefresh class="size-4 animate-spin" stroke={1.75} aria-hidden="true" />
 				<span>Loading devices…</span>
 			</div>
 		{:else if sessionsState === 'error'}
@@ -339,7 +337,7 @@
 					class="gap-2"
 					onclick={loadSessions}
 				>
-					<RefreshCw class="size-4" strokeWidth={1.75} aria-hidden="true" />
+					<IconRefresh size={16} stroke={1.75} aria-hidden="true" />
 					<span>Try again</span>
 				</Button>
 			</div>
@@ -349,7 +347,7 @@
 				{#each sessions as item (item.id)}
 					<li class="device-row">
 						<span class="inline-flex items-center justify-center text-muted-foreground" aria-hidden="true">
-							<MonitorSmartphone size={20} strokeWidth={1.5} />
+							<IconDeviceDesktop size={20} stroke={1.75} />
 						</span>
 						<div class="grid min-w-0 gap-0.5">
 							<div class="flex min-w-0 items-center gap-2">
@@ -401,7 +399,7 @@
 				class="btn-secondary gap-2"
 				onclick={() => (logoutOpen = true)}
 			>
-				<LogOut class="size-4" strokeWidth={1.75} aria-hidden="true" />
+				<IconLogout size={16} stroke={1.75} aria-hidden="true" />
 				<span>Log out all devices</span>
 			</Button>
 		</div>

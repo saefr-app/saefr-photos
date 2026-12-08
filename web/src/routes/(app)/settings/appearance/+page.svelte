@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { Check, Minus, Plus } from '@lucide/svelte';
+	import IconCheck from '@tabler/icons-svelte/icons/check';
+	import IconMinus from '@tabler/icons-svelte/icons/minus';
+	import IconPlus from '@tabler/icons-svelte/icons/plus';
 	import { Button } from '#lib/components/ui/button';
 	import { Separator } from '#lib/components/ui/separator';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group';
@@ -145,7 +147,7 @@
 						/>
 						{#if selected}
 							<span class="absolute top-2.5 right-2.5 inline-flex text-primary" aria-hidden="true">
-								<Check size={15} strokeWidth={2.25} />
+								<IconCheck size={15} stroke={2.25} />
 							</span>
 						{/if}
 						{#if option.value === 'square'}
@@ -215,7 +217,7 @@
 						disabled={isMosaic || isMinDensity}
 						onclick={() => gridDensity.decrement()}
 					>
-						<Minus class="size-3.5" strokeWidth={2} aria-hidden="true" />
+						<IconMinus size={14} stroke={2} aria-hidden="true" />
 					</Button>
 					<span class="stepper-value min-w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
 						{gridDensity.photosPerRow}
@@ -229,7 +231,7 @@
 						disabled={isMosaic || isMaxDensity}
 						onclick={() => gridDensity.increment()}
 					>
-						<Plus class="size-3.5" strokeWidth={2} aria-hidden="true" />
+						<IconPlus size={14} stroke={2} aria-hidden="true" />
 					</Button>
 				</div>
 			</div>
@@ -248,16 +250,16 @@
 
 				<ToggleGroup.Root
 					type="single"
-					variant="outline"
 					size="sm"
 					value={timelineGrouping.preference}
 					onValueChange={selectGrouping}
 					aria-labelledby="settings-group-by-label"
+					class="rounded-[10px] border border-border bg-muted p-[3px]"
 				>
 					{#each TIMELINE_GROUPING_OPTIONS as option (option.value)}
 						<ToggleGroup.Item
 							value={option.value}
-							class="px-3 text-xs data-[state=on]:bg-accent data-[state=on]:font-medium data-[state=on]:text-accent-foreground"
+							class="h-7 rounded-[7px] border border-transparent px-2.5 text-xs text-muted-foreground hover:text-foreground data-[state=on]:border-border data-[state=on]:bg-background data-[state=on]:font-medium data-[state=on]:text-foreground data-[state=on]:shadow-2xs"
 						>
 							{option.label}
 						</ToggleGroup.Item>
@@ -342,7 +344,7 @@
 		width: 100%;
 		height: 100%;
 		padding: 6px;
-		background: var(--card);
+		background: var(--sidebar);
 	}
 
 	.preview-sidebar {
@@ -370,7 +372,8 @@
 	}
 
 	.preview-nav.active {
-		background: var(--accent);
+		background: var(--background);
+		border: 1px solid var(--border);
 	}
 
 	.preview-panel {

@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { ChevronRight, RefreshCw } from '@lucide/svelte';
+	import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { onMount, tick } from 'svelte';
+	import { Button } from '#lib/components/ui/button';
 	import {
 		ApiRequestError,
 		retryDeletion,
@@ -176,13 +178,29 @@
 
 <svelte:head><title>Pending deletions · Saefr</title></svelte:head>
 
-<GalleryShell title="Pending deletions" active="trash">
+<GalleryShell
+	title="Pending deletions"
+	pageTitle="Pending deletions"
+	pageSubtitle="Deletions accepted by the server awaiting storage confirmation."
+	breadcrumbTrail={['Trash', 'Pending deletions']}
+	active="trash"
+>
+	{#snippet pageActions()}
+		<Button
+			href="/trash"
+			variant="outline"
+			size="sm"
+			class="h-8 rounded-[9px] border-border bg-background text-[13px] font-medium text-foreground hover:bg-accent"
+		>
+			Back to Trash
+		</Button>
+	{/snippet}
+
 	<div class="intro">
 		<p>
 			These permanent deletions were accepted but storage has not confirmed
 			completion. Saefr does not retry them automatically.
 		</p>
-		<p><a href="/trash">Back to Trash</a></p>
 	</div>
 
 	{#if !assetsAvailable}
@@ -206,7 +224,7 @@
 				class="retry-button"
 				onclick={() => void deletions.reload()}
 			>
-				<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+				<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 				<span>Retry</span>
 			</button>
 		</div>
@@ -242,7 +260,7 @@
 							data-receipt-link
 							aria-label={`View receipt ${receipt.asset_id}`}
 						>
-							<ChevronRight size={20} aria-hidden="true" />
+							<IconChevronRight size={20} stroke={1.75} aria-hidden="true" />
 						</a>
 						{#if !isCompleted(receipt)}
 							<button
@@ -254,7 +272,7 @@
 								aria-label={`Retry deletion ${receipt.asset_id}`}
 								onclick={() => void retryReceipt(receipt)}
 							>
-								<RefreshCw size={16} aria-hidden="true" />
+								<IconRefresh size={16} stroke={1.75} aria-hidden="true" />
 								<span>
 									{busyId === receipt.asset_id ? 'Retrying…' : 'Retry'}
 								</span>
@@ -280,7 +298,7 @@
 						class="retry-button"
 						onclick={() => void deletions.loadMore()}
 					>
-						<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+						<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 						<span>Retry</span>
 					</button>
 				</div>
@@ -308,18 +326,6 @@
 	.intro p {
 		max-width: 60ch;
 		margin: 0;
-	}
-
-	.intro p + p {
-		margin-top: 8px;
-	}
-
-	.intro a {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		color: var(--primary);
-		text-underline-offset: 3px;
 	}
 
 	.receipt-list {

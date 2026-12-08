@@ -1,12 +1,10 @@
 <script lang="ts">
-	import {
-		ChevronDown,
-		ChevronUp,
-		Minus,
-		RefreshCw,
-		Upload,
-		X
-	} from '@lucide/svelte';
+	import IconChevronDown from '@tabler/icons-svelte/icons/chevron-down';
+	import IconChevronUp from '@tabler/icons-svelte/icons/chevron-up';
+	import IconMinus from '@tabler/icons-svelte/icons/minus';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
+	import IconUpload from '@tabler/icons-svelte/icons/upload';
+	import IconX from '@tabler/icons-svelte/icons/x';
 	import { onMount, untrack } from 'svelte';
 	import { upload } from '#lib/upload/upload.svelte';
 	import type { UploadItem } from '#lib/upload/queue';
@@ -202,7 +200,7 @@
 						aria-expanded={expanded}
 						onclick={() => (expanded = !expanded)}
 					>
-						{#if expanded}<ChevronUp size={17} />{:else}<ChevronDown size={17} />{/if}
+						{#if expanded}<IconChevronUp size={17} stroke={1.75} />{:else}<IconChevronDown size={17} stroke={1.75} />{/if}
 					</button>
 					<button
 						type="button"
@@ -210,7 +208,7 @@
 						aria-label="Minimize uploads"
 						onclick={() => (minimized = true)}
 					>
-						<Minus size={17} />
+						<IconMinus size={17} stroke={1.75} />
 					</button>
 					{#if canDismiss}
 						<button
@@ -219,7 +217,7 @@
 							aria-label="Dismiss notification"
 							onclick={dismissNotification}
 						>
-							<X size={17} />
+							<IconX size={17} stroke={1.75} />
 						</button>
 					{/if}
 				</div>
@@ -277,7 +275,7 @@
 										aria-label={`Retry ${item.name}`}
 										onclick={() => upload.retry(item.id)}
 									>
-										<RefreshCw size={14} aria-hidden="true" />
+										<IconRefresh size={14} stroke={1.75} aria-hidden="true" />
 										Retry
 									</button>
 								{/if}
@@ -288,7 +286,7 @@
 										aria-label={`Dismiss ${item.name}`}
 										onclick={() => upload.dismiss(item.id)}
 									>
-										<X size={15} />
+										<IconX size={15} stroke={1.75} />
 									</button>
 								{/if}
 							</span>
@@ -296,7 +294,7 @@
 					{/each}
 				</ul>
 				<p class="hint">
-					<Upload size={14} aria-hidden="true" />
+					<IconUpload size={14} stroke={1.75} aria-hidden="true" />
 					Uploads continue while this tab stays open.
 				</p>
 			{/if}

@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { ArrowRight, Eye, EyeOff, LoaderCircle } from '@lucide/svelte';
+	import IconArrowRight from '@tabler/icons-svelte/icons/arrow-right';
+	import IconEye from '@tabler/icons-svelte/icons/eye';
+	import IconEyeOff from '@tabler/icons-svelte/icons/eye-off';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
 	import { page } from '$app/state';
 	import type { ApiError } from '#lib/api';
 	import { session } from '#lib/session';
@@ -123,7 +126,7 @@
 						aria-pressed={showPassword}
 						onclick={() => (showPassword = !showPassword)}
 					>
-						{#if showPassword}<EyeOff size={18} strokeWidth={1.8} />{:else}<Eye size={18} strokeWidth={1.8} />{/if}
+						{#if showPassword}<IconEyeOff size={18} stroke={1.75} />{:else}<IconEye size={18} stroke={1.75} />{/if}
 					</button>
 				</div>
 				{#if fieldError.password}<p class="field-error" id="password-error">{fieldError.password}</p>{/if}
@@ -137,11 +140,11 @@
 
 			<button class="submit-button" type="submit" disabled={formState === 'loading' || formState === 'success'}>
 				{#if formState === 'loading'}
-					<LoaderCircle class="spin" size={18} aria-hidden="true" />
+					<IconLoader class="spin" size={18} stroke={1.75} aria-hidden="true" />
 					<span>Checking…</span>
 				{:else}
 					<span>Sign in</span>
-					<ArrowRight size={18} aria-hidden="true" />
+					<IconArrowRight size={18} stroke={1.75} aria-hidden="true" />
 				{/if}
 			</button>
 		</form>

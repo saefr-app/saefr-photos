@@ -53,15 +53,16 @@ function initialize(): void {
 	if (!browser || started) return;
 	started = true;
 
-	media = window.matchMedia(DARK_QUERY);
-	systemPrefersDark = media.matches;
+	media =
+		typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null;
+	systemPrefersDark = media?.matches ?? false;
 	preference = readStoredPreference(storage());
 	resolved = resolveTheme(preference, systemPrefersDark);
 	sync();
 
-	if (typeof media.addEventListener === 'function') {
+	if (media && typeof media.addEventListener === 'function') {
 		media.addEventListener('change', onSystemChange);
-	} else if (typeof media.addListener === 'function') {
+	} else if (media && typeof media.addListener === 'function') {
 		media.addListener(onSystemChange);
 	}
 	window.addEventListener('storage', onStorage);

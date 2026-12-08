@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ArrowLeft, RefreshCw } from '@lucide/svelte';
+	import IconArrowLeft from '@tabler/icons-svelte/icons/arrow-left';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { page } from '$app/state';
 	import { tick, untrack } from 'svelte';
 	import {
@@ -152,10 +153,14 @@
 	<title>{receipt ? `Receipt ${receipt.asset_id}` : 'Deletion receipt'} · Saefr</title>
 </svelte:head>
 
-<GalleryShell title="Deletion receipt" active="trash">
+<GalleryShell
+	title="Deletion receipt"
+	breadcrumbTrail={['Trash', 'Pending deletions', 'Receipt']}
+	active="trash"
+>
 	<p class="back">
 		<a href="/trash/pending">
-			<ArrowLeft size={16} aria-hidden="true" />
+			<IconArrowLeft size={16} stroke={1.75} aria-hidden="true" />
 			<span>Pending deletions</span>
 		</a>
 	</p>
@@ -175,7 +180,7 @@
 				class="retry-button"
 				onclick={() => void load(page.params.id ?? '')}
 			>
-				<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+				<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 				<span>Retry</span>
 			</button>
 		</div>
@@ -234,7 +239,7 @@
 				aria-busy={retryBusy}
 				onclick={() => void retryReceipt()}
 			>
-				<RefreshCw size={16} aria-hidden="true" />
+				<IconRefresh size={16} stroke={1.75} aria-hidden="true" />
 				<span>{retryBusy ? 'Retrying…' : 'Retry deletion'}</span>
 			</button>
 		{/if}

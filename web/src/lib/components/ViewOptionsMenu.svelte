@@ -106,10 +106,10 @@
 							{...tooltipProps}
 							bind:ref={triggerEl}
 							type="button"
-							variant="ghost"
+							variant="outline"
 							size="icon"
 							class={cn(
-								'size-8 text-muted-foreground hover:text-foreground',
+								'size-8 rounded-[9px] border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
 								open && 'bg-accent text-foreground'
 							)}
 							aria-label="View options"
@@ -118,7 +118,7 @@
 							aria-controls="view-options-popover"
 							onclick={togglePopover}
 						>
-							<IconDotsVertical size={18} stroke={2} aria-hidden="true" />
+							<IconDotsVertical size={16} stroke={1.75} aria-hidden="true" />
 						</Button>
 					{/snippet}
 				</Tooltip.Trigger>
