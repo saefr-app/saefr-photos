@@ -23,7 +23,7 @@
 
 <svelte:head><title>Settings · Saefr</title></svelte:head>
 
-<GalleryShell title="Settings" active="settings">
+<GalleryShell title="Settings" stripTitle="" active="settings">
 	<div class="settings-layout">
 		<nav class="settings-nav" aria-label="Settings sections">
 			{#each primarySections as section (section.href)}
@@ -61,7 +61,7 @@
 				</Button>
 			{/if}
 		</nav>
-		<div class="settings-main max-w-2xl min-w-0">
+		<div class="settings-main max-w-[35rem] min-w-0">
 			{@render children()}
 		</div>
 	</div>
@@ -70,13 +70,13 @@
 <style>
 	.settings-layout {
 		display: grid;
-		grid-template-columns: 180px minmax(0, 42rem);
+		grid-template-columns: 156px minmax(0, 35rem);
 		justify-content: center;
-		gap: 44px;
+		gap: 32px;
 		width: 100%;
-		max-width: calc(180px + 44px + 42rem);
+		max-width: calc(156px + 32px + 35rem);
 		margin-inline: auto;
-		padding: 16px 0 24px;
+		padding: 4px 0 24px;
 	}
 
 	.settings-nav {
@@ -89,7 +89,7 @@
 	@media (max-width: 899px) {
 		.settings-layout {
 			display: block;
-			max-width: 42rem;
+			max-width: 35rem;
 			padding: 4px 0 16px;
 		}
 
