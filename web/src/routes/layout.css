@@ -68,7 +68,7 @@
 	--date-text: var(--foreground);
 	--nav-fg: var(--muted-foreground);
 	--nav-hover-bg: var(--sidebar-accent);
-	--nav-active-bg: #37393b;
+	--nav-active-bg: var(--background);
 	--nav-active-fg: var(--foreground);
 	--accent-hover: oklch(0.488 0.243 264.376);
 	--accent-fg: var(--primary);
