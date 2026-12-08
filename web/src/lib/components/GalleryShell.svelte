@@ -235,7 +235,7 @@
 				<div class="sidebar-footer flex shrink-0 flex-col pt-2">
 					<Button
 						type="button"
-						class="upload-btn relative h-9 w-full justify-center gap-2 overflow-hidden rounded-[10px] bg-primary text-primary-foreground shadow-2xs hover:bg-primary/90"
+						class="upload-btn relative h-9 w-full justify-center gap-2 overflow-hidden rounded-[10px] bg-primary text-primary-foreground shadow-2xs transition-none hover:bg-primary active:translate-y-0"
 						aria-label={uploadActive ? `Uploading ${upload.completed} of ${upload.total}` : 'Upload'}
 						disabled={!assetsAvailable}
 						title={assetsAvailable ? undefined : 'Uploads are unavailable for this account'}
@@ -261,8 +261,8 @@
 							bind:this={accountButton}
 							type="button"
 							class={cn(
-								'account-trigger flex min-h-[52px] w-full items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-left text-foreground shadow-2xs transition-colors hover:bg-accent/60 focus-visible:outline-2 focus-visible:outline-ring',
-								accountOpen && 'open bg-accent'
+								'account-trigger flex min-h-[52px] w-full items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-left text-foreground shadow-2xs focus-visible:outline-2 focus-visible:outline-ring',
+								accountOpen && 'open'
 							)}
 							aria-label="Account"
 							aria-controls="account-menu"
