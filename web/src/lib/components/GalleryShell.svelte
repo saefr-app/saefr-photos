@@ -317,13 +317,13 @@
 		)}
 		onscroll={onMainScroll}
 	>
-		<header class="panel-strip sticky top-0 z-20 flex h-11 shrink-0 items-center justify-between gap-3 bg-background pr-4 pl-6">
+		<header class="panel-strip sticky top-0 z-20 flex h-[42px] shrink-0 items-center justify-between gap-3 bg-background pr-4 pl-6">
 			<div class="flex min-w-0 items-center gap-2">
 				<Sidebar.Trigger
 					class="size-7 shrink-0 rounded-[7px] text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
 					aria-label="Open navigation"
 				/>
-				<span class="strip-title min-w-0 truncate text-base font-medium text-foreground">
+				<span class="strip-title min-w-0 truncate text-[15px] font-medium text-foreground">
 					{displayStripTitle}
 				</span>
 			</div>
@@ -335,14 +335,14 @@
 		</header>
 
 		{#if overlay}
-			<div class="panel-overlay pointer-events-none sticky top-11 right-0 z-15 h-0 overflow-visible">
-				<div class="relative h-[calc(100dvh-68px)] w-full">
+			<div class="panel-overlay pointer-events-none sticky top-[42px] right-0 z-15 h-0 overflow-visible">
+				<div class="relative h-[calc(100dvh-66px)] w-full">
 					{@render overlay()}
 				</div>
 			</div>
 		{/if}
 
-		<div class="panel-body px-6 pt-1 pb-9">
+		<div class="panel-body px-6 pt-0 pb-9">
 			{#if pageTitle || pageActions}
 				<div class="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
 					{#if pageTitle}
@@ -398,7 +398,7 @@
 	}
 
 	:global(.panel-inset) {
-		scroll-padding-top: 44px;
+		scroll-padding-top: 42px;
 	}
 
 	@media (min-width: 768px) {
