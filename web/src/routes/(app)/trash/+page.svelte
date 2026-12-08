@@ -2,8 +2,6 @@
 	import IconCheck from '@tabler/icons-svelte/icons/check';
 	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { onMount, tick } from 'svelte';
-	import { Button } from '#lib/components/ui/button';
-	import { cn } from '#lib/utils';
 	import {
 		ApiRequestError,
 		lifecycleEtag,
@@ -52,6 +50,27 @@
 	let observer: IntersectionObserver | null = null;
 	let grid = $state<HTMLDivElement | null>(null);
 	let stateHeading = $state<HTMLHeadingElement | null>(null);
+	let trashHeaderEl = $state<HTMLElement | null>(null);
+	let headerScrolledOut = $state(false);
+
+	const stripTitle = $derived(headerScrolledOut ? 'Trash' : '');
+
+	function updateTrashHeaderScroll(container?: HTMLElement): void {
+		const main = container ?? document.querySelector<HTMLElement>('main');
+		if (!main || !trashHeaderEl) {
+			headerScrolledOut = false;
+			return;
+		}
+		const stripHeight =
+			main.querySelector<HTMLElement>('.panel-strip')?.getBoundingClientRect().height || 42;
+		const mainTop = main.getBoundingClientRect().top;
+		const headerBottom = trashHeaderEl.getBoundingClientRect().bottom;
+		if (mainTop === 0 && headerBottom === 0) {
+			headerScrolledOut = main.scrollTop > 40;
+			return;
+		}
+		headerScrolledOut = headerBottom <= mainTop + stripHeight;
+	}
 
 	function tileNodes(): HTMLElement[] {
 		if (!grid) return [];
@@ -304,57 +323,17 @@
 <div inert={viewerAssetId !== null}>
 	<GalleryShell
 		title="Trash"
-		pageTitle="Trash"
-		{pageSubtitle}
+		{stripTitle}
 		active="trash"
 		{showLayoutToggle}
+		onscroll={updateTrashHeaderScroll}
 	>
-		{#snippet pageActions()}
-			{#if assetsAvailable}
-				<Button
-					href="/trash/pending"
-					variant="outline"
-					size="sm"
-					class="h-8 rounded-[9px] border-border bg-background text-[13px] font-medium text-foreground hover:bg-accent"
-				>
-					Pending deletions
-				</Button>
-			{/if}
-			{#if showLayoutToggle}
-				<div
-					role="group"
-					aria-label="Layout mode"
-					class="flex rounded-[10px] border border-border bg-muted p-[3px]"
-				>
-					<button
-						type="button"
-						aria-pressed={layout.preference === 'square'}
-						onclick={() => layout.set('square')}
-						class={cn(
-							'h-7 cursor-pointer rounded-[7px] border px-2.5 text-[13px] transition-colors',
-							layout.preference === 'square'
-								? 'border-border bg-background font-medium text-foreground shadow-2xs'
-								: 'border-transparent text-muted-foreground hover:text-foreground'
-						)}
-					>
-						Grid
-					</button>
-					<button
-						type="button"
-						aria-pressed={layout.preference === 'justified'}
-						onclick={() => layout.set('justified')}
-						class={cn(
-							'h-7 cursor-pointer rounded-[7px] border px-2.5 text-[13px] transition-colors',
-							layout.preference === 'justified'
-								? 'border-border bg-background font-medium text-foreground shadow-2xs'
-								: 'border-transparent text-muted-foreground hover:text-foreground'
-						)}
-					>
-						Mosaic
-					</button>
-				</div>
-			{/if}
-		{/snippet}
+		<div bind:this={trashHeaderEl} class="pb-3 pr-10 lg:-mt-7">
+			<h1 class="m-0 text-2xl leading-tight font-medium tracking-[-0.02em] text-foreground">
+				Trash
+			</h1>
+			<p class="mt-0.5 mb-0 text-[13.5px] text-muted-foreground">{pageSubtitle}</p>
+		</div>
 
 		<h2 class="sr-only">Trash items</h2>
 
