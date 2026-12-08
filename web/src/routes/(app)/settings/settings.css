@@ -1,5 +1,5 @@
 .settings-page {
-	max-width: 720px;
+	max-width: 35rem;
 	font-size: 14px;
 	line-height: 20px;
 }
@@ -11,24 +11,24 @@
 	font-weight: var(--font-semibold);
 	line-height: 32px;
 	letter-spacing: -0.02em;
-	color: var(--text);
+	color: var(--foreground);
 }
 
 .settings-page .page-heading p {
-	margin: 8px 0 0;
+	margin: 6px 0 0;
 	max-width: 60ch;
-	color: var(--text-2);
+	color: var(--muted-foreground);
 	font-size: 14px;
 	font-weight: var(--font-regular);
 	line-height: 20px;
 }
 
 .settings-page .settings-section {
-	margin-top: 32px;
+	margin-top: 28px;
 }
 
 .settings-page .settings-section + .settings-section {
-	margin-top: 40px;
+	margin-top: 36px;
 }
 
 .settings-page .settings-section > h2 {
@@ -38,77 +38,68 @@
 	font-weight: var(--font-semibold);
 	line-height: 22px;
 	letter-spacing: -0.01em;
-	color: var(--text);
+	color: var(--foreground);
 }
 
 .settings-page .section-helper {
 	margin: -4px 0 12px;
 	max-width: 60ch;
-	color: var(--text-3);
+	color: var(--muted-foreground);
 	font-size: 13px;
 	line-height: 18px;
 }
 
-.settings-page .settings-form,
-.settings-dialog .settings-form {
+.settings-page .settings-form {
 	display: grid;
 	gap: 20px;
 }
 
-.settings-page .field,
-.settings-dialog .field {
+.settings-page .field {
 	display: grid;
 	gap: 6px;
 	width: 100%;
 	max-width: 400px;
 }
 
-.settings-page .field label,
-.settings-dialog .field label {
-	color: var(--text-2);
-	font-size: 14px;
+.settings-page .field label {
+	color: var(--foreground);
+	font-size: 13px;
 	font-weight: var(--font-medium);
-	line-height: 20px;
+	line-height: 18px;
 }
 
-.settings-page .field input,
-.settings-dialog .field input {
+.settings-page .field input {
 	width: 100%;
 	height: 36px;
 	padding: 0 12px;
-	border: 1px solid var(--border);
-	border-radius: var(--r-md);
-	background: var(--bg-raised);
-	color: var(--text);
+	border: 1px solid var(--input);
+	border-radius: var(--radius-md);
+	background: var(--background);
+	color: var(--foreground);
 	font-family: var(--font-family);
 	font-size: 14px;
 	line-height: 20px;
 }
 
-.settings-page .field input:focus,
-.settings-dialog .field input:focus {
-	outline: 2px solid var(--accent-fg);
+.settings-page .field input:focus-visible {
+	outline: 2px solid var(--ring);
 	outline-offset: 2px;
 }
 
-.settings-page .field input[aria-invalid='true'],
-.settings-dialog .field input[aria-invalid='true'] {
-	border-color: var(--danger);
+.settings-page .field input[aria-invalid='true'] {
+	border-color: var(--destructive);
 }
 
-.settings-page .input-wrap,
-.settings-dialog .input-wrap {
+.settings-page .input-wrap {
 	position: relative;
 	width: 100%;
 }
 
-.settings-page .input-wrap input,
-.settings-dialog .input-wrap input {
+.settings-page .input-wrap input {
 	padding-right: 38px;
 }
 
-.settings-page .input-toggle,
-.settings-dialog .input-toggle {
+.settings-page .input-toggle {
 	position: absolute;
 	top: 50%;
 	right: 4px;
@@ -119,265 +110,47 @@
 	height: 28px;
 	padding: 0;
 	border: 0;
-	border-radius: var(--r-xs);
+	border-radius: var(--radius-sm);
 	background: transparent;
-	color: var(--text-2);
+	color: var(--muted-foreground);
 	cursor: pointer;
 	transition:
 		color 100ms var(--ease-out),
 		background-color 100ms var(--ease-out);
 }
 
-.settings-page .input-toggle:hover,
-.settings-dialog .input-toggle:hover {
-	color: var(--text);
-	background: var(--hover);
+.settings-page .input-toggle:hover {
+	color: var(--foreground);
+	background: var(--accent);
 }
 
-.settings-page .input-toggle:focus-visible,
-.settings-dialog .input-toggle:focus-visible {
-	outline: 2px solid var(--accent-fg);
+.settings-page .input-toggle:focus-visible {
+	outline: 2px solid var(--ring);
 	outline-offset: 1px;
 }
 
-.settings-page .hint,
-.settings-dialog .hint {
+.settings-page .hint {
 	margin: 0;
-	color: var(--text-3);
+	color: var(--muted-foreground);
 	font-size: 13px;
 	line-height: 18px;
 }
 
 .settings-page .field-error,
-.settings-page .form-error,
-.settings-dialog .field-error,
-.settings-dialog .form-error {
+.settings-page .form-error {
 	margin: 0;
-	color: var(--danger);
+	color: var(--destructive);
 	font-size: 13px;
 	line-height: 18px;
 }
 
-.settings-page .status-copy,
-.settings-dialog .status-copy {
+.settings-page .status-copy {
 	margin: 12px 0 0;
-	color: var(--text-2);
+	color: var(--muted-foreground);
 	font-size: 13px;
 	line-height: 18px;
 }
 
-.settings-page .status-copy.error,
-.settings-dialog .status-copy.error {
-	color: var(--danger);
-}
-
-.settings-page .btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	width: fit-content;
-	height: 36px;
-	padding: 0 12px;
-	border-radius: var(--r-md);
-	font-family: var(--font-family);
-	font-size: 14px;
-	font-weight: var(--font-medium);
-	line-height: 20px;
-	text-decoration: none;
-	white-space: nowrap;
-	cursor: pointer;
-	transition:
-		background-color 100ms var(--ease-out),
-		border-color 100ms var(--ease-out),
-		box-shadow 100ms var(--ease-out),
-		opacity 100ms var(--ease-out);
-}
-
-.settings-page .btn-compact {
-	height: 32px;
-	padding: 0 10px;
-	font-size: 13px;
-}
-
-.settings-page .btn-primary {
-	border: 1px solid transparent;
-	background: var(--accent);
-	color: var(--on-accent);
-}
-
-.settings-page .btn-primary:hover:not(:disabled) {
-	background: var(--accent-hover);
-}
-
-.settings-page .btn-secondary {
-	border: 1px solid var(--border-strong);
-	background: var(--bg-raised);
-	color: var(--text);
-}
-
-.settings-page .btn-secondary:hover:not(:disabled) {
-	box-shadow: inset 0 0 0 999px var(--hover);
-}
-
-.settings-page .btn-danger {
-	border: 1px solid transparent;
-	background: var(--danger);
-	color: var(--bg-panel);
-	font-weight: var(--font-semibold);
-}
-
-.settings-page .btn-danger:hover:not(:disabled) {
-	opacity: 0.9;
-}
-
-.settings-page .btn:disabled {
-	opacity: 0.5;
-	cursor: default;
-}
-
-.settings-page .btn:focus-visible {
-	outline: 2px solid var(--accent-fg);
-	outline-offset: 2px;
-}
-
-.settings-page .settings-badge {
-	display: inline-flex;
-	align-items: center;
-	padding: 1px 8px;
-	border: 1px solid var(--border);
-	border-radius: var(--r-xs);
-	background: var(--bg-raised);
-	color: var(--text-2);
-	font-size: 12px;
-	font-weight: var(--font-medium);
-	line-height: 16px;
-	white-space: nowrap;
-}
-
-.settings-dialog-backdrop {
-	position: fixed;
-	inset: 0;
-	z-index: 50;
-	display: grid;
-	place-items: center;
-	padding: 20px;
-	background: var(--scrim);
-}
-
-.settings-dialog {
-	width: min(100%, 420px);
-	max-height: calc(100svh - 40px);
-	overflow-y: auto;
-	padding: 24px;
-	border: 1px solid var(--border);
-	border-radius: var(--r-xl);
-	background: var(--bg-popover);
-	box-shadow: var(--shadow-dialog);
-}
-
-.settings-dialog h2,
-.settings-dialog h3 {
-	margin: 0;
-	font-family: var(--font-family);
-	font-size: 16px;
-	font-weight: var(--font-semibold);
-	line-height: 22px;
-	color: var(--text);
-}
-
-.settings-dialog > p {
-	margin: 8px 0 0;
-	color: var(--text-2);
-	font-size: 14px;
-	line-height: 20px;
-}
-
-.settings-dialog .settings-form {
-	margin-top: 20px;
-}
-
-.settings-dialog .field {
-	max-width: none;
-}
-
-.settings-dialog .btn {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 8px;
-	width: fit-content;
-	height: 36px;
-	padding: 0 12px;
-	border-radius: var(--r-md);
-	font-family: var(--font-family);
-	font-size: 14px;
-	font-weight: var(--font-medium);
-	line-height: 20px;
-	text-decoration: none;
-	white-space: nowrap;
-	cursor: pointer;
-	transition:
-		background-color 100ms var(--ease-out),
-		border-color 100ms var(--ease-out),
-		box-shadow 100ms var(--ease-out),
-		opacity 100ms var(--ease-out);
-}
-
-.settings-dialog .btn-secondary {
-	border: 1px solid var(--border-strong);
-	background: var(--bg-raised);
-	color: var(--text);
-}
-
-.settings-dialog .btn-secondary:hover:not(:disabled) {
-	box-shadow: inset 0 0 0 999px var(--hover);
-}
-
-.settings-dialog .btn-primary {
-	border: 1px solid transparent;
-	background: var(--accent);
-	color: var(--on-accent);
-}
-
-.settings-dialog .btn-primary:hover:not(:disabled) {
-	background: var(--accent-hover);
-}
-
-.settings-dialog .btn-danger {
-	border: 1px solid transparent;
-	background: var(--danger);
-	color: var(--bg-panel);
-	font-weight: var(--font-semibold);
-}
-
-.settings-dialog .btn-danger:hover:not(:disabled) {
-	opacity: 0.9;
-}
-
-.settings-dialog .btn:disabled {
-	opacity: 0.5;
-	cursor: default;
-}
-
-.settings-dialog .btn:focus-visible {
-	outline: 2px solid var(--accent-fg);
-	outline-offset: 2px;
-}
-
-.settings-dialog-actions {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
-	margin-top: 20px;
-}
-
-@supports (corner-shape: squircle) {
-	.settings-page .btn,
-	.settings-dialog .btn,
-	.settings-page .field input,
-	.settings-dialog .field input,
-	.settings-dialog {
-		corner-shape: squircle;
-	}
+.settings-page .status-copy.error {
+	color: var(--destructive);
 }

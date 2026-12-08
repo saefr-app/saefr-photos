@@ -80,7 +80,7 @@
 		style:--saefr-grid-cols={gridDensity.photosPerRow}
 	>
 		{#each items as item (item.id)}
-			<div class="cell square-cell">{@render children(item)}</div>
+			<div class="cell square-cell rounded-sm">{@render children(item)}</div>
 		{/each}
 	</div>
 {:else}
@@ -94,7 +94,7 @@
 				>
 					{#each row.items as tile (tile.item.id)}
 						<div
-							class="cell"
+							class="cell rounded-sm"
 							style:width={`${tile.width}px`}
 							style:height={`${tile.height}px`}
 						>
@@ -108,7 +108,7 @@
 			     simple uniform fallback rather than collapsing the page. -->
 			<div class="grid square fallback">
 				{#each items as item (item.id)}
-					<div class="cell square-cell">{@render children(item)}</div>
+					<div class="cell square-cell rounded-sm">{@render children(item)}</div>
 				{/each}
 			</div>
 		{/if}
@@ -129,8 +129,6 @@
 
 	.square-cell {
 		aspect-ratio: 1;
-		overflow: hidden;
-		border-radius: var(--r-xs);
 	}
 
 	.justified {

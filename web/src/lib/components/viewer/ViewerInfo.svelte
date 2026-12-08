@@ -1,5 +1,13 @@
 <script lang="ts">
-	import { Check, Copy, Loader, RotateCw, X } from '@lucide/svelte';
+	import IconCheck from '@tabler/icons-svelte/icons/check';
+	import IconCopy from '@tabler/icons-svelte/icons/copy';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
+	import IconRotate from '@tabler/icons-svelte/icons/rotate';
+	import IconX from '@tabler/icons-svelte/icons/x';
+	import { Badge } from '#lib/components/ui/badge';
+	import { Button } from '#lib/components/ui/button';
+	import { Separator } from '#lib/components/ui/separator';
+	import * as Sheet from '#lib/components/ui/sheet';
 	import {
 		ApiRequestError,
 		getAssetDetail,
@@ -161,398 +169,190 @@
 	}
 </script>
 
-<aside id="photo-information" class="info" aria-label="Photo information">
-	<div class="head">
-		<h2>Photo information</h2>
-		<button
-			type="button"
-			class="icon-action"
-			aria-label="Close information"
-			onclick={onclose}
-		>
-			<X size={18} aria-hidden="true" />
-		</button>
-	</div>
+<Sheet.Root
+	open={true}
+	onOpenChange={(next) => {
+		if (!next) onclose();
+	}}
+>
+	<Sheet.Content
+		id="photo-information"
+		side="right"
+		showCloseButton={false}
+		portalProps={{ disabled: true }}
+		onEscapeKeydown={(event) => {
+			event.preventDefault();
+			onclose();
+		}}
+		class="dark w-80 overflow-y-auto overscroll-contain border-l border-white/10 bg-[#09090b] p-5 text-[#fafafa] sm:w-96"
+		aria-label="Photo information"
+	>
+		<Sheet.Header class="flex flex-row items-center justify-between gap-3 p-0">
+			<Sheet.Title class="text-base font-semibold text-white">Photo information</Sheet.Title>
+			<Button
+				type="button"
+				variant="ghost"
+				size="icon"
+				class="size-8 text-white/70 hover:bg-white/10 hover:text-white"
+				aria-label="Close information"
+				onclick={onclose}
+			>
+				<IconX size={16} stroke={2} aria-hidden="true" />
+			</Button>
+		</Sheet.Header>
 
-	<section class="section" aria-labelledby="info-timeline-heading">
-		<h3 id="info-timeline-heading">Capture &amp; timeline</h3>
-		<dl>
-			<div class="field">
-				<dt>Captured</dt>
-				<dd>{captureText}</dd>
-			</div>
-			<div class="field">
-				<dt>Added</dt>
-				<dd>{formatDateAdded(base.created_at)}</dd>
-			</div>
-			{#if trashedTimestamp}
-				<div class="field">
-					<dt>Moved to Trash</dt>
-					<dd>{formatDateAdded(trashedTimestamp)}</dd>
-				</div>
-			{/if}
-		</dl>
-	</section>
-
-	<section class="section" aria-labelledby="info-file-heading">
-		<h3 id="info-file-heading">File</h3>
-		<dl>
-			<div class="field">
-				<dt>Filename</dt>
-				<dd>{base.filename}</dd>
-			</div>
-			<div class="field">
-				<dt>Format</dt>
-				<dd>{formatMimeType(base.mime_type)} ({base.mime_type})</dd>
-			</div>
-			<div class="field">
-				<dt>File size</dt>
-				<dd>{formatFileSize(base.size)}</dd>
-			</div>
-			{#if dimensions}
-				<div class="field">
-					<dt>Dimensions</dt>
-					<dd>
-						{dimensions}
-						{#if megapixels}<span class="muted"> · {megapixels}</span>{/if}
-					</dd>
-				</div>
-			{/if}
-		</dl>
-	</section>
-
-	{#if detailsLoading}
-		<p class="notice" role="status">
-			<span class="spin" aria-hidden="true"><Loader size={15} /></span>
-			Loading photo details…
-		</p>
-	{:else if status === 'error'}
-		<p class="notice" role="alert">
-			Photo details could not be loaded.
-			<button type="button" class="text-action" onclick={retry}>
-				<RotateCw size={14} aria-hidden="true" />
-				<span>Retry</span>
-			</button>
-		</p>
-	{:else if metadata?.status === 'pending'}
-		<p class="notice" role="status">
-			Camera details are still being extracted for this photo.
-		</p>
-	{:else if metadata?.status === 'failed'}
-		<p class="notice" role="status">
-			Camera details could not be extracted for this photo.
-		</p>
-	{:else if !showCamera && !showLocation}
-		<p class="notice" role="status">
-			No camera or location details were found for this photo.
-		</p>
-	{/if}
-
-	{#if showCamera}
-		<section class="section" aria-labelledby="info-camera-heading">
-			<h3 id="info-camera-heading">Camera &amp; exposure</h3>
-			<dl>
-				{#if cameraName}
-					<div class="field">
-						<dt>Camera</dt>
-						<dd>{cameraName}</dd>
+		<div class="mt-4 flex flex-col gap-5">
+			<section aria-labelledby="info-timeline-heading">
+				<h3 id="info-timeline-heading" class="mb-2.5 text-xs font-semibold tracking-wider text-white/55 uppercase">
+					Capture &amp; timeline
+				</h3>
+				<dl class="m-0 grid gap-3">
+					<div class="grid gap-0.5">
+						<dt class="text-xs text-white/60">Captured</dt>
+						<dd class="m-0 text-sm text-white/95">{captureText}</dd>
 					</div>
-				{/if}
-				{#if metadata?.lensModel}
-					<div class="field">
-						<dt>Lens</dt>
-						<dd>{metadata.lensModel}</dd>
+					<div class="grid gap-0.5">
+						<dt class="text-xs text-white/60">Added</dt>
+						<dd class="m-0 text-sm text-white/95">{formatDateAdded(base.created_at)}</dd>
 					</div>
-				{/if}
-			</dl>
-			{#if exposure.length > 0}
-				<ul class="pills" aria-label="Exposure settings">
-					{#each exposure as value (value)}
-						<li>{value}</li>
-					{/each}
-				</ul>
-			{/if}
-		</section>
-	{/if}
-
-	{#if showLocation && coordinates}
-		<section class="section" aria-labelledby="info-location-heading">
-			<h3 id="info-location-heading">Location</h3>
-			<div class="coordinate-row">
-				<p class="coordinates">
-					{coordinates}
-					{#if altitude}<span class="muted"> · {altitude}</span>{/if}
-				</p>
-				<button
-					type="button"
-					class="copy-action"
-					aria-label="Copy coordinates"
-					onclick={() => void copyCoordinates()}
-				>
-					{#if copied}
-						<Check size={15} aria-hidden="true" />
-						<span>Copied</span>
-					{:else}
-						<Copy size={15} aria-hidden="true" />
-						<span>Copy</span>
+					{#if trashedTimestamp}
+						<div class="grid gap-0.5">
+							<dt class="text-xs text-white/60">Moved to Trash</dt>
+							<dd class="m-0 text-sm text-white/95">{formatDateAdded(trashedTimestamp)}</dd>
+						</div>
 					{/if}
-				</button>
-			</div>
-			{#if copied}
-				<span class="sr-only" role="status">Coordinates copied</span>
-			{:else if copyFailed}
-				<span class="copy-error" role="status">Could not copy coordinates.</span>
+				</dl>
+			</section>
+
+			<Separator class="bg-white/10" />
+
+			<section aria-labelledby="info-file-heading">
+				<h3 id="info-file-heading" class="mb-2.5 text-xs font-semibold tracking-wider text-white/55 uppercase">
+					File
+				</h3>
+				<dl class="m-0 grid gap-3">
+					<div class="grid gap-0.5">
+						<dt class="text-xs text-white/60">Filename</dt>
+						<dd class="m-0 text-sm break-words text-white/95">{base.filename}</dd>
+					</div>
+					<div class="grid gap-0.5">
+						<dt class="text-xs text-white/60">Format</dt>
+						<dd class="m-0 text-sm text-white/95">{formatMimeType(base.mime_type)} ({base.mime_type})</dd>
+					</div>
+					<div class="grid gap-0.5">
+						<dt class="text-xs text-white/60">File size</dt>
+						<dd class="m-0 text-sm text-white/95">{formatFileSize(base.size)}</dd>
+					</div>
+					{#if dimensions}
+						<div class="grid gap-0.5">
+							<dt class="text-xs text-white/60">Dimensions</dt>
+							<dd class="m-0 text-sm text-white/95">
+								{dimensions}
+								{#if megapixels}<span class="text-white/60"> · {megapixels}</span>{/if}
+							</dd>
+						</div>
+					{/if}
+				</dl>
+			</section>
+
+			{#if detailsLoading}
+				<p class="m-0 flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/75" role="status">
+					<IconLoader class="size-3.5 animate-spin" stroke={2} aria-hidden="true" />
+					Loading photo details…
+				</p>
+			{:else if status === 'error'}
+				<p class="m-0 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/80" role="alert">
+					Photo details could not be loaded.
+					<button type="button" class="inline-flex items-center gap-1 font-medium text-primary hover:underline" onclick={retry}>
+						<IconRotate size={13} stroke={2} aria-hidden="true" />
+						<span>Retry</span>
+					</button>
+				</p>
+			{:else if metadata?.status === 'pending'}
+				<p class="m-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/75" role="status">
+					Camera details are still being extracted for this photo.
+				</p>
+			{:else if metadata?.status === 'failed'}
+				<p class="m-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/75" role="status">
+					Camera details could not be extracted for this photo.
+				</p>
+			{:else if !showCamera && !showLocation}
+				<p class="m-0 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/75" role="status">
+					No camera or location details were found for this photo.
+				</p>
 			{/if}
-		</section>
-	{/if}
-</aside>
 
-<style>
-	.info {
-		position: fixed;
-		z-index: 20;
-		top: 84px;
-		right: 24px;
-		width: min(320px, calc(100vw - 48px));
-		max-height: calc(100svh - 112px);
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		padding: 20px;
-		border: 1px solid var(--border);
-		border-radius: var(--r-xl);
-		background: var(--bg-popover);
-		color: var(--text);
-		box-shadow: var(--shadow-popover);
-		animation: info-in var(--duration-panel) var(--ease-out) both;
-	}
+			{#if showCamera}
+				<Separator class="bg-white/10" />
 
-	.head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-	}
+				<section aria-labelledby="info-camera-heading">
+					<h3 id="info-camera-heading" class="mb-2.5 text-xs font-semibold tracking-wider text-white/55 uppercase">
+						Camera &amp; exposure
+					</h3>
+					<dl class="m-0 grid gap-3">
+						{#if cameraName}
+							<div class="grid gap-0.5">
+								<dt class="text-xs text-white/60">Camera</dt>
+								<dd class="m-0 text-sm text-white/95">{cameraName}</dd>
+							</div>
+						{/if}
+						{#if metadata?.lensModel}
+							<div class="grid gap-0.5">
+								<dt class="text-xs text-white/60">Lens</dt>
+								<dd class="m-0 text-sm text-white/95">{metadata.lensModel}</dd>
+							</div>
+						{/if}
+					</dl>
+					{#if exposure.length > 0}
+						<ul class="m-0 mt-3 flex list-none flex-wrap gap-1.5 p-0" aria-label="Exposure settings">
+							{#each exposure as value (value)}
+								<li>
+									<Badge variant="secondary" class="border-white/10 bg-white/10 text-white/85">
+										{value}
+									</Badge>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</section>
+			{/if}
 
-	h2 {
-		margin: 0;
-		font-family: var(--font-family);
-		font-size: var(--text-card-title);
-		font-weight: var(--font-semibold);
-		line-height: 23px;
-		letter-spacing: -0.2px;
-	}
+			{#if showLocation && coordinates}
+				<Separator class="bg-white/10" />
 
-	h3 {
-		margin: 0 0 10px;
-		color: var(--text-3);
-		font-family: var(--font-family);
-		font-size: var(--text-eyebrow);
-		font-weight: var(--font-semibold);
-		line-height: 16px;
-		letter-spacing: 1.5px;
-		text-transform: uppercase;
-	}
-
-	.section {
-		margin-top: 22px;
-	}
-
-	.icon-action {
-		display: grid;
-		place-items: center;
-		min-width: 44px;
-		min-height: 44px;
-		margin: -10px -10px -10px 0;
-		padding: 0;
-		border: 0;
-		color: var(--text-2);
-		background: none;
-		cursor: pointer;
-	}
-
-	.icon-action:hover {
-		color: var(--text);
-	}
-
-	dl {
-		display: grid;
-		gap: 14px;
-		margin: 0;
-	}
-
-	.field {
-		display: grid;
-		gap: 4px;
-	}
-
-	dt {
-		color: var(--text-2);
-		font-size: var(--text-metadata);
-		font-weight: var(--font-regular);
-		line-height: 18px;
-		letter-spacing: 0.1px;
-	}
-
-	dd {
-		margin: 0;
-		font-size: var(--text-supporting);
-		font-weight: var(--font-regular);
-		line-height: 20px;
-		letter-spacing: 0;
-		overflow-wrap: anywhere;
-	}
-
-	.muted {
-		color: var(--text-2);
-	}
-
-	.notice {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: 8px;
-		margin: 20px 0 0;
-		padding: 10px 12px;
-		border-radius: var(--r-lg);
-		background: var(--bg-raised);
-		color: var(--text-2);
-		font-size: var(--text-metadata);
-		line-height: 1.45;
-	}
-
-	.pills {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 6px;
-		margin: 12px 0 0;
-		padding: 0;
-		list-style: none;
-	}
-
-	.pills li {
-		padding: 4px 9px;
-		border-radius: var(--r-xs);
-		background: var(--bg-raised);
-		color: var(--text-2);
-		font-size: var(--text-metadata);
-		line-height: 18px;
-		white-space: nowrap;
-	}
-
-	.coordinate-row {
-		display: flex;
-		align-items: flex-start;
-		justify-content: space-between;
-		gap: 12px;
-	}
-
-	.coordinates {
-		margin: 0;
-		font-size: var(--text-supporting);
-		line-height: 20px;
-		overflow-wrap: anywhere;
-	}
-
-	.copy-action {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		flex: 0 0 auto;
-		min-height: 36px;
-		padding: 0 10px;
-		border: 1px solid var(--border);
-		border-radius: var(--r-md);
-		color: var(--text-2);
-		background: var(--bg-raised);
-		font-size: var(--text-metadata);
-		cursor: pointer;
-	}
-
-	.copy-action:hover {
-		color: var(--text);
-		background: var(--hover);
-	}
-
-	.copy-error {
-		display: block;
-		margin-top: 8px;
-		color: var(--text-2);
-		font-size: var(--text-metadata);
-	}
-
-	.text-action {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		min-height: 36px;
-		padding: 0;
-		border: 0;
-		color: var(--accent-fg);
-		background: none;
-		font-size: var(--text-metadata);
-		cursor: pointer;
-	}
-
-	.spin {
-		display: grid;
-		place-items: center;
-		animation: spin 900ms linear infinite;
-	}
-
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
-		}
-	}
-
-	@keyframes info-in {
-		from {
-			opacity: 0;
-			transform: translateX(10px);
-		}
-		to {
-			opacity: 1;
-			transform: translateX(0);
-		}
-	}
-
-	@media (max-width: 599px) {
-		.info {
-			top: auto;
-			right: 0;
-			bottom: 0;
-			left: 0;
-			width: auto;
-			max-height: min(72svh, 520px);
-			padding: 18px 20px calc(22px + env(safe-area-inset-bottom));
-			border-radius: var(--r-xl) var(--r-xl) 0 0;
-			animation-name: sheet-in;
-		}
-	}
-
-	@keyframes sheet-in {
-		from {
-			opacity: 0;
-			transform: translateY(20px);
-		}
-		to {
-			opacity: 1;
-			transform: translateY(0);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.info,
-		.spin {
-			animation: none;
-		}
-	}
-
-	@supports (corner-shape: squircle) {
-		.info,
-		.notice,
-		.copy-action {
-			corner-shape: squircle;
-		}
-	}
-</style>
+				<section aria-labelledby="info-location-heading">
+					<h3 id="info-location-heading" class="mb-2.5 text-xs font-semibold tracking-wider text-white/55 uppercase">
+						Location
+					</h3>
+					<div class="flex items-start justify-between gap-3">
+						<p class="m-0 text-sm break-words text-white/95">
+							{coordinates}
+							{#if altitude}<span class="text-white/60"> · {altitude}</span>{/if}
+						</p>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							class="shrink-0 gap-1.5 border-white/15 bg-white/5 text-xs text-white/90 hover:bg-white/15 hover:text-white"
+							aria-label="Copy coordinates"
+							onclick={() => void copyCoordinates()}
+						>
+							{#if copied}
+								<IconCheck size={14} stroke={2} aria-hidden="true" />
+								<span>Copied</span>
+							{:else}
+								<IconCopy size={14} stroke={2} aria-hidden="true" />
+								<span>Copy</span>
+							{/if}
+						</Button>
+					</div>
+					{#if copied}
+						<span class="sr-only" role="status">Coordinates copied</span>
+					{:else if copyFailed}
+						<span class="mt-2 block text-xs text-white/70" role="status">Could not copy coordinates.</span>
+					{/if}
+				</section>
+			{/if}
+		</div>
+	</Sheet.Content>
+</Sheet.Root>

@@ -173,6 +173,10 @@ describe('Photos timeline layout', () => {
 			(node) => node.textContent?.trim()
 		);
 		expect(headings).toEqual(['Sat, 14 Sep 2024', 'Mon, 2 Jan 2023']);
+		expect(document.querySelector('section.photo-group h2')?.classList.contains('sr-only')).toBe(
+			false
+		);
+		expect(document.body.textContent).toContain('3 memories captured');
 		expect(document.querySelectorAll('a.tile')).toHaveLength(3);
 		expect(
 			document.querySelector('[data-gallery-layout="justified"]')

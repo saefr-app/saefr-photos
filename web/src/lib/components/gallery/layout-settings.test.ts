@@ -56,7 +56,7 @@ describe('Appearance theme and gallery settings', () => {
 		expect(themeRadios[0].checked).toBe(true);
 
 		expect(document.body.textContent).toContain(
-			'Choose how Saefr looks on this device.'
+			'Choose how Saefr Photos looks on this device.'
 		);
 		expect(document.body.textContent).toContain('(currently Dark)');
 		expect(document.body.textContent).toContain('Saved on this device.');

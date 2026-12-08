@@ -39,7 +39,7 @@ describe('AccountPopover', () => {
 
 		const menu = document.querySelector('#account-menu');
 		expect(menu).not.toBeNull();
-		expect(menu?.querySelector('.avatar')?.textContent?.trim()).toBe('A');
+		expect(menu?.querySelector('.avatar svg')).not.toBeNull();
 		expect(menu?.querySelector('.username')?.textContent?.trim()).toBe('alice');
 		expect(menu?.querySelector('.role')?.textContent?.trim()).toBe('User');
 		expect(menu?.querySelector('a[href="/settings/account"]')?.textContent).toContain(

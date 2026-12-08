@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { Image as ImageIcon, ImageOff, RefreshCw, Upload } from '@lucide/svelte';
+	import IconPhoto from '@tabler/icons-svelte/icons/photo';
+	import IconPhotoOff from '@tabler/icons-svelte/icons/photo-off';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
+	import IconUpload from '@tabler/icons-svelte/icons/upload';
 	import { onMount, tick } from 'svelte';
 	import type { AssetPageItem } from '#lib/api';
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
@@ -29,9 +32,18 @@
 			gallery.status === 'error' ||
 			groups.length === 0
 		) {
-			return 'Photos';
+			return '';
 		}
-		return pinnedLabel ?? groups[0].label;
+		return pinnedLabel ?? '';
+	});
+	const memoriesSubtitle = $derived.by(() => {
+		if (!assetsAvailable) return 'Library access restricted';
+		if (gallery.status === 'error') return 'Could not load memories';
+		if (!gallery.hasLoaded && (gallery.status === 'idle' || gallery.status === 'loading')) {
+			return 'Loading memories…';
+		}
+		const count = gallery.items.length;
+		return `${count} ${count === 1 ? 'memory' : 'memories'} captured`;
 	});
 	const canLoadMore = $derived(
 		gallery.status === 'ready' && gallery.nextCursor !== null
@@ -116,10 +128,17 @@
 			pinnedLabel = null;
 			return;
 		}
-		const stripBottom = container.getBoundingClientRect().top + 44;
-		let current = groups[0].label;
+		const stripHeight =
+			container.querySelector<HTMLElement>('.panel-strip')?.getBoundingClientRect().height || 56;
+		const stripBottom = container.getBoundingClientRect().top + stripHeight;
+		let current: string | null = null;
 		for (const section of sections) {
-			if (section.getBoundingClientRect().top <= stripBottom + 4) {
+			const headingRect = section.querySelector('h2')?.getBoundingClientRect();
+			const triggerY =
+				headingRect && headingRect.height > 0
+					? headingRect.bottom
+					: section.getBoundingClientRect().top;
+			if (triggerY <= stripBottom + 4) {
 				current = section.dataset.groupLabel ?? current;
 			} else {
 				break;
@@ -267,9 +286,17 @@
 			/>
 		{/if}
 	{/snippet}
+
+	<div class="pb-3 pr-10 lg:-mt-7">
+		<h1 class="m-0 text-2xl leading-tight font-medium tracking-[-0.02em] text-foreground">
+			Photos
+		</h1>
+		<p class="mt-0.5 mb-0 text-[13.5px] text-muted-foreground">{memoriesSubtitle}</p>
+	</div>
+
 	{#if !assetsAvailable}
 		<div class="state" role="status">
-			<ImageOff size={26} aria-hidden="true" />
+			<IconPhotoOff size={26} stroke={1.75} aria-hidden="true" />
 			<h2>Photos unavailable</h2>
 			<p>This account does not have access to the photo library.</p>
 		</div>
@@ -282,7 +309,7 @@
 		</div>
 	{:else if gallery.status === 'error'}
 		<div class="state" role="alert">
-			<ImageOff size={26} aria-hidden="true" />
+			<IconPhotoOff size={26} stroke={1.75} aria-hidden="true" />
 			<h2>Photos could not be loaded</h2>
 			<p>{gallery.error?.message ?? 'Try again in a moment.'}</p>
 			<button
@@ -290,25 +317,25 @@
 				class="retry-button"
 				onclick={() => void gallery.reload()}
 			>
-				<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+				<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 				<span>Retry</span>
 			</button>
 		</div>
 	{:else if gallery.status === 'ready' && gallery.items.length === 0}
 		<div class="state">
-			<ImageIcon size={26} aria-hidden="true" />
+			<IconPhoto size={26} stroke={1.75} aria-hidden="true" />
 			<h2>No photos yet</h2>
 			<p>Photos in this library will appear here.</p>
 		</div>
 	{:else}
-		{#each groups as group, index (`${timelineGrouping.preference}:${group.key}`)}
+		{#each groups as group (`${timelineGrouping.preference}:${group.key}`)}
 			<section
 				class="photo-group"
 				data-group-key={group.key}
 				data-group-label={group.label}
 				aria-labelledby={`group-${group.key}`}
 			>
-				<h2 id={`group-${group.key}`} class:sr-only={index === 0}>{group.label}</h2>
+				<h2 id={`group-${group.key}`}>{group.label}</h2>
 				<GalleryGrid items={group.items} mode={layout.preference}>
 					{#snippet children(item: AssetPageItem)}
 						<PhotoTile {item} />
@@ -332,7 +359,7 @@
 						class="retry-button"
 						onclick={() => void gallery.loadMore()}
 					>
-						<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+						<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 						<span>Retry</span>
 					</button>
 				</div>
@@ -351,7 +378,7 @@
 	{#if draggingFiles}
 		<div class="drop-overlay" role="status" aria-live="polite">
 			<div class="drop-copy">
-				<Upload size={28} aria-hidden="true" />
+				<IconUpload size={28} stroke={1.75} aria-hidden="true" />
 				<p>Drop photos to upload</p>
 				<span>JPEG, PNG or WebP · up to 20 MiB</span>
 			</div>
@@ -373,20 +400,20 @@
 	h2 {
 		display: flex;
 		align-items: center;
-		height: 44px;
+		height: 40px;
 		margin: 0;
-		color: var(--date-text);
+		color: var(--foreground);
 		font-family: var(--font-family);
-		font-size: 16px;
-		font-weight: var(--font-medium);
-		line-height: 22px;
+		font-size: 14px;
+		font-weight: var(--font-semibold);
+		line-height: 20px;
 		letter-spacing: 0;
 	}
 
 	.skeleton-tile {
 		aspect-ratio: 1;
-		border-radius: var(--r-xs);
-		background: var(--bg-raised);
+		border-radius: var(--radius-sm);
+		background: var(--muted);
 	}
 
 	.state {
@@ -394,13 +421,13 @@
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--text);
+		color: var(--foreground);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -428,7 +455,6 @@
 		display: grid;
 		place-items: center;
 		background: var(--drop-overlay);
-		backdrop-filter: blur(2px);
 		pointer-events: none;
 	}
 
@@ -437,7 +463,7 @@
 		justify-items: center;
 		gap: 8px;
 		padding: 32px;
-		color: var(--text);
+		color: var(--foreground);
 		text-align: center;
 	}
 
@@ -451,7 +477,7 @@
 	}
 
 	.drop-copy span {
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: var(--text-metadata);
 		font-weight: var(--font-regular);
 		line-height: 18px;
@@ -466,7 +492,7 @@
 
 	.pagination p {
 		margin: 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 	}
 
@@ -476,7 +502,7 @@
 		justify-content: space-between;
 		gap: 16px;
 		width: 100%;
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 13px;
 	}
 
@@ -487,7 +513,7 @@
 		min-height: 44px;
 		padding: 0 4px;
 		border: 0;
-		color: var(--text);
+		color: var(--foreground);
 		background: none;
 		cursor: pointer;
 	}
@@ -504,9 +530,9 @@
 		min-height: 38px;
 		padding: 0 14px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-md);
-		color: var(--text);
-		background: var(--bg-raised);
+		border-radius: var(--radius-md);
+		color: var(--foreground);
+		background: var(--card);
 		font-family: var(--font-family);
 		font-size: var(--text-button);
 		font-weight: var(--font-medium);
@@ -515,11 +541,11 @@
 	}
 
 	.retry-button:hover {
-		background: var(--hover);
+		background: var(--accent);
 	}
 
 	.retry-button:focus-visible {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
 
