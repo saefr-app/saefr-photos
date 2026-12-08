@@ -373,7 +373,6 @@
 
 	.preview-nav.active {
 		background: var(--background);
-		border: 1px solid var(--border);
 	}
 
 	.preview-panel {
@@ -381,7 +380,6 @@
 		flex-direction: column;
 		gap: 4px;
 		padding: 5px;
-		border: 1px solid var(--border);
 		border-radius: 4px;
 		background: var(--background);
 		overflow: hidden;

@@ -185,10 +185,10 @@
 								<a
 									href={item.href}
 									class={cn(
-										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] border px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
 										isActive
-											? 'active border-border bg-background font-medium text-foreground shadow-2xs'
-											: 'border-transparent text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+											? 'active bg-background font-medium text-foreground'
+											: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 									)}
 									aria-label={item.label}
 									aria-current={isActive ? 'page' : undefined}
@@ -213,10 +213,10 @@
 								<a
 									href={item.href}
 									class={cn(
-										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] border px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
 										isActive
-											? 'active border-border bg-background font-medium text-foreground shadow-2xs'
-											: 'border-transparent text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+											? 'active bg-background font-medium text-foreground'
+											: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 									)}
 									aria-label={item.label}
 									aria-current={isActive ? 'page' : undefined}
@@ -234,7 +234,7 @@
 				<div class="sidebar-footer flex shrink-0 flex-col pt-2">
 					<Button
 						type="button"
-						class="upload-btn relative h-9 w-full justify-center gap-2 overflow-hidden rounded-[10px] bg-primary text-primary-foreground shadow-2xs transition-none hover:bg-primary active:translate-y-0"
+						class="upload-btn relative h-9 w-full justify-center gap-2 overflow-hidden rounded-[10px] border-0 bg-primary text-primary-foreground transition-none hover:bg-primary active:translate-y-0"
 						aria-label={uploadActive ? `Uploading ${upload.completed} of ${upload.total}` : 'Upload'}
 						disabled={!assetsAvailable}
 						title={assetsAvailable ? undefined : 'Uploads are unavailable for this account'}

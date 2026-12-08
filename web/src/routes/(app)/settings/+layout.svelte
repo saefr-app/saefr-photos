@@ -32,10 +32,10 @@
 					href={section.href}
 					variant="ghost"
 					class={cn(
-						'settings-link h-9 w-full justify-start rounded-[9px] border px-3 text-sm transition-colors',
+						'settings-link h-9 w-full justify-start rounded-[9px] border-0 px-3 text-sm transition-colors',
 						active
-							? 'active border-border bg-muted font-medium text-foreground shadow-2xs hover:bg-muted'
-							: 'border-transparent font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
+							? 'active bg-muted font-medium text-foreground hover:bg-muted'
+							: 'font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
 					)}
 					aria-current={active ? 'page' : undefined}
 				>
@@ -50,10 +50,10 @@
 					href="/settings/users"
 					variant="ghost"
 					class={cn(
-						'settings-link h-9 w-full justify-start rounded-[9px] border px-3 text-sm transition-colors',
+						'settings-link h-9 w-full justify-start rounded-[9px] border-0 px-3 text-sm transition-colors',
 						adminActive
-							? 'active border-border bg-muted font-medium text-foreground shadow-2xs hover:bg-muted'
-							: 'border-transparent font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
+							? 'active bg-muted font-medium text-foreground hover:bg-muted'
+							: 'font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
 					)}
 					aria-current={adminActive ? 'page' : undefined}
 				>
