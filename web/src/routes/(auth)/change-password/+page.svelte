@@ -1,6 +1,13 @@
 <script lang="ts">
-	import { ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle } from '@lucide/svelte';
+	import IconArrowRight from '@tabler/icons-svelte/icons/arrow-right';
+	import IconEye from '@tabler/icons-svelte/icons/eye';
+	import IconEyeOff from '@tabler/icons-svelte/icons/eye-off';
+	import IconKey from '@tabler/icons-svelte/icons/key';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
 	import { goto } from '$app/navigation';
+	import { Button } from '#lib/components/ui/button';
+	import { Input } from '#lib/components/ui/input';
+	import saefrLogo from '#lib/assets/saefr-logo.png';
 	import type { ApiError } from '#lib/api';
 	import {
 		PASSWORD_MAX_LENGTH,
@@ -28,11 +35,16 @@
 	];
 
 	const forced = $derived(session.user?.passwordChangeRequired === true);
-	const errors = $derived(formState === 'invalid' ? {
-		current: currentPassword ? '' : 'Enter your current password.',
-		next: validateNewPassword(nextPassword) ?? '',
-		confirm: confirmPassword && confirmPassword === nextPassword ? '' : 'Passwords do not match.'
-	} : { current: '', next: '', confirm: '' });
+	const errors = $derived(
+		formState === 'invalid'
+			? {
+					current: currentPassword ? '' : 'Enter your current password.',
+					next: validateNewPassword(nextPassword) ?? '',
+					confirm:
+						confirmPassword && confirmPassword === nextPassword ? '' : 'Passwords do not match.'
+				}
+			: { current: '', next: '', confirm: '' }
+	);
 
 	function failureFor(error: ApiError): string {
 		if (error.status === 400) return 'Choose a different, stronger password.';
@@ -83,7 +95,7 @@
 		// The store clears the session; SessionGate then sends this browser to
 		// /login?changed=1, which explains why another sign-in is needed.
 		formState = 'success';
-		message = 'Password changed. Your session has been cleared; sign in again to continue.';
+		message = 'Password changed. Sign in again to continue.';
 	}
 
 	async function signOut() {
@@ -101,90 +113,131 @@
 	}
 </script>
 
-<svelte:head><title>Change password · Saefr</title></svelte:head>
+<svelte:head><title>Change password · Saefr Photos</title></svelte:head>
 
-<main class="auth-page">
-	<section class="auth-content" aria-labelledby="change-title">
-		<div class="brand" aria-label="Saefr"><span class="brand-mark" aria-hidden="true">S</span><span>Saefr</span></div>
-		<header class="intro">
-			<p class="eyebrow">{forced ? 'Action required' : 'Account security'}</p>
-			<h1 id="change-title">Choose a new password</h1>
-			<p>{forced ? 'Your account requires a password change before you can open the library.' : 'Keep your private library protected with a fresh password.'}</p>
+<main class="grid min-h-svh place-items-center bg-sidebar px-4 py-8">
+	<section
+		class="w-full max-w-[380px] rounded-2xl bg-background p-7 shadow-sm"
+		aria-labelledby="change-title"
+	>
+		<div class="mb-7 flex items-center gap-2.5 text-foreground select-none">
+			<img
+				class="block h-5 w-[26px] object-contain"
+				src={saefrLogo}
+				alt=""
+				width="26"
+				height="20"
+			/>
+			<span class="text-base tracking-tight">
+				<strong class="font-bold">Saefr</strong>
+				<span class="font-normal">Photos</span>
+			</span>
+		</div>
+
+		<header class="mb-6">
+			<h1 id="change-title" class="m-0 text-xl font-semibold tracking-tight text-foreground">
+				Change password
+			</h1>
+			<p class="mt-1 mb-0 text-sm text-muted-foreground">
+				{forced
+					? 'Set a new password before continuing.'
+					: 'Enter your current password and choose a new one.'}
+			</p>
 		</header>
 
-		<form class="auth-form" onsubmit={(event) => { event.preventDefault(); changePassword(); }} novalidate>
-			{#each fields as { field, label, inputName }}
-				<div class="field">
-					<label for={field}>{label}</label>
-					<div class="password-wrap">
-						<input
+		<form
+			class="grid gap-4"
+			onsubmit={(event) => {
+				event.preventDefault();
+				changePassword();
+			}}
+			novalidate
+		>
+			{#each fields as { field, label, inputName } (field)}
+				<div class="grid gap-1.5">
+					<label for={field} class="text-[13px] font-medium text-foreground">{label}</label>
+					<div class="relative">
+						<Input
 							id={field}
 							name={inputName}
 							type={show[field] ? 'text' : 'password'}
 							autocomplete={field === 'current' ? 'current-password' : 'new-password'}
+							class="h-10 rounded-lg bg-muted/40 pr-10 dark:bg-card"
 							value={valueFor(field)}
 							oninput={(event) => updateValue(field, (event.currentTarget as HTMLInputElement).value)}
 							aria-invalid={Boolean(errors[field])}
 							aria-describedby={errors[field] ? `${field}-error` : undefined}
 						/>
-						<button class="icon-button" type="button" aria-label={show[field] ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`} aria-pressed={show[field]} onclick={() => toggle(field)}>
-							{#if show[field]}<EyeOff size={18} strokeWidth={1.8} />{:else}<Eye size={18} strokeWidth={1.8} />{/if}
+						<button
+							class="absolute top-1/2 right-1.5 grid size-7 -translate-y-1/2 cursor-pointer place-items-center rounded-md border-0 bg-transparent text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+							type="button"
+							aria-label={show[field]
+								? `Hide ${label.toLowerCase()}`
+								: `Show ${label.toLowerCase()}`}
+							aria-pressed={show[field]}
+							onclick={() => toggle(field)}
+						>
+							{#if show[field]}
+								<IconEyeOff size={16} stroke={1.75} />
+							{:else}
+								<IconEye size={16} stroke={1.75} />
+							{/if}
 						</button>
 					</div>
-					{#if errors[field]}<p class="field-error" id={`${field}-error`}>{errors[field]}</p>{/if}
+					{#if errors[field]}
+						<p class="m-0 text-xs text-destructive" id={`${field}-error`}>{errors[field]}</p>
+					{/if}
 				</div>
 			{/each}
 
-			<p class="requirements"><KeyRound size={14} aria-hidden="true" /> Use {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters. A successful change signs you out on this device.</p>
-			{#if message}<p class:success={formState === 'success'} class="form-message" role={formState === 'failure' ? 'alert' : 'status'} aria-live="polite">{message}</p>{/if}
-			<button class="submit-button" type="submit" disabled={signingOut || formState === 'loading' || formState === 'success'}>
-				{#if formState === 'loading'}<LoaderCircle class="spin" size={18} aria-hidden="true" /><span>Saving…</span>{:else}<span>Change password</span><ArrowRight size={18} aria-hidden="true" />{/if}
-			</button>
+			<p class="m-0 flex items-center gap-1.5 text-xs text-muted-foreground">
+				<IconKey size={14} stroke={1.75} class="shrink-0" aria-hidden="true" />
+				<span>Use {PASSWORD_MIN_LENGTH}–{PASSWORD_MAX_LENGTH} characters.</span>
+			</p>
+
+			{#if message}
+				<p
+					class="m-0 text-xs leading-relaxed"
+					class:text-destructive={formState === 'invalid' || formState === 'failure'}
+					class:text-muted-foreground={formState === 'success'}
+					role={formState === 'failure' ? 'alert' : 'status'}
+					aria-live="polite"
+				>
+					{message}
+				</p>
+			{/if}
+
+			<Button
+				class="mt-1 h-10 w-full gap-2 rounded-lg font-medium disabled:opacity-100"
+				type="submit"
+				disabled={signingOut || formState === 'loading' || formState === 'success'}
+			>
+				{#if formState === 'loading'}
+					<IconLoader class="size-4 animate-spin" stroke={1.75} aria-hidden="true" />
+					<span>Saving…</span>
+				{:else}
+					<span>Change password</span>
+					<IconArrowRight size={16} stroke={1.75} aria-hidden="true" />
+				{/if}
+			</Button>
 		</form>
 
 		{#if forced}
-			<div class="switch-account">
-				<button type="button" class="signout-button" onclick={signOut} disabled={signingOut || formState === 'loading'}>
+			<div class="mt-4 grid gap-2">
+				<Button
+					type="button"
+					variant="ghost"
+					size="sm"
+					class="w-full text-muted-foreground hover:text-foreground"
+					onclick={signOut}
+					disabled={signingOut || formState === 'loading'}
+				>
 					{signingOut ? 'Signing out…' : 'Sign out'}
-				</button>
-				{#if signOutError}<p class="form-message" role="alert">{signOutError}</p>{/if}
+				</Button>
+				{#if signOutError}
+					<p class="m-0 text-center text-xs text-destructive" role="alert">{signOutError}</p>
+				{/if}
 			</div>
 		{/if}
 	</section>
 </main>
-
-<style>
-	.auth-page { min-height: 100svh; display: grid; place-items: center; padding: 32px 20px; background: var(--bg-window); }
-	.auth-content { width: min(100%, 380px); }
-	.brand { display: flex; align-items: center; gap: 10px; color: var(--text); font-family: var(--font-family); font-size: 18px; font-weight: var(--font-semibold); letter-spacing: -0.3px; }
-	.brand-mark { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-size: 16px; }
-	.intro { margin: 52px 0 28px; }
-	.eyebrow { margin: 0 0 12px; color: var(--accent-fg); font-family: var(--font-family); font-size: var(--text-eyebrow); font-weight: var(--font-semibold); line-height: 16px; letter-spacing: 1.5px; text-transform: uppercase; }
-	h1 { margin: 0 0 8px; font-family: var(--font-family); font-size: var(--text-page-title); font-weight: var(--font-semibold); line-height: 36px; letter-spacing: -0.8px; }
-	.intro > p:last-child { margin: 0; color: var(--text-2); font-size: var(--text-body); font-weight: var(--font-regular); line-height: 25px; letter-spacing: 0; }
-	.auth-form { display: grid; gap: 20px; }
-	.field { display: grid; gap: 8px; }
-	label { color: var(--text); font-size: 13px; font-weight: 500; }
-	input { width: 100%; height: 46px; border: 1px solid var(--border); border-radius: var(--r-md); padding: 0 50px 0 14px; color: var(--text); background: var(--bg-raised); outline: none; transition: background 160ms ease, box-shadow 160ms ease; }
-	input:focus { background: var(--bg-raised); box-shadow: 0 0 0 2px var(--accent-fg); }
-	input[aria-invalid='true'] { box-shadow: 0 0 0 1px var(--danger); }
-	.password-wrap { position: relative; }
-	.icon-button { position: absolute; top: 1px; right: 1px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; color: var(--text-2); background: transparent; cursor: pointer; }
-	.icon-button:hover { color: var(--text); }
-	.field-error, .form-message, .requirements { margin: 0; font-size: 12px; line-height: 1.45; }
-	.field-error, .form-message { color: var(--danger); }
-	.form-message.success { color: var(--text-2); }
-	.requirements { display: flex; gap: 6px; color: var(--text-2); }
-	.submit-button { display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; margin-top: 4px; border: 0; border-radius: var(--r-md); color: var(--on-accent); background: var(--accent); font-family: var(--font-family); font-size: var(--text-button); font-weight: var(--font-semibold); line-height: 20px; letter-spacing: 0; cursor: pointer; transition: background-color 160ms ease; }
-	.submit-button:hover:not(:disabled) { background: var(--accent-hover); }
-	.submit-button:disabled { color: var(--text-3); background: var(--bg-raised); cursor: wait; }
-	.switch-account { display: grid; justify-items: start; gap: 8px; margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--border); }
-	.switch-account p { margin: 0; color: var(--text-2); font-size: 13px; line-height: 1.5; }
-	.signout-button { display: inline-flex; align-items: center; min-height: 44px; border: 0; background: transparent; padding: 8px 0; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
-	.signout-button:hover:not(:disabled) { opacity: .72; }
-	.signout-button:disabled { color: var(--text-3); cursor: default; }
-	:global(.spin) { animation: spin 900ms linear infinite; }
-	@keyframes spin { to { transform: rotate(360deg); } }
-	@media (max-width: 480px) { .auth-page { padding: 24px 16px; } .intro { margin-top: 44px; } }
-	@supports (corner-shape: squircle) { .brand-mark, input, .submit-button { corner-shape: squircle; } }
-</style>

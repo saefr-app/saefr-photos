@@ -1,6 +1,8 @@
 <script lang="ts">
-	import { ChevronRight, RefreshCw } from '@lucide/svelte';
+	import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { onMount, tick } from 'svelte';
+	import { Button } from '#lib/components/ui/button';
 	import {
 		ApiRequestError,
 		retryDeletion,
@@ -176,13 +178,28 @@
 
 <svelte:head><title>Pending deletions · Saefr</title></svelte:head>
 
-<GalleryShell title="Pending deletions" active="trash">
+<GalleryShell
+	title="Pending deletions"
+	pageTitle="Pending deletions"
+	pageSubtitle="Deletions accepted by the server awaiting storage confirmation."
+	active="trash"
+>
+	{#snippet pageActions()}
+		<Button
+			href="/trash"
+			variant="outline"
+			size="sm"
+			class="h-8 rounded-[9px] border-border bg-background text-[13px] font-medium text-foreground hover:bg-accent"
+		>
+			Back to Trash
+		</Button>
+	{/snippet}
+
 	<div class="intro">
 		<p>
 			These permanent deletions were accepted but storage has not confirmed
 			completion. Saefr does not retry them automatically.
 		</p>
-		<p><a href="/trash">Back to Trash</a></p>
 	</div>
 
 	{#if !assetsAvailable}
@@ -206,7 +223,7 @@
 				class="retry-button"
 				onclick={() => void deletions.reload()}
 			>
-				<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+				<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 				<span>Retry</span>
 			</button>
 		</div>
@@ -242,7 +259,7 @@
 							data-receipt-link
 							aria-label={`View receipt ${receipt.asset_id}`}
 						>
-							<ChevronRight size={20} aria-hidden="true" />
+							<IconChevronRight size={20} stroke={1.75} aria-hidden="true" />
 						</a>
 						{#if !isCompleted(receipt)}
 							<button
@@ -254,7 +271,7 @@
 								aria-label={`Retry deletion ${receipt.asset_id}`}
 								onclick={() => void retryReceipt(receipt)}
 							>
-								<RefreshCw size={16} aria-hidden="true" />
+								<IconRefresh size={16} stroke={1.75} aria-hidden="true" />
 								<span>
 									{busyId === receipt.asset_id ? 'Retrying…' : 'Retry'}
 								</span>
@@ -280,7 +297,7 @@
 						class="retry-button"
 						onclick={() => void deletions.loadMore()}
 					>
-						<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+						<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 						<span>Retry</span>
 					</button>
 				</div>
@@ -300,7 +317,7 @@
 <style>
 	.intro {
 		margin: -4px 0 24px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -308,18 +325,6 @@
 	.intro p {
 		max-width: 60ch;
 		margin: 0;
-	}
-
-	.intro p + p {
-		margin-top: 8px;
-	}
-
-	.intro a {
-		display: inline-flex;
-		align-items: center;
-		min-height: 44px;
-		color: var(--accent-fg);
-		text-underline-offset: 3px;
 	}
 
 	.receipt-list {
@@ -351,7 +356,7 @@
 
 	.meta {
 		margin: 3px 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: var(--text-metadata);
 		font-weight: var(--font-regular);
 		line-height: 18px;
@@ -362,16 +367,16 @@
 		margin: 8px 0 0;
 		font-size: 12px;
 		font-weight: 500;
-		color: var(--danger);
+		color: var(--destructive);
 	}
 
 	.status[data-status='completed'] {
-		color: var(--text-2);
+		color: var(--muted-foreground);
 	}
 
 	.item-error {
 		margin: 8px 0 0;
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 12px;
 		line-height: 1.45;
 	}
@@ -388,11 +393,11 @@
 		place-items: center;
 		min-width: 44px;
 		min-height: 44px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 	}
 
 	.receipt-actions a:hover {
-		color: var(--text);
+		color: var(--foreground);
 	}
 
 	.skeleton-list {
@@ -402,8 +407,8 @@
 
 	.skeleton-row {
 		height: 88px;
-		border-radius: var(--r-lg);
-		background: var(--bg-raised);
+		border-radius: var(--radius-lg);
+		background: var(--muted);
 	}
 
 	.state {
@@ -411,13 +416,13 @@
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--text);
+		color: var(--foreground);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -426,9 +431,9 @@
 	}
 
 	.state h2:focus {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 3px;
-		border-radius: var(--r-xs);
+		border-radius: var(--radius-sm);
 	}
 
 	.state p {
@@ -452,7 +457,7 @@
 
 	.pagination p {
 		margin: 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 	}
 
@@ -462,7 +467,7 @@
 		justify-content: space-between;
 		gap: 16px;
 		width: 100%;
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 13px;
 	}
 
@@ -473,7 +478,7 @@
 		min-height: 44px;
 		padding: 0 4px;
 		border: 0;
-		color: var(--text);
+		color: var(--foreground);
 		background: none;
 		cursor: pointer;
 	}
@@ -495,9 +500,9 @@
 		min-height: 38px;
 		padding: 0 14px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-md);
-		color: var(--text);
-		background: var(--bg-raised);
+		border-radius: var(--radius-md);
+		color: var(--foreground);
+		background: var(--card);
 		font-family: var(--font-family);
 		font-size: var(--text-button);
 		font-weight: var(--font-medium);
@@ -506,11 +511,11 @@
 	}
 
 	.retry-button:hover {
-		background: var(--hover);
+		background: var(--accent);
 	}
 
 	.retry-button:focus-visible {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
 

@@ -1,12 +1,10 @@
 <script lang="ts">
-	import {
-		ChevronDown,
-		ChevronUp,
-		Minus,
-		RefreshCw,
-		Upload,
-		X
-	} from '@lucide/svelte';
+	import IconChevronDown from '@tabler/icons-svelte/icons/chevron-down';
+	import IconChevronUp from '@tabler/icons-svelte/icons/chevron-up';
+	import IconMinus from '@tabler/icons-svelte/icons/minus';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
+	import IconUpload from '@tabler/icons-svelte/icons/upload';
+	import IconX from '@tabler/icons-svelte/icons/x';
 	import { onMount, untrack } from 'svelte';
 	import { upload } from '#lib/upload/upload.svelte';
 	import type { UploadItem } from '#lib/upload/queue';
@@ -202,7 +200,7 @@
 						aria-expanded={expanded}
 						onclick={() => (expanded = !expanded)}
 					>
-						{#if expanded}<ChevronUp size={17} />{:else}<ChevronDown size={17} />{/if}
+						{#if expanded}<IconChevronUp size={17} stroke={1.75} />{:else}<IconChevronDown size={17} stroke={1.75} />{/if}
 					</button>
 					<button
 						type="button"
@@ -210,7 +208,7 @@
 						aria-label="Minimize uploads"
 						onclick={() => (minimized = true)}
 					>
-						<Minus size={17} />
+						<IconMinus size={17} stroke={1.75} />
 					</button>
 					{#if canDismiss}
 						<button
@@ -219,7 +217,7 @@
 							aria-label="Dismiss notification"
 							onclick={dismissNotification}
 						>
-							<X size={17} />
+							<IconX size={17} stroke={1.75} />
 						</button>
 					{/if}
 				</div>
@@ -277,7 +275,7 @@
 										aria-label={`Retry ${item.name}`}
 										onclick={() => upload.retry(item.id)}
 									>
-										<RefreshCw size={14} aria-hidden="true" />
+										<IconRefresh size={14} stroke={1.75} aria-hidden="true" />
 										Retry
 									</button>
 								{/if}
@@ -288,7 +286,7 @@
 										aria-label={`Dismiss ${item.name}`}
 										onclick={() => upload.dismiss(item.id)}
 									>
-										<X size={15} />
+										<IconX size={15} stroke={1.75} />
 									</button>
 								{/if}
 							</span>
@@ -296,7 +294,7 @@
 					{/each}
 				</ul>
 				<p class="hint">
-					<Upload size={14} aria-hidden="true" />
+					<IconUpload size={14} stroke={1.75} aria-hidden="true" />
 					Uploads continue while this tab stays open.
 				</p>
 			{/if}
@@ -310,11 +308,12 @@
 		z-index: 35;
 		right: 24px;
 		bottom: 24px;
-		width: min(360px, calc(100vw - 32px));
-		padding: 12px 16px 16px;
-		border: 1px solid var(--border);
-		border-radius: var(--r-xl);
-		background: var(--bg-popover);
+		width: min(352px, calc(100vw - 32px));
+		padding: 14px 16px 16px;
+		border: 0;
+		border-radius: 14px;
+		background: var(--popover);
+		color: var(--popover-foreground);
 		box-shadow: var(--shadow-popover);
 		animation: panel-in var(--duration-panel) var(--ease-out) both;
 	}
@@ -327,13 +326,13 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		min-height: 44px;
-		max-width: min(360px, calc(100vw - 32px));
+		min-height: 42px;
+		max-width: min(352px, calc(100vw - 32px));
 		padding: 0 14px;
-		border: 1px solid var(--border);
-		border-radius: var(--r-lg);
-		color: var(--text);
-		background: var(--bg-popover);
+		border: 0;
+		border-radius: 12px;
+		color: var(--popover-foreground);
+		background: var(--popover);
 		box-shadow: var(--shadow-popover);
 		cursor: pointer;
 	}
@@ -349,14 +348,14 @@
 		flex: 0 0 64px;
 		height: 3px;
 		overflow: hidden;
-		border-radius: var(--r-xs);
-		background: var(--bg-raised);
+		border-radius: var(--radius-sm);
+		background: var(--muted);
 	}
 
 	.mini-progress span {
 		display: block;
 		height: 100%;
-		background: var(--accent-fg);
+		background: var(--primary);
 	}
 
 	.head {
@@ -380,69 +379,75 @@
 	}
 
 	.sub {
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 12px;
 	}
 
 	.sub.error {
-		color: var(--danger);
+		color: var(--destructive);
 	}
 
 	.head-actions {
 		display: flex;
 		flex: 0 0 auto;
-		margin: -6px -10px 0 0;
+		gap: 2px;
+		margin: -2px -4px 0 0;
 	}
 
 	.icon {
 		display: grid;
 		place-items: center;
-		width: 44px;
-		height: 44px;
+		width: 28px;
+		height: 28px;
 		padding: 0;
 		border: 0;
-		border-radius: var(--r-md);
-		color: var(--text-2);
+		border-radius: 7px;
+		color: var(--muted-foreground);
 		background: none;
 		cursor: pointer;
+		transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
 	}
 
-	.icon:hover,
+	.icon:hover {
+		background: var(--accent);
+		color: var(--foreground);
+	}
+
 	.inline:hover {
-		color: var(--text);
+		color: var(--foreground);
 	}
 
 	.icon.small {
-		width: 44px;
-		height: 44px;
+		width: 28px;
+		height: 28px;
 	}
 
 	.progress {
-		height: 3px;
+		height: 2px;
 		margin-top: 10px;
 		overflow: hidden;
-		border-radius: var(--r-xs);
-		background: var(--bg-raised);
+		border-radius: 999px;
+		background: var(--hairline);
 	}
 
 	.progress > span {
 		display: block;
 		height: 100%;
 		border-radius: inherit;
-		background: var(--accent-fg);
+		background: var(--primary);
 		transition: width var(--duration-ui) var(--ease-out);
 	}
 
 	.halt {
 		margin: 10px 0 0;
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 12px;
 		line-height: 1.45;
 	}
 
 	.note {
 		margin: 10px 0 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 12px;
 		line-height: 1.45;
 	}
@@ -454,7 +459,7 @@
 		min-height: 44px;
 		padding: 0 8px;
 		border: 0;
-		color: var(--text);
+		color: var(--foreground);
 		background: none;
 		font-size: 12px;
 		cursor: pointer;
@@ -491,22 +496,22 @@
 	}
 
 	.status {
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 11.5px;
 		line-height: 1.4;
 		overflow-wrap: anywhere;
 	}
 
 	.status.done {
-		color: var(--text);
+		color: var(--foreground);
 	}
 
 	.status.warning {
-		color: var(--text);
+		color: var(--foreground);
 	}
 
 	.status.error {
-		color: var(--danger);
+		color: var(--destructive);
 	}
 
 	.file-actions {
@@ -521,7 +526,7 @@
 		align-items: center;
 		gap: 6px;
 		margin: 10px 0 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 11px;
 		line-height: 1.4;
 	}

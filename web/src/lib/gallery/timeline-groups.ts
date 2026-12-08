@@ -1,9 +1,10 @@
 import type { AssetPageItem } from '../api/types';
+import type { TimelineGrouping } from './timeline-grouping';
 
 export interface AssetTimelineGroup {
 	/** Unique key for the rendered section; duplicate runs get an `#n` suffix. */
 	key: string;
-	/** Local calendar day (`YYYY-MM-DD`), or `null` for unparseable dates. */
+	/** Local calendar bucket key (`YYYY-MM-DD` / `YYYY-MM` / `YYYY`), or `null` for unparseable dates. */
 	day: string | null;
 	label: string;
 	items: AssetPageItem[];
@@ -23,6 +24,20 @@ const MONTHS = [
 	'Oct',
 	'Nov',
 	'Dec'
+] as const;
+const FULL_MONTHS = [
+	'January',
+	'February',
+	'March',
+	'April',
+	'May',
+	'June',
+	'July',
+	'August',
+	'September',
+	'October',
+	'November',
+	'December'
 ] as const;
 
 interface TimelineAsset {
@@ -81,14 +96,77 @@ export function formatTimelineDay(date: Date, now: Date = new Date()): string {
 		: `${base} ${date.getFullYear()}`;
 }
 
+/** Local Monday for the week containing `date`. */
+export function localWeekStart(date: Date): Date {
+	const offsetFromMonday = (date.getDay() + 6) % 7;
+	return new Date(
+		date.getFullYear(),
+		date.getMonth(),
+		date.getDate() - offsetFromMonday
+	);
+}
+
+export function localWeekKey(date: Date): string {
+	return localDayKey(localWeekStart(date));
+}
+
+export function localMonthKey(date: Date): string {
+	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+}
+
+export function localYearKey(date: Date): string {
+	return `${date.getFullYear()}`;
+}
+
 /**
- * Groups consecutive assets by local calendar day, preserving backend order
- * inside each group. Re-running this over a page that was appended later makes
- * a shared boundary day merge into the existing section automatically.
+ * Formats a Monday–Sunday local week range:
+ * - Same month, current year: `Sep 14 – 20`
+ * - Cross-month, current year: `Aug 31 – Sep 6`
+ * - Same year, prior year: `Sep 14 – 20, 2024` / `Aug 31 – Sep 6, 2024`
+ * - Cross-year: `Dec 29, 2025 – Jan 4, 2026`
  */
-export function groupAssetsByDay(
-	items: readonly AssetPageItem[],
+export function formatTimelineWeek(
+	date: Date,
 	now: Date = new Date()
+): string {
+	const start = localWeekStart(date);
+	const end = new Date(
+		start.getFullYear(),
+		start.getMonth(),
+		start.getDate() + 6
+	);
+	const startMonth = MONTHS[start.getMonth()];
+	const endMonth = MONTHS[end.getMonth()];
+	const startYear = start.getFullYear();
+	const endYear = end.getFullYear();
+
+	if (startYear !== endYear) {
+		return `${startMonth} ${start.getDate()}, ${startYear} – ${endMonth} ${end.getDate()}, ${endYear}`;
+	}
+
+	const range =
+		start.getMonth() === end.getMonth()
+			? `${startMonth} ${start.getDate()} – ${end.getDate()}`
+			: `${startMonth} ${start.getDate()} – ${endMonth} ${end.getDate()}`;
+
+	return startYear === now.getFullYear() ? range : `${range}, ${startYear}`;
+}
+
+export function formatTimelineMonth(date: Date): string {
+	return `${FULL_MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+export function formatTimelineShortMonth(date: Date): string {
+	return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+export function formatTimelineYear(date: Date): string {
+	return `${date.getFullYear()}`;
+}
+
+function groupByBucket(
+	items: readonly AssetPageItem[],
+	bucketForDate: (date: Date) => { bucket: string; label: string }
 ): AssetTimelineGroup[] {
 	const groups: AssetTimelineGroup[] = [];
 	const keyCounts = new Map<string, number>();
@@ -96,16 +174,17 @@ export function groupAssetsByDay(
 
 	for (const item of items) {
 		const date = assetTimelineDate(item);
-		const day = date ? localDayKey(date) : null;
-		const baseKey = day ?? 'unknown';
+		const resolved = date ? bucketForDate(date) : null;
+		const bucket = resolved ? resolved.bucket : null;
+		const baseKey = bucket ?? 'unknown';
 
-		if (!current || current.day !== day) {
+		if (!current || current.day !== bucket) {
 			const seen = keyCounts.get(baseKey) ?? 0;
 			keyCounts.set(baseKey, seen + 1);
 			current = {
 				key: seen === 0 ? baseKey : `${baseKey}#${seen + 1}`,
-				day,
-				label: date ? formatTimelineDay(date, now) : 'Unknown date',
+				day: bucket,
+				label: resolved ? resolved.label : 'Unknown date',
 				items: []
 			};
 			groups.push(current);
@@ -115,4 +194,49 @@ export function groupAssetsByDay(
 	}
 
 	return groups;
+}
+
+/**
+ * Groups consecutive assets by local calendar day, preserving backend order
+ * inside each group. Re-running this over a page that was appended later makes
+ * a shared boundary day merge into the existing section automatically.
+ */
+export function groupAssetsByDay(
+	items: readonly AssetPageItem[],
+	now: Date = new Date()
+): AssetTimelineGroup[] {
+	return groupByBucket(items, (date) => ({
+		bucket: localDayKey(date),
+		label: formatTimelineDay(date, now)
+	}));
+}
+
+/**
+ * Groups consecutive assets by the selected local timeline granularity while
+ * preserving backend descending order and seamless cross-page merging.
+ */
+export function groupAssetsByTimeline(
+	items: readonly AssetPageItem[],
+	grouping: TimelineGrouping = 'day',
+	now: Date = new Date()
+): AssetTimelineGroup[] {
+	switch (grouping) {
+		case 'day':
+			return groupAssetsByDay(items, now);
+		case 'week':
+			return groupByBucket(items, (date) => ({
+				bucket: localWeekKey(date),
+				label: formatTimelineWeek(date, now)
+			}));
+		case 'month':
+			return groupByBucket(items, (date) => ({
+				bucket: localMonthKey(date),
+				label: formatTimelineMonth(date)
+			}));
+		case 'year':
+			return groupByBucket(items, (date) => ({
+				bucket: localYearKey(date),
+				label: formatTimelineYear(date)
+			}));
+	}
 }

@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button';
+	import { Separator } from '#lib/components/ui/separator';
+	import { cn } from '#lib/utils';
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
 	import { session } from '#lib/session';
 
@@ -20,33 +23,45 @@
 
 <svelte:head><title>Settings · Saefr</title></svelte:head>
 
-<GalleryShell title="Settings" active="settings">
+<GalleryShell title="Settings" stripTitle="" active="settings">
 	<div class="settings-layout">
 		<nav class="settings-nav" aria-label="Settings sections">
 			{#each primarySections as section (section.href)}
-				<a
+				{@const active = isActive(section.href)}
+				<Button
 					href={section.href}
-					class="settings-link"
-					class:active={isActive(section.href)}
-					aria-current={isActive(section.href) ? 'page' : undefined}
+					variant="ghost"
+					class={cn(
+						'settings-link h-9 w-full justify-start rounded-[9px] border-0 px-3 text-sm transition-colors',
+						active
+							? 'active !bg-[#f7f7f6] font-medium text-foreground hover:!bg-[#f7f7f6] dark:!bg-(--nav-active-bg) dark:hover:!bg-(--nav-active-bg)'
+							: 'font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
+					)}
+					aria-current={active ? 'page' : undefined}
 				>
 					{section.label}
-				</a>
+				</Button>
 			{/each}
 
 			{#if session.isAdmin}
-				<div class="nav-divider" role="separator"></div>
-				<a
+				<Separator class="nav-divider my-2" />
+				{@const adminActive = isActive('/settings/users')}
+				<Button
 					href="/settings/users"
-					class="settings-link"
-					class:active={isActive('/settings/users')}
-					aria-current={isActive('/settings/users') ? 'page' : undefined}
+					variant="ghost"
+					class={cn(
+						'settings-link h-9 w-full justify-start rounded-[9px] border-0 px-3 text-sm transition-colors',
+						adminActive
+							? 'active !bg-[#f7f7f6] font-medium text-foreground hover:!bg-[#f7f7f6] dark:!bg-(--nav-active-bg) dark:hover:!bg-(--nav-active-bg)'
+							: 'font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
+					)}
+					aria-current={adminActive ? 'page' : undefined}
 				>
 					Administration
-				</a>
+				</Button>
 			{/if}
 		</nav>
-		<div class="settings-main">
+		<div class="settings-main max-w-[35rem] min-w-0">
 			{@render children()}
 		</div>
 	</div>
@@ -55,86 +70,48 @@
 <style>
 	.settings-layout {
 		display: grid;
-		grid-template-columns: 180px minmax(0, 720px);
-		gap: 44px;
-		padding: 12px 0 16px;
+		grid-template-columns: 156px minmax(0, 35rem);
+		justify-content: center;
+		gap: 32px;
+		width: 100%;
+		max-width: calc(156px + 32px + 35rem);
+		margin-inline: auto;
+		padding: 4px 0 24px;
 	}
 
 	.settings-nav {
+		position: sticky;
+		top: 46px;
 		display: flex;
 		flex-direction: column;
 		gap: 2px;
 		align-self: start;
 	}
 
-	.settings-link {
-		display: flex;
-		align-items: center;
-		height: 36px;
-		padding: 0 12px;
-		border-radius: var(--r-md);
-		color: var(--text-2);
-		font-family: var(--font-family);
-		font-size: 14px;
-		font-weight: var(--font-medium);
-		line-height: 20px;
-		text-decoration: none;
-		transition:
-			color 100ms var(--ease-out),
-			background-color 100ms var(--ease-out);
-	}
-
-	.settings-link:hover {
-		color: var(--text);
-		background: var(--hover);
-	}
-
-	.settings-link.active,
-	.settings-link[aria-current='page'] {
-		color: var(--text);
-		background: var(--active);
-		font-weight: var(--font-semibold);
-	}
-
-	.settings-link:focus-visible {
-		outline: 2px solid var(--accent-fg);
-		outline-offset: 2px;
-	}
-
-	.nav-divider {
-		height: 1px;
-		margin: 8px 10px;
-		background: var(--border);
-	}
-
-	.settings-main {
-		min-width: 0;
-		max-width: 720px;
-	}
-
 	@media (max-width: 899px) {
 		.settings-layout {
 			display: block;
-			padding: 8px 4px 16px;
+			max-width: 35rem;
+			padding: 4px 0 16px;
 		}
 
 		.settings-nav {
+			position: static;
+			top: auto;
 			flex-flow: row wrap;
 			align-items: center;
 			gap: 4px;
 			margin-bottom: 24px;
 		}
 
-		.nav-divider {
+		.settings-nav :global(.settings-link) {
+			width: auto;
+		}
+
+		.settings-nav :global(.nav-divider) {
 			width: 1px;
 			height: 20px;
 			margin: 0 6px;
-		}
-	}
-
-	@supports (corner-shape: squircle) {
-		.settings-link {
-			corner-shape: squircle;
 		}
 	}
 </style>

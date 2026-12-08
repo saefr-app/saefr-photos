@@ -1,7 +1,10 @@
 <script lang="ts">
-	import { RefreshCw } from '@lucide/svelte';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button';
+	import saefrLogo from '#lib/assets/saefr-logo.png';
 	import { safeNextPath } from '#lib/auth/policy';
 	import { session } from '#lib/session';
 
@@ -55,88 +58,46 @@
 </script>
 
 {#if showLoading}
-	<div class="gate" role="status" aria-live="polite">
-		<span class="brand-mark" aria-hidden="true">S</span>
-		<span class="spinner" aria-hidden="true"></span>
-		<p>Opening your library…</p>
+	<div
+		class="grid min-h-svh place-items-center bg-sidebar px-4 py-8"
+		role="status"
+		aria-live="polite"
+	>
+		<div class="grid justify-items-center gap-3 text-center">
+			<img
+				class="block h-6 w-8 object-contain"
+				src={saefrLogo}
+				alt=""
+				width="32"
+				height="24"
+			/>
+			<IconLoader class="size-4 animate-spin text-muted-foreground" stroke={1.75} aria-hidden="true" />
+			<p class="m-0 text-xs text-muted-foreground">Loading…</p>
+		</div>
 	</div>
 {:else if current.status === 'unavailable'}
-	<div class="gate" role="alert">
-		<span class="brand-mark" aria-hidden="true">S</span>
-		<h1>Saefr is unavailable</h1>
-		<p>{current.message}</p>
-		<button type="button" onclick={() => session.retryBootstrap()}>
-			<RefreshCw size={16} aria-hidden="true" />
-			<span>Try again</span>
-		</button>
+	<div
+		class="grid min-h-svh place-items-center bg-sidebar px-4 py-8"
+		role="alert"
+	>
+		<div class="grid w-full max-w-[360px] justify-items-center gap-3 rounded-2xl bg-background p-7 text-center shadow-sm">
+			<img
+				class="block h-6 w-8 object-contain"
+				src={saefrLogo}
+				alt=""
+				width="32"
+				height="24"
+			/>
+			<h1 class="m-0 text-lg font-semibold tracking-tight text-foreground">
+				Saefr Photos is unavailable
+			</h1>
+			<p class="m-0 text-sm text-muted-foreground">{current.message}</p>
+			<Button type="button" class="mt-1 gap-2" onclick={() => session.retryBootstrap()}>
+				<IconRefresh size={16} stroke={1.75} aria-hidden="true" />
+				<span>Try again</span>
+			</Button>
+		</div>
 	</div>
 {:else}
 	{@render children()}
 {/if}
-
-<style>
-	.gate {
-		display: grid;
-		justify-items: center;
-		align-content: center;
-		gap: 14px;
-		min-height: 100svh;
-		padding: 32px 20px;
-		background: var(--bg-window);
-		text-align: center;
-	}
-	.brand-mark {
-		display: grid;
-		place-items: center;
-		width: 30px;
-		height: 30px;
-		border-radius: var(--r-md);
-		background: var(--accent);
-		color: var(--on-accent);
-		font-size: 16px;
-		font-weight: 600;
-	}
-	.gate p {
-		max-width: 34ch;
-		margin: 0;
-		color: var(--text-2);
-		font-size: 13px;
-		line-height: 1.5;
-	}
-	.gate h1 {
-		margin: 4px 0 0;
-		font-size: 20px;
-		font-weight: 600;
-		letter-spacing: -0.02em;
-	}
-	.gate button {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 44px;
-		margin-top: 6px;
-		padding: 0 16px;
-		border: 0;
-		border-radius: var(--r-md);
-		color: var(--on-accent);
-		background: var(--accent);
-		font-weight: 600;
-		cursor: pointer;
-	}
-	.gate button:hover {
-		background: var(--accent-hover);
-	}
-	.spinner {
-		width: 18px;
-		height: 18px;
-		border: 2px solid var(--bg-raised);
-		border-top-color: var(--text-2);
-		border-radius: 50%;
-		animation: spin 900ms linear infinite;
-	}
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
-		}
-	}
-</style>

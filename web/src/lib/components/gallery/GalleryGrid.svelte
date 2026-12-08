@@ -1,6 +1,7 @@
 <script lang="ts" generics="T extends AssetPageItem">
 	import type { Snippet } from 'svelte';
 	import type { AssetPageItem } from '#lib/api';
+	import { gridDensity } from '#lib/gallery/grid-density.svelte';
 	import {
 		defaultTargetRowHeight,
 		justifiedLayout
@@ -73,9 +74,13 @@
 </script>
 
 {#if mode === 'square'}
-	<div class="grid square">
+	<div
+		class="grid square"
+		data-gallery-layout="square"
+		style:--saefr-grid-cols={gridDensity.photosPerRow}
+	>
 		{#each items as item (item.id)}
-			<div class="cell square-cell">{@render children(item)}</div>
+			<div class="cell square-cell rounded-sm">{@render children(item)}</div>
 		{/each}
 	</div>
 {:else}
@@ -89,7 +94,7 @@
 				>
 					{#each row.items as tile (tile.item.id)}
 						<div
-							class="cell"
+							class="cell rounded-sm"
 							style:width={`${tile.width}px`}
 							style:height={`${tile.height}px`}
 						>
@@ -103,7 +108,7 @@
 			     simple uniform fallback rather than collapsing the page. -->
 			<div class="grid square fallback">
 				{#each items as item (item.id)}
-					<div class="cell square-cell">{@render children(item)}</div>
+					<div class="cell square-cell rounded-sm">{@render children(item)}</div>
 				{/each}
 			</div>
 		{/if}
@@ -113,7 +118,7 @@
 <style>
 	.grid {
 		display: grid;
-		grid-template-columns: repeat(5, minmax(0, 1fr));
+		grid-template-columns: repeat(var(--saefr-grid-cols, 7), minmax(0, 1fr));
 		gap: 4px;
 	}
 
@@ -124,8 +129,6 @@
 
 	.square-cell {
 		aspect-ratio: 1;
-		overflow: hidden;
-		border-radius: var(--r-xs);
 	}
 
 	.justified {
@@ -151,7 +154,16 @@
 		flex: 0 0 auto;
 	}
 
-	@media (max-width: 1299px) {
+	@media (max-width: 960px) {
+		.grid {
+			grid-template-columns: repeat(
+				min(var(--saefr-grid-cols, 7), 6),
+				minmax(0, 1fr)
+			);
+		}
+	}
+
+	@media (max-width: 767px) {
 		.grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}

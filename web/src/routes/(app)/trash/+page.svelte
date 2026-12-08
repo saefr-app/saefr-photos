@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { Check, RefreshCw } from '@lucide/svelte';
+	import IconCheck from '@tabler/icons-svelte/icons/check';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import { onMount, tick } from 'svelte';
 	import {
 		ApiRequestError,
@@ -29,6 +30,15 @@
 	const showLayoutToggle = $derived(
 		assetsAvailable && trash.status === 'ready' && trash.items.length > 0
 	);
+	const pageSubtitle = $derived.by(() => {
+		if (!assetsAvailable) return 'Trash access restricted';
+		if (trash.status === 'error') return 'Could not load Trash';
+		if (!trash.hasLoaded) return 'Loading Trash…';
+		const count = trash.items.length;
+		return count === 0
+			? 'No items in Trash'
+			: `${count} ${count === 1 ? 'item' : 'items'} in Trash`;
+	});
 
 	let viewerAssetId = $state<string | null>(null);
 	let deleteTarget = $state<TrashPageItem | null>(null);
@@ -40,6 +50,27 @@
 	let observer: IntersectionObserver | null = null;
 	let grid = $state<HTMLDivElement | null>(null);
 	let stateHeading = $state<HTMLHeadingElement | null>(null);
+	let trashHeaderEl = $state<HTMLElement | null>(null);
+	let headerScrolledOut = $state(false);
+
+	const stripTitle = $derived(headerScrolledOut ? 'Trash' : '');
+
+	function updateTrashHeaderScroll(container?: HTMLElement): void {
+		const main = container ?? document.querySelector<HTMLElement>('main');
+		if (!main || !trashHeaderEl) {
+			headerScrolledOut = false;
+			return;
+		}
+		const stripHeight =
+			main.querySelector<HTMLElement>('.panel-strip')?.getBoundingClientRect().height || 42;
+		const mainTop = main.getBoundingClientRect().top;
+		const headerBottom = trashHeaderEl.getBoundingClientRect().bottom;
+		if (mainTop === 0 && headerBottom === 0) {
+			headerScrolledOut = main.scrollTop > 40;
+			return;
+		}
+		headerScrolledOut = headerBottom <= mainTop + stripHeight;
+	}
 
 	function tileNodes(): HTMLElement[] {
 		if (!grid) return [];
@@ -290,7 +321,20 @@
 <svelte:head><title>Trash · Saefr</title></svelte:head>
 
 <div inert={viewerAssetId !== null}>
-	<GalleryShell title="Trash" active="trash" {showLayoutToggle}>
+	<GalleryShell
+		title="Trash"
+		{stripTitle}
+		active="trash"
+		{showLayoutToggle}
+		onscroll={updateTrashHeaderScroll}
+	>
+		<div bind:this={trashHeaderEl} class="pb-3 pr-10 lg:-mt-7">
+			<h1 class="m-0 text-2xl leading-tight font-medium tracking-[-0.02em] text-foreground">
+				Trash
+			</h1>
+			<p class="mt-0.5 mb-0 text-[13.5px] text-muted-foreground">{pageSubtitle}</p>
+		</div>
+
 		<h2 class="sr-only">Trash items</h2>
 
 		{#if pendingNotice}
@@ -324,13 +368,13 @@
 					class="retry-button"
 					onclick={() => void trash.reload()}
 				>
-					<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+					<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 					<span>Retry</span>
 				</button>
 			</div>
 		{:else if trash.status === 'ready' && trash.items.length === 0}
 			<div class="state">
-				<Check size={26} aria-hidden="true" />
+				<IconCheck size={26} stroke={1.75} aria-hidden="true" />
 				<h2 tabindex="-1" bind:this={stateHeading} data-trash-state-heading>Trash is empty</h2>
 				<p>Photos you move to Trash will appear here.</p>
 			</div>
@@ -358,7 +402,7 @@
 							class="retry-button"
 							onclick={() => void trash.loadMore()}
 						>
-							<RefreshCw size={15} strokeWidth={1.5} aria-hidden="true" />
+							<IconRefresh size={15} stroke={1.75} aria-hidden="true" />
 							<span>Retry</span>
 						</button>
 					</div>
@@ -404,7 +448,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		color: var(--accent-fg);
+		color: var(--primary);
 		text-underline-offset: 3px;
 	}
 
@@ -417,9 +461,9 @@
 		margin: 0 0 20px;
 		padding: 12px 14px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-lg);
-		background: var(--bg-raised);
-		color: var(--text-2);
+		border-radius: var(--radius-lg);
+		background: var(--card);
+		color: var(--muted-foreground);
 		font-size: 13px;
 		line-height: 1.45;
 	}
@@ -432,8 +476,8 @@
 
 	.skeleton-tile {
 		aspect-ratio: 1;
-		border-radius: var(--r-xs);
-		background: var(--bg-raised);
+		border-radius: var(--radius-sm);
+		background: var(--muted);
 	}
 
 	.state {
@@ -441,13 +485,13 @@
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--text);
+		color: var(--foreground);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -456,9 +500,9 @@
 	}
 
 	.state h2:focus {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 3px;
-		border-radius: var(--r-xs);
+		border-radius: var(--radius-sm);
 	}
 
 	.state p {
@@ -482,7 +526,7 @@
 
 	.pagination p {
 		margin: 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 	}
 
@@ -492,7 +536,7 @@
 		justify-content: space-between;
 		gap: 16px;
 		width: 100%;
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 13px;
 	}
 
@@ -503,7 +547,7 @@
 		min-height: 44px;
 		padding: 0 4px;
 		border: 0;
-		color: var(--text);
+		color: var(--foreground);
 		background: none;
 		cursor: pointer;
 	}
@@ -520,9 +564,9 @@
 		min-height: 38px;
 		padding: 0 14px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-md);
-		color: var(--text);
-		background: var(--bg-raised);
+		border-radius: var(--radius-md);
+		color: var(--foreground);
+		background: var(--card);
 		font-family: var(--font-family);
 		font-size: var(--text-button);
 		font-weight: var(--font-medium);
@@ -531,11 +575,11 @@
 	}
 
 	.retry-button:hover {
-		background: var(--hover);
+		background: var(--accent);
 	}
 
 	.retry-button:focus-visible {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
 

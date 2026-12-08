@@ -22,7 +22,15 @@ const svelteKitAppStubs = {
 };
 
 export default defineConfig({
-	plugins: [svelteKitAppStubs, svelte({ compilerOptions: { runes: true } })],
+	plugins: [
+		svelteKitAppStubs,
+		svelte({
+			compilerOptions: {
+				runes: ({ filename }) =>
+					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
+			}
+		})
+	],
 	resolve: { conditions: ['browser'] },
 	test: {
 		// DOM-dependent component tests opt in with a @vitest-environment docblock.

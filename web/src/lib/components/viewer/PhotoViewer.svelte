@@ -1,16 +1,15 @@
 <script lang="ts">
-	import {
-		ArrowLeft,
-		ArrowRight,
-		Download,
-		ImageOff,
-		Info,
-		Loader,
-		RefreshCw,
-		RotateCcw,
-		Trash2,
-		X
-	} from '@lucide/svelte';
+	import IconChevronLeft from '@tabler/icons-svelte/icons/chevron-left';
+	import IconChevronRight from '@tabler/icons-svelte/icons/chevron-right';
+	import IconDownload from '@tabler/icons-svelte/icons/download';
+	import IconInfoCircle from '@tabler/icons-svelte/icons/info-circle';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
+	import IconPhotoOff from '@tabler/icons-svelte/icons/photo-off';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
+	import IconRestore from '@tabler/icons-svelte/icons/restore';
+	import IconTrash from '@tabler/icons-svelte/icons/trash';
+	import IconTrashX from '@tabler/icons-svelte/icons/trash-x';
+	import IconX from '@tabler/icons-svelte/icons/x';
 	import { goto } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
 	import {
@@ -74,6 +73,7 @@
 	let originalNonce = $state(0);
 	let actionBusy = $state(false);
 	let actionError = $state('');
+	let hoverZone = $state<'left' | 'right' | 'none'>('none');
 
 	let requestEpoch = 0;
 	let previousId: string | undefined;
@@ -254,6 +254,21 @@
 			replace: true,
 			reset: false
 		});
+	}
+
+	function onStagePointerMove(event: PointerEvent): void {
+		if (event.pointerType === 'touch') return;
+		const target = event.currentTarget as HTMLElement;
+		const rect = target.getBoundingClientRect();
+		if (rect.width <= 0) return;
+		const ratio = (event.clientX - rect.left) / rect.width;
+		if (ratio <= 0.28) hoverZone = 'left';
+		else if (ratio >= 0.72) hoverZone = 'right';
+		else hoverZone = 'none';
+	}
+
+	function onStagePointerLeave(): void {
+		hoverZone = 'none';
 	}
 
 	function openInfo() {
@@ -495,6 +510,12 @@
 			return;
 		}
 
+		if (event.key.toLowerCase() === 'i') {
+			event.preventDefault();
+			toggleInfo();
+			return;
+		}
+
 		// `+` usually arrives with Shift; the "ignore modified keys" rule is
 		// about browser/OS accelerators, not the Shift needed to type a plus.
 		if (event.key === '+' || event.key === '=') {
@@ -573,7 +594,7 @@
 </svelte:head>
 
 <div
-	class="viewer"
+	class="viewer dark"
 	role="dialog"
 	aria-modal={!modalOpen}
 	aria-label={mode === 'trash' ? 'Trash photo viewer' : 'Photo viewer'}
@@ -586,7 +607,7 @@
 			aria-label="Close viewer"
 			onclick={closeViewer}
 		>
-			<X size={21} aria-hidden="true" />
+			<IconX size={22} stroke={2} aria-hidden="true" />
 		</button>
 
 		{#if asset}
@@ -596,12 +617,11 @@
 					type="button"
 					class="icon-action"
 					aria-label="Photo information"
-					title="Photo information"
 					aria-controls="photo-information"
 					aria-expanded={infoOpen}
 					onclick={toggleInfo}
 				>
-					<Info size={20} aria-hidden="true" />
+					<IconInfoCircle size={22} stroke={2} aria-hidden="true" />
 				</button>
 
 				{#if mode === 'library'}
@@ -611,34 +631,32 @@
 						aria-label={downloadBusy
 							? 'Preparing download'
 							: 'Download original'}
-						title="Download original"
 						aria-busy={downloadBusy}
 						disabled={downloadBusy}
 						onclick={() => void downloadOriginal()}
 					>
 						{#if downloadBusy}
 							<span class="spin" aria-hidden="true">
-								<Loader size={20} />
+								<IconLoader size={22} stroke={2} />
 							</span>
 						{:else}
-							<Download size={20} aria-hidden="true" />
+							<IconDownload size={22} stroke={2} aria-hidden="true" />
 						{/if}
 					</button>
 					<button
 						type="button"
 						class="icon-action"
 						aria-label="Move to Trash"
-						title="Move to Trash"
 						aria-busy={actionBusy}
 						disabled={actionBusy}
 						onclick={() => void moveToTrash()}
 					>
 						{#if actionBusy}
 							<span class="spin" aria-hidden="true">
-								<Loader size={20} />
+								<IconLoader size={22} stroke={2} />
 							</span>
 						{:else}
-							<Trash2 size={20} aria-hidden="true" />
+							<IconTrash size={22} stroke={2} aria-hidden="true" />
 						{/if}
 					</button>
 				{:else}
@@ -646,28 +664,26 @@
 						type="button"
 						class="icon-action"
 						aria-label="Restore photo"
-						title="Restore photo"
 						aria-busy={actionBusy}
 						disabled={actionBusy}
 						onclick={() => void restoreFromTrash()}
 					>
 						{#if actionBusy}
 							<span class="spin" aria-hidden="true">
-								<Loader size={20} />
+								<IconLoader size={22} stroke={2} />
 							</span>
 						{:else}
-							<RotateCcw size={20} aria-hidden="true" />
+							<IconRestore size={22} stroke={2} aria-hidden="true" />
 						{/if}
 					</button>
 					<button
 						type="button"
 						class="icon-action"
 						aria-label="Delete permanently"
-						title="Delete permanently"
 						disabled={actionBusy}
 						onclick={requestPermanentDelete}
 					>
-						<Trash2 size={20} aria-hidden="true" />
+						<IconTrashX size={22} stroke={2} aria-hidden="true" />
 					</button>
 				{/if}
 			</div>
@@ -676,7 +692,7 @@
 
 	{#if loadStatus === 'not-found'}
 		<div class="state" role="status">
-			<ImageOff size={28} aria-hidden="true" />
+			<IconPhotoOff size={28} stroke={1.75} aria-hidden="true" />
 			<h1>Photo unavailable</h1>
 			<p>
 				{mode === 'trash'
@@ -691,7 +707,7 @@
 		</div>
 	{:else if loadStatus === 'error'}
 		<div class="state" role="alert">
-			<ImageOff size={28} aria-hidden="true" />
+			<IconPhotoOff size={28} stroke={1.75} aria-hidden="true" />
 			<h1>Photo could not be loaded</h1>
 			<p>{loadError?.message ?? 'Try again in a moment.'}</p>
 			<div class="state-actions">
@@ -700,7 +716,7 @@
 					class="text-action"
 					onclick={() => void loadMetadata()}
 				>
-					<RefreshCw size={15} aria-hidden="true" />
+					<IconRefresh size={16} stroke={2} aria-hidden="true" />
 					<span>Retry</span>
 				</button>
 				<button type="button" class="text-action" onclick={closeViewer}>
@@ -713,15 +729,21 @@
 			<p>Loading photo…</p>
 		</div>
 	{:else}
-		<div class="stage-wrap">
+		<div
+			class="stage-wrap"
+			role="presentation"
+			onpointermove={onStagePointerMove}
+			onpointerleave={onStagePointerLeave}
+		>
 			{#if previous && !infoOpen}
 				<button
 					type="button"
 					class="nav-arrow previous"
+					class:visible={hoverZone === 'left'}
 					aria-label="Previous photo"
 					onclick={() => goTo(previous)}
 				>
-					<ArrowLeft size={22} aria-hidden="true" />
+					<IconChevronLeft size={24} stroke={2} aria-hidden="true" />
 				</button>
 			{/if}
 
@@ -740,10 +762,11 @@
 				<button
 					type="button"
 					class="nav-arrow next"
+					class:visible={hoverZone === 'right'}
 					aria-label="Next photo"
 					onclick={() => goTo(next)}
 				>
-					<ArrowRight size={22} aria-hidden="true" />
+					<IconChevronRight size={24} stroke={2} aria-hidden="true" />
 				</button>
 			{/if}
 
@@ -758,7 +781,7 @@
 									class="text-action"
 									onclick={() => void loadMetadata()}
 								>
-									<RefreshCw size={15} aria-hidden="true" />
+									<IconRefresh size={16} stroke={2} aria-hidden="true" />
 									<span>Refresh</span>
 								</button>
 							{/if}
@@ -776,7 +799,7 @@
 								class="text-action"
 								onclick={retryImage}
 							>
-								<RefreshCw size={15} aria-hidden="true" />
+								<IconRefresh size={16} stroke={2} aria-hidden="true" />
 								<span>Retry</span>
 							</button>
 						</div>
@@ -834,9 +857,14 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
-		min-height: calc(72px + env(safe-area-inset-top));
-		padding: env(safe-area-inset-top) 16px 14px 12px;
-		background: var(--viewer-scrim-gradient);
+		min-height: calc(76px + env(safe-area-inset-top));
+		padding: env(safe-area-inset-top) 16px 16px 16px;
+		background: linear-gradient(
+			to bottom,
+			rgba(0, 0, 0, 0.34) 0%,
+			rgba(0, 0, 0, 0.12) 55%,
+			rgba(0, 0, 0, 0) 100%
+		);
 		pointer-events: none;
 	}
 
@@ -848,20 +876,21 @@
 	.icon-action {
 		display: grid;
 		place-items: center;
-		min-width: 44px;
-		min-height: 44px;
+		width: 40px;
+		height: 40px;
 		padding: 0;
 		border: 0;
-		border-radius: var(--r-md);
-		color: var(--viewer-text);
-		background: none;
+		background: transparent;
+		color: #ffffff;
+		opacity: 0.9;
+		filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 		cursor: pointer;
-		transition: background-color var(--duration-fast) var(--ease-out);
+		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
 	.icon-action:hover:not(:disabled) {
-		color: var(--viewer-text);
-		background: var(--viewer-control-hover);
+		color: #ffffff;
+		opacity: 1;
 	}
 
 	.icon-action:disabled {
@@ -872,7 +901,7 @@
 	.toolbar-actions {
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: 6px;
 		margin-left: auto;
 	}
 
@@ -892,17 +921,28 @@
 		height: 44px;
 		padding: 0;
 		border: 0;
-		border-radius: 50%;
-		background: var(--viewer-control);
-		color: var(--viewer-text);
+		border-radius: 9999px;
+		background: rgba(20, 20, 22, 0.6);
+		color: #ffffff;
+		backdrop-filter: blur(6px);
+		opacity: 0;
+		pointer-events: none;
 		cursor: pointer;
 		transform: translateY(-50%);
-		transition: background-color var(--duration-fast) var(--ease-out);
+		transition:
+			opacity 160ms var(--ease-out),
+			background-color 140ms var(--ease-out);
+	}
+
+	.nav-arrow.visible,
+	.nav-arrow:focus-visible {
+		opacity: 1;
+		pointer-events: auto;
 	}
 
 	.nav-arrow:hover {
-		background: var(--viewer-control-hover);
-		color: var(--viewer-text);
+		background: rgba(20, 20, 22, 0.82);
+		color: #ffffff;
 	}
 
 	.previous {
@@ -931,10 +971,10 @@
 		gap: 14px;
 		padding: 10px 14px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-lg);
-		background: var(--bg-popover);
+		border-radius: var(--radius-lg);
+		background: var(--popover);
 		box-shadow: var(--shadow-popover);
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 		line-height: 1.4;
 	}
@@ -942,7 +982,7 @@
 	.notice .text-action {
 		flex: 0 0 auto;
 		min-height: 44px;
-		color: var(--text);
+		color: var(--foreground);
 	}
 
 	.state {

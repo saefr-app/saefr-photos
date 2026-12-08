@@ -3,6 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
 		<meta name="text-scale" content="scale" />
 		<script>
 			// Apply the saved/system theme before the first paint so a reload never
@@ -31,6 +32,7 @@
 						current === 'auto' ? (media.matches ? 'dark' : 'light') : current;
 					root.setAttribute('data-theme', resolved);
 					root.setAttribute('data-theme-preference', current);
+					root.classList.toggle('dark', resolved === 'dark');
 					root.style.colorScheme = resolved;
 				}
 

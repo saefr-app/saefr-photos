@@ -5,7 +5,11 @@ import {
 	assetTimelineDate,
 	assetTimelineTimestamp,
 	formatTimelineDay,
+	formatTimelineMonth,
+	formatTimelineWeek,
+	formatTimelineYear,
 	groupAssetsByDay,
+	groupAssetsByTimeline,
 	localDayKey
 } from './timeline-groups';
 
@@ -157,5 +161,96 @@ describe('groupAssetsByDay', () => {
 
 	it('returns no groups for an empty page', () => {
 		expect(groupAssetsByDay([], now)).toEqual([]);
+	});
+});
+
+describe('groupAssetsByTimeline', () => {
+	const now = new Date(2026, 8, 20, 12);
+
+	it('formats week labels for same-month, cross-month, prior-year, and cross-year Mon-Sun weeks', () => {
+		expect(formatTimelineWeek(new Date(2026, 8, 16), now)).toBe('Sep 14 – 20');
+		expect(formatTimelineWeek(new Date(2026, 8, 2), now)).toBe('Aug 31 – Sep 6');
+		expect(formatTimelineWeek(new Date(2024, 8, 18), now)).toBe(
+			'Sep 16 – 22, 2024'
+		);
+		expect(formatTimelineWeek(new Date(2025, 11, 31), now)).toBe(
+			'Dec 29, 2025 – Jan 4, 2026'
+		);
+	});
+
+	it('formats month and year labels', () => {
+		expect(formatTimelineMonth(new Date(2026, 8, 14))).toBe('September 2026');
+		expect(formatTimelineYear(new Date(2026, 8, 14))).toBe('2026');
+	});
+
+	it('groups by week across month and year boundaries and merges across pages', () => {
+		const page1 = [
+			item('sun', localIso(2026, 8, 6, 18)),
+			item('mon', localIso(2026, 8, 1, 10)),
+			item('jan-boundary', localIso(2026, 0, 2, 12))
+		];
+		const page2 = [
+			item('dec-boundary', localIso(2025, 11, 30, 12)),
+			item('prior-year', localIso(2024, 8, 15, 12))
+		];
+
+		const merged = groupAssetsByTimeline([...page1, ...page2], 'week', now);
+
+		expect(merged.map((group) => group.label)).toEqual([
+			'Aug 31 – Sep 6',
+			'Dec 29, 2025 – Jan 4, 2026',
+			'Sep 9 – 15, 2024'
+		]);
+		expect(merged[0].items.map((entry) => entry.id)).toEqual(['sun', 'mon']);
+		expect(merged[1].items.map((entry) => entry.id)).toEqual([
+			'jan-boundary',
+			'dec-boundary'
+		]);
+	});
+
+	it('groups by month and merges boundary pages', () => {
+		const page1 = [
+			item('sep-late', localIso(2026, 8, 20)),
+			item('sep-early', localIso(2026, 8, 2))
+		];
+		const page2 = [
+			item('sep-page2', localIso(2026, 8, 1)),
+			item('aug', localIso(2026, 7, 29))
+		];
+
+		const groups = groupAssetsByTimeline([...page1, ...page2], 'month', now);
+
+		expect(groups.map((group) => group.label)).toEqual([
+			'September 2026',
+			'August 2026'
+		]);
+		expect(groups[0].items.map((entry) => entry.id)).toEqual([
+			'sep-late',
+			'sep-early',
+			'sep-page2'
+		]);
+	});
+
+	it('groups by year and keeps invalid dates under Unknown date', () => {
+		const groups = groupAssetsByTimeline(
+			[
+				item('y26-a', localIso(2026, 8, 14)),
+				item('y26-b', localIso(2026, 0, 3)),
+				item('y25', localIso(2025, 4, 1)),
+				item('bad', 'invalid-date')
+			],
+			'year',
+			now
+		);
+
+		expect(groups.map((group) => group.label)).toEqual([
+			'2026',
+			'2025',
+			'Unknown date'
+		]);
+		expect(groups[0].items.map((entry) => entry.id)).toEqual([
+			'y26-a',
+			'y26-b'
+		]);
 	});
 });

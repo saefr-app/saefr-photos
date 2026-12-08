@@ -4,15 +4,15 @@
 	"tailwind": {
 		"config": "",
 		"css": "src/routes/layout.css",
-		"baseColor": "zinc",
+		"baseColor": "neutral",
 		"cssVariables": true
 	},
 	"aliases": {
-		"components": "$lib/components",
-		"utils": "$lib/utils",
-		"ui": "$lib/components/ui",
-		"lib": "$lib",
-		"hooks": "$lib/hooks"
+		"components": "#lib/components",
+		"utils": "#lib/utils",
+		"ui": "#lib/components/ui",
+		"lib": "#lib",
+		"hooks": "#lib/hooks"
 	},
 	"registries": {
 		"@sveltebits": "https://sveltebits.xyz/r/{name}.json"
