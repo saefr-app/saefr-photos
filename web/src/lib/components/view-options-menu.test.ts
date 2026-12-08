@@ -34,6 +34,11 @@ beforeEach(() => {
 	gridDensity.set(7);
 	timelineGrouping.set('day');
 	installMatchMedia();
+	globalThis.ResizeObserver = class {
+		observe() {}
+		unobserve() {}
+		disconnect() {}
+	} as unknown as typeof ResizeObserver;
 });
 
 afterEach(() => {
@@ -171,14 +176,6 @@ describe('ViewOptionsMenu', () => {
 			.click();
 		await tick();
 
-		const groupTrigger = document.querySelector<HTMLButtonElement>(
-			'[data-group-by-card] .group-trigger'
-		)!;
-		expect(groupTrigger.textContent).toContain('Day');
-
-		groupTrigger.click();
-		await tick();
-
 		const options = Array.from(
 			document.querySelectorAll<HTMLButtonElement>(
 				'#view-options-group-list [role="radio"]'
@@ -190,6 +187,7 @@ describe('ViewOptionsMenu', () => {
 			'Month',
 			'Year'
 		]);
+		expect(options[0].getAttribute('aria-checked')).toBe('true');
 
 		options[2].click();
 		await tick();
@@ -198,7 +196,7 @@ describe('ViewOptionsMenu', () => {
 		expect(window.localStorage.getItem(TIMELINE_GROUPING_STORAGE_KEY)).toBe(
 			'month'
 		);
-		expect(groupTrigger.textContent).toContain('Month');
+		expect(options[2].getAttribute('aria-checked')).toBe('true');
 		expect(document.querySelector('#view-options-popover')).not.toBeNull();
 	});
 });

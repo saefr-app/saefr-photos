@@ -1,6 +1,9 @@
 <script lang="ts">
-	import { ImageOff } from '@lucide/svelte';
+	import { ExternalLink, ImageOff, Link2, Maximize2 } from '@lucide/svelte';
+	import { goto } from '$app/navigation';
+	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import { assetThumbnailPath, type AssetPageItem } from '#lib/api';
+	import { toast } from '#lib/feedback/toast.svelte';
 	import { gallery } from '#lib/gallery/gallery.svelte';
 
 	let { item }: { item: AssetPageItem } = $props();
@@ -15,42 +18,80 @@
 		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 		gallery.markOpenedFromGallery(item.id);
 	}
-</script>
 
-<a
-	class="tile"
-	{href}
-	data-asset-id={item.id}
-	aria-label={`Open ${item.filename}`}
-	onclick={open}
->
-	{#if failed}
-		<span class="placeholder" aria-hidden="true">
-			<ImageOff size={20} />
-		</span>
-	{:else}
-		<img
-			src={assetThumbnailPath(item.id)}
-			alt=""
-			draggable="false"
-			loading="lazy"
-			decoding="async"
-			onerror={() => (failed = true)}
-		/>
-	{/if}
-</a>
-
-<style>
-	.tile {
-		position: relative;
-		display: block;
-		width: 100%;
-		height: 100%;
-		overflow: hidden;
-		border-radius: var(--r-xs);
-		background: var(--bg-raised);
+	function openPhoto() {
+		gallery.markOpenedFromGallery(item.id);
+		void goto(href);
 	}
 
+	function openInNewTab() {
+		window.open(href, '_blank', 'noopener,noreferrer');
+	}
+
+	async function copyLink() {
+		try {
+			const url = new URL(href, window.location.origin).toString();
+			await navigator.clipboard.writeText(url);
+			toast.show({
+				title: 'Link copied',
+				description: item.filename,
+				variant: 'info',
+				duration: 2500
+			});
+		} catch {
+			toast.show({
+				title: 'Could not copy link',
+				variant: 'error',
+				duration: 3500
+			});
+		}
+	}
+</script>
+
+<ContextMenu.Root>
+	<ContextMenu.Trigger class="block size-full">
+		<a
+			class="tile relative block size-full overflow-hidden rounded-sm bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			{href}
+			data-asset-id={item.id}
+			aria-label={`Open ${item.filename}`}
+			onclick={open}
+		>
+			{#if failed}
+				<span class="placeholder grid size-full place-items-center text-muted-foreground" aria-hidden="true">
+					<ImageOff size={20} />
+				</span>
+			{:else}
+				<img
+					class="block size-full object-cover"
+					src={assetThumbnailPath(item.id)}
+					alt=""
+					draggable="false"
+					loading="lazy"
+					decoding="async"
+					onerror={() => (failed = true)}
+				/>
+			{/if}
+		</a>
+	</ContextMenu.Trigger>
+	<ContextMenu.Content class="w-48">
+		<ContextMenu.Item onclick={openPhoto}>
+			<Maximize2 class="size-4" aria-hidden="true" />
+			<span>Open photo</span>
+		</ContextMenu.Item>
+		<ContextMenu.Item onclick={openInNewTab}>
+			<ExternalLink class="size-4" aria-hidden="true" />
+			<span>Open in new tab</span>
+		</ContextMenu.Item>
+		<ContextMenu.Separator />
+		<ContextMenu.Item onclick={() => void copyLink()}>
+			<Link2 class="size-4" aria-hidden="true" />
+			<span>Copy link</span>
+		</ContextMenu.Item>
+	</ContextMenu.Content>
+</ContextMenu.Root>
+
+<style>
 	.tile::after {
 		content: '';
 		position: absolute;
@@ -61,41 +102,12 @@
 		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
-	img,
-	.placeholder {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
-	img {
-		object-fit: cover;
-		transition: filter var(--duration-fast) var(--ease-out);
-	}
-
-	.placeholder {
-		display: grid;
-		place-items: center;
-		color: var(--text-3);
-	}
-
 	.tile:hover::after,
 	.tile:focus-visible::after {
 		opacity: 1;
 	}
 
-	/*
-	 * Draw the ring in the 4px grid gutter, not over the photo. A dark ring on a
-	 * black thumbnail (Light) or a light ring on a white one (Dark) was
-	 * effectively invisible; the gutter always resolves to the themed canvas,
-	 * so the focus token keeps its contrast whatever the photo contains.
-	 */
-	.tile:focus-visible {
-		outline-offset: 2px;
-	}
-
 	@media (prefers-reduced-motion: reduce) {
-		img,
 		.tile::after {
 			transition: none;
 		}

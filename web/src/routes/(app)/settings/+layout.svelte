@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { Button } from '#lib/components/ui/button';
+	import { Separator } from '#lib/components/ui/separator';
+	import { cn } from '#lib/utils';
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
 	import { session } from '#lib/session';
 
@@ -24,29 +27,41 @@
 	<div class="settings-layout">
 		<nav class="settings-nav" aria-label="Settings sections">
 			{#each primarySections as section (section.href)}
-				<a
+				{@const active = isActive(section.href)}
+				<Button
 					href={section.href}
-					class="settings-link"
-					class:active={isActive(section.href)}
-					aria-current={isActive(section.href) ? 'page' : undefined}
+					variant="ghost"
+					class={cn(
+						'settings-link h-9 w-full justify-start px-3 text-sm',
+						active
+							? 'active bg-accent font-medium text-accent-foreground'
+							: 'font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+					)}
+					aria-current={active ? 'page' : undefined}
 				>
 					{section.label}
-				</a>
+				</Button>
 			{/each}
 
 			{#if session.isAdmin}
-				<div class="nav-divider" role="separator"></div>
-				<a
+				<Separator class="nav-divider my-2" />
+				{@const adminActive = isActive('/settings/users')}
+				<Button
 					href="/settings/users"
-					class="settings-link"
-					class:active={isActive('/settings/users')}
-					aria-current={isActive('/settings/users') ? 'page' : undefined}
+					variant="ghost"
+					class={cn(
+						'settings-link h-9 w-full justify-start px-3 text-sm',
+						adminActive
+							? 'active bg-accent font-medium text-accent-foreground'
+							: 'font-normal text-muted-foreground hover:bg-accent/60 hover:text-foreground'
+					)}
+					aria-current={adminActive ? 'page' : undefined}
 				>
 					Administration
-				</a>
+				</Button>
 			{/if}
 		</nav>
-		<div class="settings-main">
+		<div class="settings-main max-w-2xl min-w-0">
 			{@render children()}
 		</div>
 	</div>
@@ -55,9 +70,9 @@
 <style>
 	.settings-layout {
 		display: grid;
-		grid-template-columns: 180px minmax(0, 720px);
+		grid-template-columns: 180px minmax(0, 42rem);
 		gap: 44px;
-		padding: 12px 0 16px;
+		padding: 8px 0 16px;
 	}
 
 	.settings-nav {
@@ -67,55 +82,10 @@
 		align-self: start;
 	}
 
-	.settings-link {
-		display: flex;
-		align-items: center;
-		height: 36px;
-		padding: 0 12px;
-		border-radius: var(--r-md);
-		color: var(--text-2);
-		font-family: var(--font-family);
-		font-size: 14px;
-		font-weight: var(--font-medium);
-		line-height: 20px;
-		text-decoration: none;
-		transition:
-			color 100ms var(--ease-out),
-			background-color 100ms var(--ease-out);
-	}
-
-	.settings-link:hover {
-		color: var(--text);
-		background: var(--hover);
-	}
-
-	.settings-link.active,
-	.settings-link[aria-current='page'] {
-		color: var(--text);
-		background: var(--active);
-		font-weight: var(--font-semibold);
-	}
-
-	.settings-link:focus-visible {
-		outline: 2px solid var(--accent-fg);
-		outline-offset: 2px;
-	}
-
-	.nav-divider {
-		height: 1px;
-		margin: 8px 10px;
-		background: var(--border);
-	}
-
-	.settings-main {
-		min-width: 0;
-		max-width: 720px;
-	}
-
 	@media (max-width: 899px) {
 		.settings-layout {
 			display: block;
-			padding: 8px 4px 16px;
+			padding: 4px 0 16px;
 		}
 
 		.settings-nav {
@@ -125,16 +95,14 @@
 			margin-bottom: 24px;
 		}
 
-		.nav-divider {
+		.settings-nav :global(.settings-link) {
+			width: auto;
+		}
+
+		.settings-nav :global(.nav-divider) {
 			width: 1px;
 			height: 20px;
 			margin: 0 6px;
-		}
-	}
-
-	@supports (corner-shape: squircle) {
-		.settings-link {
-			corner-shape: squircle;
 		}
 	}
 </style>

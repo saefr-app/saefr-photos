@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ImageOff } from '@lucide/svelte';
+	import { ImageOff, Maximize2 } from '@lucide/svelte';
+	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import { assetTrashThumbnailPath, type TrashPageItem } from '#lib/api';
 
 	let {
@@ -13,43 +14,41 @@
 	let failed = $state(false);
 </script>
 
-<button
-	type="button"
-	class="tile"
-	data-trash-item={item.id}
-	aria-label={`Open ${item.filename}`}
-	onclick={() => onopen(item)}
->
-	{#if failed}
-		<span class="placeholder" aria-hidden="true">
-			<ImageOff size={20} />
-		</span>
-	{:else}
-		<img
-			src={assetTrashThumbnailPath(item.id)}
-			alt=""
-			loading="lazy"
-			decoding="async"
-			draggable="false"
-			onerror={() => (failed = true)}
-		/>
-	{/if}
-</button>
+<ContextMenu.Root>
+	<ContextMenu.Trigger class="block size-full">
+		<button
+			type="button"
+			class="tile relative block size-full cursor-pointer overflow-hidden rounded-sm border-0 bg-muted p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			data-trash-item={item.id}
+			aria-label={`Open ${item.filename}`}
+			onclick={() => onopen(item)}
+		>
+			{#if failed}
+				<span class="placeholder grid size-full place-items-center text-muted-foreground" aria-hidden="true">
+					<ImageOff size={20} />
+				</span>
+			{:else}
+				<img
+					class="block size-full object-cover"
+					src={assetTrashThumbnailPath(item.id)}
+					alt=""
+					loading="lazy"
+					decoding="async"
+					draggable="false"
+					onerror={() => (failed = true)}
+				/>
+			{/if}
+		</button>
+	</ContextMenu.Trigger>
+	<ContextMenu.Content class="w-44">
+		<ContextMenu.Item onclick={() => onopen(item)}>
+			<Maximize2 class="size-4" aria-hidden="true" />
+			<span>Open photo</span>
+		</ContextMenu.Item>
+	</ContextMenu.Content>
+</ContextMenu.Root>
 
 <style>
-	.tile {
-		position: relative;
-		display: block;
-		width: 100%;
-		height: 100%;
-		padding: 0;
-		border: 0;
-		overflow: hidden;
-		border-radius: var(--r-xs);
-		background: var(--bg-raised);
-		cursor: pointer;
-	}
-
 	.tile::after {
 		content: '';
 		position: absolute;
@@ -60,15 +59,7 @@
 		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
-	img,
-	.placeholder {
-		display: block;
-		width: 100%;
-		height: 100%;
-	}
-
 	img {
-		object-fit: cover;
 		filter: saturate(0.72);
 		transition: filter var(--duration-fast) var(--ease-out);
 	}
@@ -81,16 +72,6 @@
 	.tile:hover::after,
 	.tile:focus-visible::after {
 		opacity: 1;
-	}
-
-	.placeholder {
-		display: grid;
-		place-items: center;
-		color: var(--text-3);
-	}
-
-	.tile:focus-visible {
-		outline-offset: 2px;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

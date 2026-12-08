@@ -300,7 +300,7 @@
 <style>
 	.intro {
 		margin: -4px 0 24px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -318,7 +318,7 @@
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
-		color: var(--accent-fg);
+		color: var(--primary);
 		text-underline-offset: 3px;
 	}
 
@@ -351,7 +351,7 @@
 
 	.meta {
 		margin: 3px 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: var(--text-metadata);
 		font-weight: var(--font-regular);
 		line-height: 18px;
@@ -362,16 +362,16 @@
 		margin: 8px 0 0;
 		font-size: 12px;
 		font-weight: 500;
-		color: var(--danger);
+		color: var(--destructive);
 	}
 
 	.status[data-status='completed'] {
-		color: var(--text-2);
+		color: var(--muted-foreground);
 	}
 
 	.item-error {
 		margin: 8px 0 0;
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 12px;
 		line-height: 1.45;
 	}
@@ -388,11 +388,11 @@
 		place-items: center;
 		min-width: 44px;
 		min-height: 44px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 	}
 
 	.receipt-actions a:hover {
-		color: var(--text);
+		color: var(--foreground);
 	}
 
 	.skeleton-list {
@@ -402,8 +402,8 @@
 
 	.skeleton-row {
 		height: 88px;
-		border-radius: var(--r-lg);
-		background: var(--bg-raised);
+		border-radius: var(--radius-lg);
+		background: var(--muted);
 	}
 
 	.state {
@@ -411,13 +411,13 @@
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--text);
+		color: var(--foreground);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -426,9 +426,9 @@
 	}
 
 	.state h2:focus {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 3px;
-		border-radius: var(--r-xs);
+		border-radius: var(--radius-sm);
 	}
 
 	.state p {
@@ -452,7 +452,7 @@
 
 	.pagination p {
 		margin: 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 	}
 
@@ -462,7 +462,7 @@
 		justify-content: space-between;
 		gap: 16px;
 		width: 100%;
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 13px;
 	}
 
@@ -473,7 +473,7 @@
 		min-height: 44px;
 		padding: 0 4px;
 		border: 0;
-		color: var(--text);
+		color: var(--foreground);
 		background: none;
 		cursor: pointer;
 	}
@@ -495,9 +495,9 @@
 		min-height: 38px;
 		padding: 0 14px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-md);
-		color: var(--text);
-		background: var(--bg-raised);
+		border-radius: var(--radius-md);
+		color: var(--foreground);
+		background: var(--card);
 		font-family: var(--font-family);
 		font-size: var(--text-button);
 		font-weight: var(--font-medium);
@@ -506,11 +506,11 @@
 	}
 
 	.retry-button:hover {
-		background: var(--hover);
+		background: var(--accent);
 	}
 
 	.retry-button:focus-visible {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
 

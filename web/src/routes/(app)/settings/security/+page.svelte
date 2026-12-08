@@ -7,10 +7,13 @@
 		MonitorSmartphone,
 		RefreshCw
 	} from '@lucide/svelte';
+	import { Badge } from '#lib/components/ui/badge';
+	import { Button } from '#lib/components/ui/button';
+	import * as Dialog from '#lib/components/ui/dialog';
+	import { Separator } from '#lib/components/ui/separator';
 	import type { ApiError, SessionInfo } from '#lib/api';
 	import { validateNewPassword } from '#lib/auth/policy';
 	import { session } from '#lib/session';
-	import { trapTab } from '#lib/utils';
 	import '../settings.css';
 
 	type Field = 'current' | 'next' | 'confirm';
@@ -45,9 +48,7 @@
 	let logoutOpen = $state(false);
 	let loggingOut = $state(false);
 	let logoutError = $state('');
-	let logoutButton = $state<HTMLButtonElement | null>(null);
-	let cancelLogoutButton = $state<HTMLButtonElement | null>(null);
-	let dialogEl = $state<HTMLDivElement | null>(null);
+	let logoutButton = $state<HTMLElement | null>(null);
 
 	const newPasswordPolicyError = $derived(
 		newPassword ? validateNewPassword(newPassword) : null
@@ -92,10 +93,6 @@
 		const date = new Date(value);
 		return Number.isNaN(date.getTime()) ? 'Not reported' : formatter.format(date);
 	}
-
-	$effect(() => {
-		if (logoutOpen) cancelLogoutButton?.focus();
-	});
 
 	function clearServerError(field: Field) {
 		if (serverErrors[field]) serverErrors = { ...serverErrors, [field]: '' };
@@ -170,16 +167,6 @@
 		logoutButton?.focus();
 	}
 
-	function onKeydown(event: KeyboardEvent) {
-		if (!logoutOpen) return;
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			closeLogout();
-			return;
-		}
-		trapTab(event, dialogEl);
-	}
-
 	async function confirmLogoutAll() {
 		loggingOut = true;
 		logoutError = '';
@@ -193,8 +180,6 @@
 		void loadSessions();
 	});
 </script>
-
-<svelte:window onkeydown={onKeydown} />
 
 <svelte:head><title>Security · Saefr</title></svelte:head>
 
@@ -323,70 +308,77 @@
 			{#if formError}<p class="form-error" role="alert">{formError}</p>{/if}
 
 			<div>
-				<button
-					class="btn btn-primary"
+				<Button
+					class="btn-primary"
 					type="submit"
 					disabled={!canSubmitPassword}
 				>
 					{changing ? 'Changing password…' : 'Change password'}
-				</button>
+				</Button>
 			</div>
 		</form>
 	</section>
 
-	<section class="settings-section" id="devices">
+	<Separator class="my-8" />
+
+	<section class="settings-section !mt-0" id="devices">
 		<h2>Signed-in devices</h2>
 
 		{#if sessionsState === 'loading'}
-			<div class="device-state" role="status" aria-live="polite">
-				<span class="spin" aria-hidden="true">
-					<RefreshCw size={16} strokeWidth={1.5} />
-				</span>
+			<div class="flex items-center gap-2.5 text-sm text-muted-foreground" role="status" aria-live="polite">
+				<RefreshCw class="size-4 animate-spin" strokeWidth={1.75} aria-hidden="true" />
 				<span>Loading devices…</span>
 			</div>
 		{:else if sessionsState === 'error'}
-			<div class="device-state error" role="alert">
-				<p>{sessionsError}</p>
-				<button
+			<div class="grid justify-items-start gap-3 text-sm text-destructive" role="alert">
+				<p class="m-0">{sessionsError}</p>
+				<Button
 					type="button"
-					class="btn btn-secondary btn-compact"
+					variant="outline"
+					size="sm"
+					class="gap-2"
 					onclick={loadSessions}
 				>
-					<RefreshCw size={16} strokeWidth={1.5} aria-hidden="true" />
+					<RefreshCw class="size-4" strokeWidth={1.75} aria-hidden="true" />
 					<span>Try again</span>
-				</button>
+				</Button>
 			</div>
 		{:else}
-			<ul class="device-list" aria-live="polite">
+			<Separator />
+			<ul class="m-0 list-none p-0" aria-live="polite">
 				{#each sessions as item (item.id)}
 					<li class="device-row">
-						<span class="device-icon" aria-hidden="true">
+						<span class="inline-flex items-center justify-center text-muted-foreground" aria-hidden="true">
 							<MonitorSmartphone size={20} strokeWidth={1.5} />
 						</span>
-						<div class="device-copy">
-							<div class="device-title">
-								<strong>{item.current ? 'Current browser' : 'Other device'}</strong>
+						<div class="grid min-w-0 gap-0.5">
+							<div class="flex min-w-0 items-center gap-2">
+								<strong class="text-sm font-medium text-foreground">
+									{item.current ? 'Current browser' : 'Other device'}
+								</strong>
 								{#if item.current}
-									<span class="settings-badge">This device</span>
+									<Badge variant="secondary">This device</Badge>
 								{/if}
 							</div>
-							<p class="device-meta">
+							<p class="m-0 text-xs text-muted-foreground">
 								Created {formatDate(item.createdAt)} · Expires {formatDate(item.expiresAt)}
 							</p>
 						</div>
 						{#if !item.current}
-							<button
+							<Button
 								type="button"
-								class="btn btn-secondary btn-compact"
+								variant="outline"
+								size="sm"
 								onclick={() => revokeDevice(item)}
 								disabled={pendingSessionId === item.id}
 							>
 								{pendingSessionId === item.id ? 'Revoking…' : 'Revoke'}
-							</button>
+							</Button>
 						{/if}
 					</li>
+					<Separator />
 				{:else}
-					<li class="empty">No active devices to show.</li>
+					<li class="py-4 text-sm text-muted-foreground">No active devices to show.</li>
 				{/each}
 			</ul>
 
@@ -401,99 +393,63 @@
 			{/if}
 		{/if}
 
-		<div class="logout-all-wrap">
-			<button
-				bind:this={logoutButton}
+		<div class="mt-5">
+			<Button
+				bind:ref={logoutButton}
 				type="button"
-				class="btn btn-secondary"
+				variant="outline"
+				class="btn-secondary gap-2"
 				onclick={() => (logoutOpen = true)}
 			>
-				<LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
+				<LogOut class="size-4" strokeWidth={1.75} aria-hidden="true" />
 				<span>Log out all devices</span>
-			</button>
+			</Button>
 		</div>
 	</section>
 </section>
 
-{#if logoutOpen}
-	<div
-		class="settings-dialog-backdrop"
-		role="presentation"
-		onclick={(event) => event.target === event.currentTarget && closeLogout()}
-	>
-		<div
-			bind:this={dialogEl}
-			class="settings-dialog"
-			role="dialog"
-			aria-modal="true"
-			aria-labelledby="logout-title"
-		>
-			<h3 id="logout-title">Log out all devices?</h3>
-			<p>
-				Every signed-in browser and device will be signed out immediately. You will
-				need to sign in again.
-			</p>
-			{#if logoutError}<p class="status-copy error" role="alert">{logoutError}</p>{/if}
-			<div class="settings-dialog-actions">
-				<button
-					bind:this={cancelLogoutButton}
-					type="button"
-					class="btn btn-secondary"
-					onclick={closeLogout}
-					disabled={loggingOut}
-				>
-					Cancel
-				</button>
-				<button
-					type="button"
-					class="btn btn-danger"
-					onclick={confirmLogoutAll}
-					disabled={loggingOut}
-				>
-					{loggingOut ? 'Logging out…' : 'Log out all devices'}
-				</button>
-			</div>
-		</div>
-	</div>
-{/if}
+<Dialog.Root
+	bind:open={logoutOpen}
+	onOpenChange={(next) => {
+		if (!next) closeLogout();
+	}}
+>
+	<Dialog.Content class="max-w-md" showCloseButton={false}>
+		<Dialog.Header>
+			<Dialog.Title>Log out all devices?</Dialog.Title>
+			<Dialog.Description>
+				Every signed-in browser and device will be signed out immediately. You will need
+				to sign in again.
+			</Dialog.Description>
+		</Dialog.Header>
+
+		{#if logoutError}
+			<p class="text-sm text-destructive" role="alert">{logoutError}</p>
+		{/if}
+
+		<Dialog.Footer>
+			<Button
+				type="button"
+				variant="outline"
+				onclick={closeLogout}
+				disabled={loggingOut}
+			>
+				Cancel
+			</Button>
+			<Button
+				type="button"
+				variant="destructive"
+				class="btn-danger"
+				onclick={confirmLogoutAll}
+				disabled={loggingOut}
+			>
+				{loggingOut ? 'Logging out…' : 'Log out all devices'}
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>
 
 <style>
-	.device-state {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		color: var(--text-2);
-		font-size: 14px;
-	}
-
-	.device-state.error {
-		flex-direction: column;
-		align-items: flex-start;
-		color: var(--danger);
-	}
-
-	.device-state p {
-		margin: 0;
-	}
-
-	.spin {
-		display: inline-flex;
-		animation: spin 900ms linear infinite;
-	}
-
-	@keyframes spin {
-		to {
-			transform: rotate(360deg);
-		}
-	}
-
-	.device-list {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-		border-top: 1px solid var(--border);
-	}
-
 	.device-row {
 		display: grid;
 		grid-template-columns: 20px minmax(0, 1fr) auto;
@@ -501,51 +457,6 @@
 		gap: 12px;
 		min-height: 56px;
 		padding: 10px 0;
-		border-bottom: 1px solid var(--border);
-	}
-
-	.device-icon {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		color: var(--text-2);
-	}
-
-	.device-copy {
-		display: grid;
-		gap: 2px;
-		min-width: 0;
-	}
-
-	.device-title {
-		display: flex;
-		align-items: center;
-		gap: 8px;
-		min-width: 0;
-	}
-
-	.device-title strong {
-		font-size: 14px;
-		font-weight: var(--font-medium);
-		line-height: 20px;
-		color: var(--text);
-	}
-
-	.device-meta {
-		margin: 0;
-		color: var(--text-3);
-		font-size: 13px;
-		line-height: 18px;
-	}
-
-	.empty {
-		padding: 16px 0;
-		color: var(--text-2);
-		font-size: 14px;
-	}
-
-	.logout-all-wrap {
-		margin-top: 20px;
 	}
 
 	@media (max-width: 599px) {
@@ -553,15 +464,9 @@
 			grid-template-columns: 20px minmax(0, 1fr);
 		}
 
-		.device-row :global(.btn) {
+		.device-row :global(button) {
 			grid-column: 2;
 			justify-self: start;
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.spin {
-			animation: none;
 		}
 	}
 </style>

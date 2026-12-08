@@ -116,7 +116,9 @@
 			pinnedLabel = null;
 			return;
 		}
-		const stripBottom = container.getBoundingClientRect().top + 44;
+		const stripHeight =
+			container.querySelector<HTMLElement>('.panel-strip')?.getBoundingClientRect().height || 56;
+		const stripBottom = container.getBoundingClientRect().top + stripHeight;
 		let current = groups[0].label;
 		for (const section of sections) {
 			if (section.getBoundingClientRect().top <= stripBottom + 4) {
@@ -373,20 +375,20 @@
 	h2 {
 		display: flex;
 		align-items: center;
-		height: 44px;
+		height: 40px;
 		margin: 0;
-		color: var(--date-text);
+		color: var(--foreground);
 		font-family: var(--font-family);
-		font-size: 16px;
-		font-weight: var(--font-medium);
-		line-height: 22px;
+		font-size: 14px;
+		font-weight: var(--font-semibold);
+		line-height: 20px;
 		letter-spacing: 0;
 	}
 
 	.skeleton-tile {
 		aspect-ratio: 1;
-		border-radius: var(--r-xs);
-		background: var(--bg-raised);
+		border-radius: var(--radius-sm);
+		background: var(--muted);
 	}
 
 	.state {
@@ -394,13 +396,13 @@
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--text);
+		color: var(--foreground);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -437,7 +439,7 @@
 		justify-items: center;
 		gap: 8px;
 		padding: 32px;
-		color: var(--text);
+		color: var(--foreground);
 		text-align: center;
 	}
 
@@ -451,7 +453,7 @@
 	}
 
 	.drop-copy span {
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: var(--text-metadata);
 		font-weight: var(--font-regular);
 		line-height: 18px;
@@ -466,7 +468,7 @@
 
 	.pagination p {
 		margin: 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 	}
 
@@ -476,7 +478,7 @@
 		justify-content: space-between;
 		gap: 16px;
 		width: 100%;
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 13px;
 	}
 
@@ -487,7 +489,7 @@
 		min-height: 44px;
 		padding: 0 4px;
 		border: 0;
-		color: var(--text);
+		color: var(--foreground);
 		background: none;
 		cursor: pointer;
 	}
@@ -504,9 +506,9 @@
 		min-height: 38px;
 		padding: 0 14px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-md);
-		color: var(--text);
-		background: var(--bg-raised);
+		border-radius: var(--radius-md);
+		color: var(--foreground);
+		background: var(--card);
 		font-family: var(--font-family);
 		font-size: var(--text-button);
 		font-weight: var(--font-medium);
@@ -515,11 +517,11 @@
 	}
 
 	.retry-button:hover {
-		background: var(--hover);
+		background: var(--accent);
 	}
 
 	.retry-button:focus-visible {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
 

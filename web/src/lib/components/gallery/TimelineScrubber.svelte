@@ -557,9 +557,9 @@
 	}
 
 	.timeline-scrubber:focus-visible {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: -2px;
-		border-radius: var(--r-md);
+		border-radius: var(--radius-md);
 	}
 
 	.markers {
@@ -574,7 +574,7 @@
 		width: 3px;
 		height: 3px;
 		border-radius: var(--r-full);
-		background: var(--text-3);
+		background: var(--muted-foreground);
 		opacity: 0.72;
 		transform: translate(50%, -50%);
 	}
@@ -595,9 +595,9 @@
 
 	.year-label {
 		padding: 2px 5px;
-		border-radius: var(--r-xs);
-		background: var(--bg-panel);
-		color: var(--text-3);
+		border-radius: var(--radius-sm);
+		background: var(--background);
+		color: var(--muted-foreground);
 		font-family: var(--font-family);
 		font-size: 11px;
 		font-weight: var(--font-medium);
@@ -610,8 +610,8 @@
 	}
 
 	.year-marker.active .year-label {
-		color: var(--text);
-		background: var(--bg-popover);
+		color: var(--foreground);
+		background: var(--popover);
 	}
 
 	.scroll-tick {
@@ -621,26 +621,24 @@
 		width: 24px;
 		height: 1.5px;
 		border-radius: var(--r-full) 0 0 var(--r-full);
-		background: color-mix(in oklab, var(--text) 58%, transparent);
+		background: color-mix(in oklab, var(--foreground) 58%, transparent);
 		pointer-events: none;
 		transform: translateY(-50%);
 	}
 
 	.date-pill {
 		position: absolute;
-		right: 0;
+		right: 4px;
 		z-index: 2;
-		padding: 4px 10px 4px 12px;
-		border-top: 1px solid var(--border);
-		border-right: 0;
-		border-bottom: 2px solid var(--accent);
-		border-left: 1px solid var(--border);
-		border-radius: var(--r-xs) var(--r-xs) 0 0;
-		background: var(--bg-popover);
-		color: var(--text);
-		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+		padding: 4px 12px;
+		border: 1px solid var(--border);
+		border-bottom: 2px solid var(--primary);
+		border-radius: var(--r-full);
+		background: var(--popover);
+		color: var(--popover-foreground);
+		box-shadow: var(--shadow-popover);
 		font-family: var(--font-family);
-		font-size: 12.5px;
+		font-size: 12px;
 		font-weight: var(--font-medium);
 		font-variant-numeric: tabular-nums;
 		line-height: 18px;
@@ -670,16 +668,16 @@
 		}
 
 		.year-label {
-			color: var(--text-2);
+			color: var(--foreground);
 		}
 
 		.scroll-tick {
-			background: var(--text);
+			background: var(--foreground);
 		}
 
 		.date-pill {
-			border-color: var(--border-strong);
-			border-bottom-color: var(--accent-fg);
+			border-color: var(--foreground);
+			border-bottom-color: var(--primary);
 		}
 	}
 

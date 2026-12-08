@@ -1,9 +1,16 @@
 <script lang="ts">
 	import { Check, Minus, Plus } from '@lucide/svelte';
+	import { Button } from '#lib/components/ui/button';
+	import { Separator } from '#lib/components/ui/separator';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group';
+	import { cn } from '#lib/utils';
 	import { gridDensity } from '#lib/gallery/grid-density.svelte';
 	import type { GalleryLayout } from '#lib/gallery/layout';
 	import { layout } from '#lib/gallery/layout.svelte';
-	import { TIMELINE_GROUPING_OPTIONS } from '#lib/gallery/timeline-grouping';
+	import {
+		TIMELINE_GROUPING_OPTIONS,
+		type TimelineGrouping
+	} from '#lib/gallery/timeline-grouping';
 	import { timelineGrouping } from '#lib/gallery/timeline-grouping.svelte';
 	import { theme, type ThemePreference } from '#lib/theme';
 	import '../settings.css';
@@ -28,6 +35,11 @@
 	const isMosaic = $derived(layout.preference === 'justified');
 	const isMinDensity = $derived(gridDensity.photosPerRow <= gridDensity.min);
 	const isMaxDensity = $derived(gridDensity.photosPerRow >= gridDensity.max);
+
+	function selectGrouping(next: string): void {
+		if (!next) return;
+		timelineGrouping.set(next as TimelineGrouping);
+	}
 </script>
 
 <svelte:head><title>Appearance · Saefr</title></svelte:head>
@@ -64,7 +76,14 @@
 			<legend class="sr-only">Theme</legend>
 			{#each options as option (option.value)}
 				{@const selected = theme.preference === option.value}
-				<label class="theme-tile" class:selected>
+				<label
+					class={cn(
+						'theme-tile group relative flex cursor-pointer flex-col items-start gap-2 rounded-lg border p-2.5 transition-colors',
+						selected
+							? 'selected border-primary bg-primary/5 ring-1 ring-primary'
+							: 'border-border bg-card hover:bg-accent/50'
+					)}
+				>
 					<input
 						type="radio"
 						name="theme"
@@ -83,31 +102,40 @@
 							{/if}
 						</span>
 					</span>
-					<span class="tile-meta">
-						<strong class="tile-label">{option.label}</strong>
+					<span class="inline-flex items-baseline gap-1.5 px-0.5">
+						<strong class="text-sm font-medium text-foreground">{option.label}</strong>
 						{#if option.value === 'auto'}
-							<span class="tile-sub">(currently {resolvedLabel})</span>
+							<span class="text-xs text-muted-foreground">(currently {resolvedLabel})</span>
 						{/if}
 					</span>
 				</label>
 			{/each}
 		</fieldset>
 
-		<p class="hint saved-note">Saved on this device.</p>
+		<p class="hint mt-3">Saved on this device.</p>
 	</section>
 
-	<section class="settings-section">
+	<Separator class="my-7" />
+
+	<section class="settings-section !mt-0">
 		<h2>Gallery layout</h2>
 		<p class="section-helper">
 			Choose how photos and Trash items are arranged on this device.
 		</p>
 
-		<div class="gallery-controls">
-			<fieldset class="layout-grid">
+		<div class="max-w-lg">
+			<fieldset class="grid grid-cols-2 gap-3 border-0 p-0">
 				<legend class="sr-only">Gallery layout</legend>
 				{#each layoutOptions as option (option.value)}
 					{@const selected = layout.preference === option.value}
-					<label class="layout-tile" class:selected>
+					<label
+						class={cn(
+							'layout-tile relative flex min-h-24 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border p-3 transition-colors',
+							selected
+								? 'selected border-primary bg-primary/5 text-foreground ring-1 ring-primary'
+								: 'border-border bg-card text-muted-foreground hover:bg-accent/50 hover:text-foreground'
+						)}
+					>
 						<input
 							type="radio"
 							name="gallery-layout"
@@ -116,14 +144,14 @@
 							onchange={() => layout.set(option.value)}
 						/>
 						{#if selected}
-							<span class="layout-check" aria-hidden="true">
+							<span class="absolute top-2.5 right-2.5 inline-flex text-primary" aria-hidden="true">
 								<Check size={15} strokeWidth={2.25} />
 							</span>
 						{/if}
 						{#if option.value === 'square'}
 							<svg
-								width="34"
-								height="34"
+								width="32"
+								height="32"
 								viewBox="0 0 36 36"
 								fill="none"
 								stroke="currentColor"
@@ -140,8 +168,8 @@
 							</svg>
 						{:else}
 							<svg
-								width="34"
-								height="34"
+								width="32"
+								height="32"
 								viewBox="0 0 36 36"
 								fill="none"
 								stroke="currentColor"
@@ -156,75 +184,85 @@
 								<line x1="15" y1="20" x2="15" y2="32" />
 							</svg>
 						{/if}
-						<span class="layout-label">{option.label}</span>
+						<span class="text-sm font-medium">{option.label}</span>
 					</label>
 				{/each}
 			</fieldset>
 
-			<div class="control-row" class:disabled={isMosaic} data-settings-density>
-				<div class="control-copy">
-					<span class="control-title">Photos per row</span>
-					{#if isMosaic}
-						<span class="control-note">Applies to Grid layout</span>
-					{:else}
-						<span class="control-note">5 to 10 columns on desktop</span>
-					{/if}
+			<Separator class="mt-5" />
+
+			<div
+				class={cn(
+					'flex flex-wrap items-center justify-between gap-4 py-3.5 transition-opacity',
+					isMosaic && 'opacity-55'
+				)}
+				data-settings-density
+			>
+				<div class="grid min-w-0 gap-0.5">
+					<span class="text-sm font-medium text-foreground">Photos per row</span>
+					<span class="text-xs text-muted-foreground">
+						{isMosaic ? 'Applies to Grid layout' : '5 to 10 columns on desktop'}
+					</span>
 				</div>
 
-				<div class="stepper" role="group" aria-label="Photos per row">
-					<button
+				<div class="inline-flex shrink-0 items-center gap-1.5" role="group" aria-label="Photos per row">
+					<Button
 						type="button"
-						class="stepper-btn"
+						variant="outline"
+						size="icon"
+						class="size-7"
 						aria-label="Decrease photos per row"
 						disabled={isMosaic || isMinDensity}
 						onclick={() => gridDensity.decrement()}
 					>
-						<Minus size={15} strokeWidth={2} aria-hidden="true" />
-					</button>
-					<span class="stepper-value" aria-live="polite">
+						<Minus class="size-3.5" strokeWidth={2} aria-hidden="true" />
+					</Button>
+					<span class="stepper-value min-w-6 text-center text-sm font-semibold tabular-nums" aria-live="polite">
 						{gridDensity.photosPerRow}
 					</span>
-					<button
+					<Button
 						type="button"
-						class="stepper-btn"
+						variant="outline"
+						size="icon"
+						class="size-7"
 						aria-label="Increase photos per row"
 						disabled={isMosaic || isMaxDensity}
 						onclick={() => gridDensity.increment()}
 					>
-						<Plus size={15} strokeWidth={2} aria-hidden="true" />
-					</button>
+						<Plus class="size-3.5" strokeWidth={2} aria-hidden="true" />
+					</Button>
 				</div>
 			</div>
 
-			<div class="control-row grouping-row">
-				<div class="control-copy">
-					<span class="control-title" id="settings-group-by-label">
+			<Separator />
+
+			<div class="flex flex-wrap items-center justify-between gap-4 py-3.5">
+				<div class="grid min-w-0 gap-0.5">
+					<span class="text-sm font-medium text-foreground" id="settings-group-by-label">
 						Group photos by
 					</span>
-					<span class="control-note">
+					<span class="text-xs text-muted-foreground">
 						Timeline section headers in Photos
 					</span>
 				</div>
 
-				<div
-					class="segmented"
-					role="radiogroup"
+				<ToggleGroup.Root
+					type="single"
+					variant="outline"
+					size="sm"
+					value={timelineGrouping.preference}
+					onValueChange={selectGrouping}
 					aria-labelledby="settings-group-by-label"
 				>
 					{#each TIMELINE_GROUPING_OPTIONS as option (option.value)}
-						{@const selected = timelineGrouping.preference === option.value}
-						<button
-							type="button"
-							class="segment-btn"
-							class:selected
-							role="radio"
-							aria-checked={selected}
-							onclick={() => timelineGrouping.set(option.value)}
+						<ToggleGroup.Item
+							value={option.value}
+							class="px-3 text-xs data-[state=on]:bg-accent data-[state=on]:font-medium data-[state=on]:text-accent-foreground"
 						>
 							{option.label}
-						</button>
+						</ToggleGroup.Item>
 					{/each}
-				</div>
+				</ToggleGroup.Root>
 			</div>
 		</div>
 	</section>
@@ -234,19 +272,10 @@
 	.theme-grid {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 16px;
+		gap: 12px;
 		margin: 0;
 		padding: 0;
 		border: 0;
-	}
-
-	.theme-tile {
-		position: relative;
-		display: inline-flex;
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 8px;
-		cursor: pointer;
 	}
 
 	.theme-tile input,
@@ -262,29 +291,19 @@
 		border: 0;
 	}
 
+	.theme-tile:has(input:focus-visible),
+	.layout-tile:has(input:focus-visible) {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+
 	.preview-frame {
 		display: block;
 		width: 148px;
-		height: 92px;
-		padding: 2px;
-		border: 2px solid var(--border-strong);
-		border-radius: var(--r-lg);
-		background: transparent;
-		transition: border-color 100ms var(--ease-out);
-	}
-
-	.theme-tile:hover .preview-frame {
-		border-color: var(--text-3);
-	}
-
-	.theme-tile.selected .preview-frame {
-		border-color: var(--accent);
-	}
-
-	.theme-tile:has(input:focus-visible) .preview-frame,
-	.layout-tile:has(input:focus-visible) {
-		outline: 2px solid var(--accent-fg);
-		outline-offset: 2px;
+		height: 88px;
+		overflow: hidden;
+		border-radius: var(--radius-md);
+		border: 1px solid var(--border);
 	}
 
 	.preview-canvas {
@@ -292,9 +311,6 @@
 		display: block;
 		width: 100%;
 		height: 100%;
-		overflow: hidden;
-		border-radius: var(--r-md);
-		border: 1px solid var(--border);
 	}
 
 	.preview-half {
@@ -316,7 +332,7 @@
 		bottom: 0;
 		left: 50%;
 		width: 1px;
-		background: var(--border-strong);
+		background: var(--border);
 	}
 
 	.preview-window {
@@ -326,7 +342,7 @@
 		width: 100%;
 		height: 100%;
 		padding: 6px;
-		background: var(--bg-window);
+		background: var(--card);
 	}
 
 	.preview-sidebar {
@@ -341,20 +357,20 @@
 		width: 18px;
 		height: 4px;
 		margin-bottom: 3px;
-		border-radius: var(--r-xs);
-		background: var(--text-3);
+		border-radius: 2px;
+		background: var(--muted-foreground);
 	}
 
 	.preview-nav {
 		display: block;
 		width: 100%;
 		height: 6px;
-		border-radius: var(--r-xs);
-		background: var(--border-strong);
+		border-radius: 2px;
+		background: var(--border);
 	}
 
 	.preview-nav.active {
-		background: var(--nav-active-bg);
+		background: var(--accent);
 	}
 
 	.preview-panel {
@@ -363,8 +379,8 @@
 		gap: 4px;
 		padding: 5px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-xs);
-		background: var(--bg-panel);
+		border-radius: 4px;
+		background: var(--background);
 		overflow: hidden;
 	}
 
@@ -378,8 +394,8 @@
 		display: block;
 		width: 28px;
 		height: 3px;
-		border-radius: var(--r-xs);
-		background: var(--text-3);
+		border-radius: 2px;
+		background: var(--muted-foreground);
 	}
 
 	.preview-grid {
@@ -391,238 +407,7 @@
 
 	.preview-grid span {
 		display: block;
-		border-radius: var(--r-xs);
-		background: var(--bg-raised);
-	}
-
-	.tile-meta {
-		display: inline-flex;
-		align-items: baseline;
-		gap: 5px;
-	}
-
-	.tile-label {
-		color: var(--text);
-		font-size: 14px;
-		font-weight: var(--font-medium);
-		line-height: 20px;
-	}
-
-	.tile-sub {
-		color: var(--text-3);
-		font-size: 12px;
-		line-height: 16px;
-	}
-
-	.saved-note {
-		margin-top: 12px;
-	}
-
-	.gallery-controls {
-		display: grid;
-		gap: 12px;
-		max-width: 480px;
-	}
-
-	.layout-grid {
-		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-		gap: 10px;
-		margin: 0;
-		padding: 0;
-		border: 0;
-	}
-
-	.layout-tile {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 6px;
-		min-height: 92px;
-		padding: 12px;
-		border: 1px solid var(--border);
-		border-radius: 14px;
-		color: var(--text-2);
-		background: var(--bg-raised);
-		cursor: pointer;
-		transition:
-			color 100ms var(--ease-out),
-			background-color 100ms var(--ease-out),
-			border-color 100ms var(--ease-out);
-	}
-
-	.layout-tile:hover:not(.selected) {
-		color: var(--text);
-		border-color: var(--border-strong);
-	}
-
-	.layout-tile.selected {
-		color: var(--text);
-		border-color: var(--accent-fg);
-		background: var(--accent-subtle);
-	}
-
-	.layout-check {
-		position: absolute;
-		top: 8px;
-		right: 9px;
-		display: inline-flex;
-		color: var(--accent-fg);
-	}
-
-	.layout-label {
-		font-size: 13.5px;
-		font-weight: var(--font-medium);
-		line-height: 18px;
-	}
-
-	.control-row {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
-		padding: 12px 14px;
-		border: 1px solid var(--border);
-		border-radius: 14px;
-		background: var(--bg-raised);
-		transition: opacity 120ms var(--ease-out);
-	}
-
-	.control-row.disabled {
-		opacity: 0.56;
-	}
-
-	.control-copy {
-		display: grid;
-		gap: 2px;
-		min-width: 0;
-	}
-
-	.control-title {
-		color: var(--text);
-		font-size: 14px;
-		font-weight: var(--font-medium);
-		line-height: 20px;
-	}
-
-	.control-note {
-		color: var(--text-3);
-		font-size: 12.5px;
-		line-height: 16px;
-	}
-
-	.stepper {
-		display: inline-flex;
-		align-items: center;
-		flex: 0 0 auto;
-		height: 36px;
-		padding: 2px;
-		border: 1px solid var(--border);
-		border-radius: 10px;
-		background: var(--bg-popover);
-	}
-
-	.stepper-btn {
-		display: grid;
-		place-items: center;
-		width: 30px;
-		height: 30px;
-		padding: 0;
-		border: 0;
-		border-radius: 8px;
-		color: var(--text);
-		background: transparent;
-		cursor: pointer;
-		transition:
-			background-color 100ms var(--ease-out),
-			color 100ms var(--ease-out);
-	}
-
-	.stepper-btn:hover:not(:disabled) {
-		background: var(--hover);
-	}
-
-	.stepper-btn:disabled {
-		color: var(--text-3);
-		opacity: 0.45;
-		cursor: default;
-	}
-
-	.stepper-btn:focus-visible,
-	.segment-btn:focus-visible {
-		outline: 2px solid var(--accent-fg);
-		outline-offset: 1px;
-	}
-
-	.stepper-value {
-		min-width: 26px;
-		padding: 0 4px;
-		color: var(--text);
-		font-size: 14px;
-		font-weight: var(--font-semibold);
-		font-variant-numeric: tabular-nums;
-		text-align: center;
-		line-height: 20px;
-	}
-
-	.segmented {
-		display: inline-flex;
-		flex-wrap: wrap;
-		gap: 2px;
-		padding: 3px;
-		border: 1px solid var(--border);
-		border-radius: 10px;
-		background: var(--bg-popover);
-	}
-
-	.segment-btn {
-		height: 30px;
-		padding: 0 11px;
-		border: 0;
-		border-radius: 7px;
-		color: var(--text-2);
-		background: transparent;
-		font-size: 13px;
-		font-weight: var(--font-medium);
-		cursor: pointer;
-		transition:
-			background-color 100ms var(--ease-out),
-			color 100ms var(--ease-out);
-	}
-
-	.segment-btn:hover:not(.selected) {
-		color: var(--text);
-		background: var(--hover);
-	}
-
-	.segment-btn.selected {
-		color: var(--accent-fg);
-		background: var(--accent-subtle);
-	}
-
-	.sr-only {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		margin: -1px;
-		padding: 0;
-		overflow: hidden;
-		clip: rect(0 0 0 0);
-		white-space: nowrap;
-		border: 0;
-	}
-
-	@supports (corner-shape: squircle) {
-		.preview-frame,
-		.preview-canvas,
-		.layout-tile,
-		.control-row,
-		.stepper,
-		.segmented {
-			corner-shape: squircle;
-		}
+		border-radius: 2px;
+		background: var(--muted);
 	}
 </style>

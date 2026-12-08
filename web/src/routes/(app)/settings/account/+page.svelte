@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { LogOut } from '@lucide/svelte';
+	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
+	import { Button } from '#lib/components/ui/button';
+	import * as Dialog from '#lib/components/ui/dialog';
+	import { Separator } from '#lib/components/ui/separator';
 	import { session } from '#lib/session';
-	import { trapTab } from '#lib/utils';
 	import '../settings.css';
 
 	let showConfirm = $state(false);
 	let signingOut = $state(false);
 	let error = $state('');
-	let signOutButton = $state<HTMLButtonElement | null>(null);
-	let cancelButton = $state<HTMLButtonElement | null>(null);
-	let dialogEl = $state<HTMLDivElement | null>(null);
+	let signOutButton = $state<HTMLElement | null>(null);
 
 	const user = $derived(session.user);
 	const initial = $derived(
@@ -26,25 +27,11 @@
 		}).format(date);
 	});
 
-	$effect(() => {
-		if (showConfirm) cancelButton?.focus();
-	});
-
 	function closeDialog() {
 		if (signingOut) return;
 		showConfirm = false;
 		error = '';
 		signOutButton?.focus();
-	}
-
-	function onKeydown(event: KeyboardEvent) {
-		if (!showConfirm) return;
-		if (event.key === 'Escape') {
-			event.preventDefault();
-			closeDialog();
-			return;
-		}
-		trapTab(event, dialogEl);
 	}
 
 	async function confirmSignOut() {
@@ -57,8 +44,6 @@
 	}
 </script>
 
-<svelte:window onkeydown={onKeydown} />
-
 <svelte:head><title>Account · Saefr</title></svelte:head>
 
 <section class="settings-page">
@@ -68,153 +53,85 @@
 	</div>
 
 	<div class="settings-section">
-		<div class="identity">
-			<div class="avatar" aria-hidden="true">{initial}</div>
-			<div class="identity-copy">
-				<strong>{user?.username ?? 'Signed in'}</strong>
-				<span>{roleLabel}</span>
+		<div class="flex items-center gap-3">
+			<Avatar class="size-10">
+				<AvatarFallback class="bg-primary/10 text-base font-semibold text-primary">
+					{initial}
+				</AvatarFallback>
+			</Avatar>
+			<div class="grid min-w-0 gap-0.5">
+				<strong class="text-sm font-semibold text-foreground">{user?.username ?? 'Signed in'}</strong>
+				<span class="text-xs text-muted-foreground">{roleLabel}</span>
 			</div>
 		</div>
 	</div>
 
 	<section class="settings-section">
 		<h2>Session</h2>
-		<dl class="kv-list">
-			<div class="kv-row">
-				<dt>Signed in on</dt>
-				<dd>This device</dd>
+		<Separator />
+		<dl class="m-0">
+			<div class="flex min-h-11 items-center justify-between gap-4 py-2.5">
+				<dt class="text-sm text-muted-foreground">Signed in on</dt>
+				<dd class="m-0 text-right text-sm font-medium text-foreground">This device</dd>
 			</div>
-			<div class="kv-row">
-				<dt>Expires</dt>
-				<dd>{expiryLabel ?? 'Not reported'}</dd>
+			<Separator />
+			<div class="flex min-h-11 items-center justify-between gap-4 py-2.5">
+				<dt class="text-sm text-muted-foreground">Expires</dt>
+				<dd class="m-0 text-right text-sm font-medium text-foreground">{expiryLabel ?? 'Not reported'}</dd>
 			</div>
 		</dl>
+		<Separator />
 
-		<div class="action-area">
-			<button
-				bind:this={signOutButton}
+		<div class="mt-5">
+			<Button
+				bind:ref={signOutButton}
 				type="button"
-				class="btn btn-secondary"
+				variant="outline"
+				class="btn-secondary gap-2"
 				onclick={() => (showConfirm = true)}
 			>
-				<LogOut size={16} strokeWidth={1.5} aria-hidden="true" />
+				<LogOut class="size-4" strokeWidth={1.75} aria-hidden="true" />
 				<span>Sign out</span>
-			</button>
+			</Button>
 		</div>
 	</section>
 </section>
 
-{#if showConfirm}
-	<div
-		class="settings-dialog-backdrop"
-		role="presentation"
-		onclick={(event) => event.target === event.currentTarget && closeDialog()}
-	>
-		<div
-			bind:this={dialogEl}
-			class="settings-dialog"
-			role="dialog"
-			aria-modal="true"
-			aria-labelledby="signout-title"
-		>
-			<h2 id="signout-title">Sign out?</h2>
-			<p>This ends your session on this device. You will need to sign in again.</p>
-			{#if error}<p class="status-copy error" role="alert">{error}</p>{/if}
-			<div class="settings-dialog-actions">
-				<button
-					bind:this={cancelButton}
-					type="button"
-					class="btn btn-secondary"
-					onclick={closeDialog}
-					disabled={signingOut}
-				>
-					Cancel
-				</button>
-				<button
-					type="button"
-					class="btn btn-secondary"
-					onclick={confirmSignOut}
-					disabled={signingOut}
-				>
-					{signingOut ? 'Signing out…' : 'Sign out'}
-				</button>
-			</div>
-		</div>
-	</div>
-{/if}
+<Dialog.Root
+	bind:open={showConfirm}
+	onOpenChange={(next) => {
+		if (!next) closeDialog();
+	}}
+>
+	<Dialog.Content class="max-w-md" showCloseButton={false}>
+		<Dialog.Header>
+			<Dialog.Title>Sign out?</Dialog.Title>
+			<Dialog.Description>
+				This ends your session on this device. You will need to sign in again.
+			</Dialog.Description>
+		</Dialog.Header>
 
-<style>
-	.identity {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
+		{#if error}
+			<p class="text-sm text-destructive" role="alert">{error}</p>
+		{/if}
 
-	.avatar {
-		display: grid;
-		place-items: center;
-		flex: 0 0 40px;
-		width: 40px;
-		height: 40px;
-		border-radius: var(--r-full);
-		background: var(--accent-subtle);
-		color: var(--accent-fg);
-		font-family: var(--font-family);
-		font-size: 16px;
-		font-weight: var(--font-semibold);
-	}
-
-	.identity-copy {
-		display: grid;
-		gap: 2px;
-		min-width: 0;
-	}
-
-	.identity-copy strong {
-		font-family: var(--font-family);
-		font-size: 14px;
-		font-weight: var(--font-semibold);
-		line-height: 20px;
-		color: var(--text);
-	}
-
-	.identity-copy span {
-		color: var(--text-3);
-		font-size: 13px;
-		line-height: 18px;
-	}
-
-	.kv-list {
-		margin: 0;
-		border-top: 1px solid var(--border);
-	}
-
-	.kv-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 16px;
-		min-height: 44px;
-		padding: 10px 0;
-		border-bottom: 1px solid var(--border);
-	}
-
-	dt {
-		color: var(--text-2);
-		font-size: 14px;
-		line-height: 20px;
-	}
-
-	dd {
-		margin: 0;
-		color: var(--text);
-		font-size: 14px;
-		font-weight: var(--font-medium);
-		line-height: 20px;
-		text-align: right;
-	}
-
-	.action-area {
-		margin-top: 20px;
-	}
-</style>
+		<Dialog.Footer>
+			<Button
+				type="button"
+				variant="outline"
+				onclick={closeDialog}
+				disabled={signingOut}
+			>
+				Cancel
+			</Button>
+			<Button
+				type="button"
+				variant="secondary"
+				onclick={confirmSignOut}
+				disabled={signingOut}
+			>
+				{signingOut ? 'Signing out…' : 'Sign out'}
+			</Button>
+		</Dialog.Footer>
+	</Dialog.Content>
+</Dialog.Root>

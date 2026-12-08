@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { goto } from '$app/navigation';
+	import { Button } from '#lib/components/ui/button';
 	import '../settings.css';
 
 	onMount(() => {
@@ -17,8 +18,8 @@
 	</div>
 
 	<div class="settings-section">
-		<a class="btn btn-secondary" href="/settings/security#devices">
+		<Button variant="outline" href="/settings/security#devices">
 			Open Security settings
-		</a>
+		</Button>
 	</div>
 </section>

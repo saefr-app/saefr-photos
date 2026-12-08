@@ -82,7 +82,7 @@
 		gap: 14px;
 		min-height: 100svh;
 		padding: 32px 20px;
-		background: var(--bg-window);
+		background: var(--background);
 		text-align: center;
 	}
 	.brand-mark {
@@ -90,16 +90,16 @@
 		place-items: center;
 		width: 30px;
 		height: 30px;
-		border-radius: var(--r-md);
-		background: var(--accent);
-		color: var(--on-accent);
+		border-radius: var(--radius-md);
+		background: var(--primary);
+		color: var(--primary-foreground);
 		font-size: 16px;
 		font-weight: 600;
 	}
 	.gate p {
 		max-width: 34ch;
 		margin: 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -108,6 +108,7 @@
 		font-size: 20px;
 		font-weight: 600;
 		letter-spacing: -0.02em;
+		color: var(--foreground);
 	}
 	.gate button {
 		display: inline-flex;
@@ -117,20 +118,20 @@
 		margin-top: 6px;
 		padding: 0 16px;
 		border: 0;
-		border-radius: var(--r-md);
-		color: var(--on-accent);
-		background: var(--accent);
+		border-radius: var(--radius-md);
+		color: var(--primary-foreground);
+		background: var(--primary);
 		font-weight: 600;
 		cursor: pointer;
 	}
 	.gate button:hover {
-		background: var(--accent-hover);
+		opacity: 0.92;
 	}
 	.spinner {
 		width: 18px;
 		height: 18px;
-		border: 2px solid var(--bg-raised);
-		border-top-color: var(--text-2);
+		border: 2px solid var(--muted);
+		border-top-color: var(--muted-foreground);
 		border-radius: 50%;
 		animation: spin 900ms linear infinite;
 	}

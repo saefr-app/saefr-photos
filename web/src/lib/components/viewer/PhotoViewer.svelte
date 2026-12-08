@@ -13,6 +13,7 @@
 	} from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
+	import * as Tooltip from '#lib/components/ui/tooltip';
 	import {
 		ApiRequestError,
 		assetOriginalPath,
@@ -495,6 +496,12 @@
 			return;
 		}
 
+		if (event.key.toLowerCase() === 'i') {
+			event.preventDefault();
+			toggleInfo();
+			return;
+		}
+
 		// `+` usually arrives with Shift; the "ignore modified keys" rule is
 		// about browser/OS accelerators, not the Shift needed to type a plus.
 		if (event.key === '+' || event.key === '=') {
@@ -572,103 +579,147 @@
 	<title>{mode === 'trash' ? 'Trash · Saefr' : 'Photos · Saefr'}</title>
 </svelte:head>
 
+<Tooltip.Provider delayDuration={300}>
 <div
-	class="viewer"
+	class="viewer dark"
 	role="dialog"
 	aria-modal={!modalOpen}
 	aria-label={mode === 'trash' ? 'Trash photo viewer' : 'Photo viewer'}
 >
 	<header class="toolbar">
-		<button
-			bind:this={closeButton}
-			type="button"
-			class="icon-action"
-			aria-label="Close viewer"
-			onclick={closeViewer}
-		>
-			<X size={21} aria-hidden="true" />
-		</button>
+		<Tooltip.Root>
+			<Tooltip.Trigger>
+				{#snippet child({ props })}
+					<button
+						{...props}
+						bind:this={closeButton}
+						type="button"
+						class="icon-action"
+						aria-label="Close viewer"
+						onclick={closeViewer}
+					>
+						<X size={20} aria-hidden="true" />
+					</button>
+				{/snippet}
+			</Tooltip.Trigger>
+			<Tooltip.Content side="bottom">Close (Esc)</Tooltip.Content>
+		</Tooltip.Root>
 
 		{#if asset}
 			<div class="toolbar-actions">
-				<button
-					bind:this={infoButton}
-					type="button"
-					class="icon-action"
-					aria-label="Photo information"
-					title="Photo information"
-					aria-controls="photo-information"
-					aria-expanded={infoOpen}
-					onclick={toggleInfo}
-				>
-					<Info size={20} aria-hidden="true" />
-				</button>
+				<Tooltip.Root>
+					<Tooltip.Trigger>
+						{#snippet child({ props })}
+							<button
+								{...props}
+								bind:this={infoButton}
+								type="button"
+								class="icon-action"
+								aria-label="Photo information"
+								aria-controls="photo-information"
+								aria-expanded={infoOpen}
+								onclick={toggleInfo}
+							>
+								<Info size={19} aria-hidden="true" />
+							</button>
+						{/snippet}
+					</Tooltip.Trigger>
+					<Tooltip.Content side="bottom">Info (I)</Tooltip.Content>
+				</Tooltip.Root>
 
 				{#if mode === 'library'}
-					<button
-						type="button"
-						class="icon-action"
-						aria-label={downloadBusy
-							? 'Preparing download'
-							: 'Download original'}
-						title="Download original"
-						aria-busy={downloadBusy}
-						disabled={downloadBusy}
-						onclick={() => void downloadOriginal()}
-					>
-						{#if downloadBusy}
-							<span class="spin" aria-hidden="true">
-								<Loader size={20} />
-							</span>
-						{:else}
-							<Download size={20} aria-hidden="true" />
-						{/if}
-					</button>
-					<button
-						type="button"
-						class="icon-action"
-						aria-label="Move to Trash"
-						title="Move to Trash"
-						aria-busy={actionBusy}
-						disabled={actionBusy}
-						onclick={() => void moveToTrash()}
-					>
-						{#if actionBusy}
-							<span class="spin" aria-hidden="true">
-								<Loader size={20} />
-							</span>
-						{:else}
-							<Trash2 size={20} aria-hidden="true" />
-						{/if}
-					</button>
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<button
+									{...props}
+									type="button"
+									class="icon-action"
+									aria-label={downloadBusy
+										? 'Preparing download'
+										: 'Download original'}
+									aria-busy={downloadBusy}
+									disabled={downloadBusy}
+									onclick={() => void downloadOriginal()}
+								>
+									{#if downloadBusy}
+										<span class="spin" aria-hidden="true">
+											<Loader size={19} />
+										</span>
+									{:else}
+										<Download size={19} aria-hidden="true" />
+									{/if}
+								</button>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content side="bottom">Download original</Tooltip.Content>
+					</Tooltip.Root>
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<button
+									{...props}
+									type="button"
+									class="icon-action"
+									aria-label="Move to Trash"
+									aria-busy={actionBusy}
+									disabled={actionBusy}
+									onclick={() => void moveToTrash()}
+								>
+									{#if actionBusy}
+										<span class="spin" aria-hidden="true">
+											<Loader size={19} />
+										</span>
+									{:else}
+										<Trash2 size={19} aria-hidden="true" />
+									{/if}
+								</button>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content side="bottom">Move to Trash</Tooltip.Content>
+					</Tooltip.Root>
 				{:else}
-					<button
-						type="button"
-						class="icon-action"
-						aria-label="Restore photo"
-						title="Restore photo"
-						aria-busy={actionBusy}
-						disabled={actionBusy}
-						onclick={() => void restoreFromTrash()}
-					>
-						{#if actionBusy}
-							<span class="spin" aria-hidden="true">
-								<Loader size={20} />
-							</span>
-						{:else}
-							<RotateCcw size={20} aria-hidden="true" />
-						{/if}
-					</button>
-					<button
-						type="button"
-						class="icon-action"
-						aria-label="Delete permanently"
-						title="Delete permanently"
-						disabled={actionBusy}
-						onclick={requestPermanentDelete}
-					>
-						<Trash2 size={20} aria-hidden="true" />
-					</button>
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<button
+									{...props}
+									type="button"
+									class="icon-action"
+									aria-label="Restore photo"
+									aria-busy={actionBusy}
+									disabled={actionBusy}
+									onclick={() => void restoreFromTrash()}
+								>
+									{#if actionBusy}
+										<span class="spin" aria-hidden="true">
+											<Loader size={19} />
+										</span>
+									{:else}
+										<RotateCcw size={19} aria-hidden="true" />
+									{/if}
+								</button>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content side="bottom">Restore photo</Tooltip.Content>
+					</Tooltip.Root>
+					<Tooltip.Root>
+						<Tooltip.Trigger>
+							{#snippet child({ props })}
+								<button
+									{...props}
+									type="button"
+									class="icon-action"
+									aria-label="Delete permanently"
+									disabled={actionBusy}
+									onclick={requestPermanentDelete}
+								>
+									<Trash2 size={19} aria-hidden="true" />
+								</button>
+							{/snippet}
+						</Tooltip.Trigger>
+						<Tooltip.Content side="bottom">Delete permanently</Tooltip.Content>
+					</Tooltip.Root>
 				{/if}
 			</div>
 		{/if}
@@ -811,6 +862,7 @@
 		<ViewerInfo {asset} {mode} onclose={closeInfo} />
 	{/if}
 </div>
+</Tooltip.Provider>
 
 <style>
 	.viewer {
@@ -834,8 +886,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 10px;
-		min-height: calc(72px + env(safe-area-inset-top));
-		padding: env(safe-area-inset-top) 16px 14px 12px;
+		min-height: calc(68px + env(safe-area-inset-top));
+		padding: env(safe-area-inset-top) 16px 12px 16px;
 		background: var(--viewer-scrim-gradient);
 		pointer-events: none;
 	}
@@ -848,20 +900,21 @@
 	.icon-action {
 		display: grid;
 		place-items: center;
-		min-width: 44px;
-		min-height: 44px;
+		width: 40px;
+		height: 40px;
 		padding: 0;
-		border: 0;
-		border-radius: var(--r-md);
+		border: 1px solid rgba(255, 255, 255, 0.1);
+		border-radius: var(--r-full);
 		color: var(--viewer-text);
-		background: none;
+		background: rgba(9, 9, 11, 0.45);
+		backdrop-filter: blur(12px);
 		cursor: pointer;
 		transition: background-color var(--duration-fast) var(--ease-out);
 	}
 
 	.icon-action:hover:not(:disabled) {
 		color: var(--viewer-text);
-		background: var(--viewer-control-hover);
+		background: rgba(9, 9, 11, 0.72);
 	}
 
 	.icon-action:disabled {
@@ -872,7 +925,7 @@
 	.toolbar-actions {
 		display: flex;
 		align-items: center;
-		gap: 4px;
+		gap: 6px;
 		margin-left: auto;
 	}
 
@@ -888,12 +941,13 @@
 		top: 50%;
 		display: grid;
 		place-items: center;
-		width: 44px;
-		height: 44px;
+		width: 42px;
+		height: 42px;
 		padding: 0;
-		border: 0;
+		border: 1px solid rgba(255, 255, 255, 0.1);
 		border-radius: 50%;
-		background: var(--viewer-control);
+		background: rgba(9, 9, 11, 0.45);
+		backdrop-filter: blur(12px);
 		color: var(--viewer-text);
 		cursor: pointer;
 		transform: translateY(-50%);
@@ -901,7 +955,7 @@
 	}
 
 	.nav-arrow:hover {
-		background: var(--viewer-control-hover);
+		background: rgba(9, 9, 11, 0.72);
 		color: var(--viewer-text);
 	}
 
@@ -931,10 +985,10 @@
 		gap: 14px;
 		padding: 10px 14px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-lg);
-		background: var(--bg-popover);
+		border-radius: var(--radius-lg);
+		background: var(--popover);
 		box-shadow: var(--shadow-popover);
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 		line-height: 1.4;
 	}
@@ -942,7 +996,7 @@
 	.notice .text-action {
 		flex: 0 0 auto;
 		min-height: 44px;
-		color: var(--text);
+		color: var(--foreground);
 	}
 
 	.state {

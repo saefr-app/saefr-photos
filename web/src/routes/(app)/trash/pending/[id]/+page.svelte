@@ -252,42 +252,42 @@
 		align-items: center;
 		gap: 8px;
 		min-height: 44px;
-		color: var(--accent-fg);
+		color: var(--primary);
 		font-size: 13px;
 		text-decoration: none;
 	}
 
 	.back a:hover,
 	.text-link:hover {
-		color: var(--text);
+		color: var(--foreground);
 	}
 
 	.status-box {
 		padding: 18px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-lg);
-		background: var(--bg-raised);
+		border-radius: var(--radius-lg);
+		background: var(--card);
 	}
 
 	.status-box:focus {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 3px;
 	}
 
 	.status-box strong {
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 14px;
 		font-weight: 600;
 	}
 
 	.status-box[data-status='completed'] strong {
-		color: var(--text);
+		color: var(--foreground);
 	}
 
 	.status-box p {
 		max-width: 62ch;
 		margin: 6px 0 0;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -301,7 +301,7 @@
 	}
 
 	dt {
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		font-size: var(--text-metadata);
 		font-weight: var(--font-regular);
 		line-height: 18px;
@@ -321,7 +321,7 @@
 	}
 
 	.retry-error {
-		color: var(--danger);
+		color: var(--destructive);
 		font-size: 13px;
 		line-height: 1.5;
 	}
@@ -333,7 +333,7 @@
 		min-height: 44px;
 		padding: 0;
 		border: 0;
-		color: var(--text);
+		color: var(--foreground);
 		background: none;
 		cursor: pointer;
 	}
@@ -355,9 +355,9 @@
 		min-height: 38px;
 		padding: 0 14px;
 		border: 1px solid var(--border);
-		border-radius: var(--r-md);
-		color: var(--text);
-		background: var(--bg-raised);
+		border-radius: var(--radius-md);
+		color: var(--foreground);
+		background: var(--card);
 		font-family: var(--font-family);
 		font-size: var(--text-button);
 		font-weight: var(--font-medium);
@@ -366,11 +366,11 @@
 	}
 
 	.retry-button:hover {
-		background: var(--hover);
+		background: var(--accent);
 	}
 
 	.retry-button:focus-visible {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 2px;
 	}
 
@@ -379,13 +379,13 @@
 		justify-items: center;
 		gap: 10px;
 		padding: 84px 20px;
-		color: var(--text-2);
+		color: var(--muted-foreground);
 		text-align: center;
 	}
 
 	.state h2 {
 		margin: 0;
-		color: var(--text);
+		color: var(--foreground);
 		font-family: var(--font-family);
 		font-size: var(--text-card-title);
 		font-weight: var(--font-semibold);
@@ -394,9 +394,9 @@
 	}
 
 	.state h2:focus {
-		outline: 2px solid var(--accent-fg);
+		outline: 2px solid var(--ring);
 		outline-offset: 3px;
-		border-radius: var(--r-xs);
+		border-radius: var(--radius-sm);
 	}
 
 	.state p {
