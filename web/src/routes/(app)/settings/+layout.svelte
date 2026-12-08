@@ -34,7 +34,7 @@
 					class={cn(
 						'settings-link h-9 w-full justify-start rounded-[9px] border-0 px-3 text-sm transition-colors',
 						active
-							? 'active bg-muted font-medium text-foreground hover:bg-muted dark:bg-(--nav-active-bg) dark:hover:bg-(--nav-active-bg)'
+							? 'active bg-(--nav-active-bg) font-medium text-foreground hover:bg-(--nav-active-bg)'
 							: 'font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
 					)}
 					aria-current={active ? 'page' : undefined}
@@ -52,7 +52,7 @@
 					class={cn(
 						'settings-link h-9 w-full justify-start rounded-[9px] border-0 px-3 text-sm transition-colors',
 						adminActive
-							? 'active bg-muted font-medium text-foreground hover:bg-muted dark:bg-(--nav-active-bg) dark:hover:bg-(--nav-active-bg)'
+							? 'active bg-(--nav-active-bg) font-medium text-foreground hover:bg-(--nav-active-bg)'
 							: 'font-normal text-muted-foreground hover:bg-accent hover:text-foreground'
 					)}
 					aria-current={adminActive ? 'page' : undefined}
