@@ -4,6 +4,8 @@
 	import IconLoader from '@tabler/icons-svelte/icons/loader';
 	import IconPlus from '@tabler/icons-svelte/icons/plus';
 	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
+	import IconUser from '@tabler/icons-svelte/icons/user';
+	import IconUserShield from '@tabler/icons-svelte/icons/user-shield';
 	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
 	import { Badge } from '#lib/components/ui/badge';
 	import { Button } from '#lib/components/ui/button';
@@ -89,10 +91,6 @@
 
 	function roleLabel(role: AdminUser['role']): string {
 		return role === 'admin' ? 'Administrator' : 'User';
-	}
-
-	function userInitial(username: string): string {
-		return (username.trim().slice(0, 1) || 'U').toUpperCase();
 	}
 
 	function showNotice(
@@ -417,8 +415,12 @@
 							tabindex="-1"
 						>
 							<Avatar class="size-8">
-								<AvatarFallback class="bg-primary/10 text-xs font-semibold text-primary">
-									{userInitial(user.username)}
+								<AvatarFallback class="bg-muted text-foreground">
+									{#if user.role === 'admin'}
+										<IconUserShield size={16} stroke={1.75} aria-hidden="true" />
+									{:else}
+										<IconUser size={16} stroke={1.75} aria-hidden="true" />
+									{/if}
 								</AvatarFallback>
 							</Avatar>
 							<div class="grid min-w-0 gap-0.5">

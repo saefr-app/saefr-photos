@@ -19,7 +19,7 @@ Use strictly achromatic (`0` chroma) Neutral tokens on backgrounds, rails, cards
 - `--muted` / `--muted-foreground`: Segmented pill wells, image skeletons, secondary labels (`oklch(0.946 0.002 68)` & `oklch(0.49 0 0)` light / `oklch(0.285 0 0)` & `oklch(0.68 0 0)` dark)
 - `--accent` / `--accent-foreground`: Hover states (`oklch(0.934 0.002 68)` light / `oklch(0.29 0 0)` dark)
 - `--sidebar-accent` / `--sidebar-border`: Rail hover & active card outline (`oklch(0.985 0 0)` / `#fafafa` & `oklch(0.865 0.002 68)` light / `oklch(0.295 0 0)` & `oklch(0.32 0 0)` dark)
-- `--primary` / `--primary-foreground`: Subtle slate-blue accent (`#3B5F95` with light ink in light mode / `#6889BA` with dark ink in dark mode)
+- `--primary` / `--primary-foreground`: Subtle slate-blue accent (`#3B5F95` light / `#6889BA` dark, both with white ink)
 - `--upload-bg` / `--upload-fg`: Dedicated Upload CTA pill (`#d3e3fd` background + `#041e49` ink in light mode / `#004a77` background + `#c2e7ff` ink in dark mode)
 - `--destructive`: Trash & permanent delete actions (`oklch(0.577 0.245 27.325)` light / `oklch(0.637 0.237 25.331)` dark)
 - `--border` / `--input` / `--ring` / `--hairline`: Hairline `1px` dividers (`oklch(0.892 0.002 68)` light / `oklch(0.32 0 0)` dark)

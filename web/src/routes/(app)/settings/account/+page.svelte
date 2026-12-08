@@ -1,5 +1,7 @@
 <script lang="ts">
 	import IconLogout from '@tabler/icons-svelte/icons/logout';
+	import IconUser from '@tabler/icons-svelte/icons/user';
+	import IconUserShield from '@tabler/icons-svelte/icons/user-shield';
 	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
 	import { Button } from '#lib/components/ui/button';
 	import * as Dialog from '#lib/components/ui/dialog';
@@ -13,9 +15,6 @@
 	let signOutButton = $state<HTMLElement | null>(null);
 
 	const user = $derived(session.user);
-	const initial = $derived(
-		(user?.username?.trim().slice(0, 1) || 'A').toUpperCase()
-	);
 	const roleLabel = $derived(user?.role === 'admin' ? 'Administrator' : 'User');
 	const expiryLabel = $derived.by(() => {
 		if (session.state.status !== 'authenticated') return null;
@@ -55,8 +54,12 @@
 	<div class="settings-section">
 		<div class="flex items-center gap-3">
 			<Avatar class="size-10">
-				<AvatarFallback class="bg-primary/10 text-base font-semibold text-primary">
-					{initial}
+				<AvatarFallback class="bg-muted text-foreground">
+					{#if user?.role === 'admin'}
+						<IconUserShield size={20} stroke={1.75} aria-hidden="true" />
+					{:else}
+						<IconUser size={20} stroke={1.75} aria-hidden="true" />
+					{/if}
 				</AvatarFallback>
 			</Avatar>
 			<div class="grid min-w-0 gap-0.5">
