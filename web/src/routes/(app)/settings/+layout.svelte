@@ -71,8 +71,12 @@
 	.settings-layout {
 		display: grid;
 		grid-template-columns: 180px minmax(0, 42rem);
+		justify-content: center;
 		gap: 44px;
-		padding: 8px 0 16px;
+		width: 100%;
+		max-width: calc(180px + 44px + 42rem);
+		margin-inline: auto;
+		padding: 16px 0 24px;
 	}
 
 	.settings-nav {
@@ -85,6 +89,7 @@
 	@media (max-width: 899px) {
 		.settings-layout {
 			display: block;
+			max-width: 42rem;
 			padding: 4px 0 16px;
 		}
 
