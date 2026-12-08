@@ -38,6 +38,7 @@
 	"dependencies": {
 		"@fontsource-variable/figtree": "^5.3.0",
 		"@lucide/svelte": "^1.89.0",
+		"@tabler/icons-svelte": "^3.56.0",
 		"clsx": "^2.1.1",
 		"gsap": "^3.15.0",
 		"motion": "^14.7.1",

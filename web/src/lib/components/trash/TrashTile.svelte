@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { ImageOff, Maximize2 } from '@lucide/svelte';
+	import IconMaximize from '@tabler/icons-svelte/icons/maximize';
+	import IconPhotoOff from '@tabler/icons-svelte/icons/photo-off';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import { assetTrashThumbnailPath, type TrashPageItem } from '#lib/api';
 
@@ -25,7 +26,7 @@
 		>
 			{#if failed}
 				<span class="placeholder grid size-full place-items-center text-muted-foreground" aria-hidden="true">
-					<ImageOff size={20} />
+					<IconPhotoOff size={20} stroke={1.75} />
 				</span>
 			{:else}
 				<img
@@ -42,7 +43,7 @@
 	</ContextMenu.Trigger>
 	<ContextMenu.Content class="w-44">
 		<ContextMenu.Item onclick={() => onopen(item)}>
-			<Maximize2 class="size-4" aria-hidden="true" />
+			<IconMaximize class="size-4" stroke={2} aria-hidden="true" />
 			<span>Open photo</span>
 		</ContextMenu.Item>
 	</ContextMenu.Content>

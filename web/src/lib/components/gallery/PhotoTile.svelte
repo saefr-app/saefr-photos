@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { ExternalLink, ImageOff, Link2, Maximize2 } from '@lucide/svelte';
+	import IconExternalLink from '@tabler/icons-svelte/icons/external-link';
+	import IconLink from '@tabler/icons-svelte/icons/link';
+	import IconMaximize from '@tabler/icons-svelte/icons/maximize';
+	import IconPhotoOff from '@tabler/icons-svelte/icons/photo-off';
 	import { goto } from '$app/navigation';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import { assetThumbnailPath, type AssetPageItem } from '#lib/api';
@@ -59,7 +62,7 @@
 		>
 			{#if failed}
 				<span class="placeholder grid size-full place-items-center text-muted-foreground" aria-hidden="true">
-					<ImageOff size={20} />
+					<IconPhotoOff size={20} stroke={1.75} />
 				</span>
 			{:else}
 				<img
@@ -76,16 +79,16 @@
 	</ContextMenu.Trigger>
 	<ContextMenu.Content class="w-48">
 		<ContextMenu.Item onclick={openPhoto}>
-			<Maximize2 class="size-4" aria-hidden="true" />
+			<IconMaximize class="size-4" stroke={2} aria-hidden="true" />
 			<span>Open photo</span>
 		</ContextMenu.Item>
 		<ContextMenu.Item onclick={openInNewTab}>
-			<ExternalLink class="size-4" aria-hidden="true" />
+			<IconExternalLink class="size-4" stroke={2} aria-hidden="true" />
 			<span>Open in new tab</span>
 		</ContextMenu.Item>
 		<ContextMenu.Separator />
 		<ContextMenu.Item onclick={() => void copyLink()}>
-			<Link2 class="size-4" aria-hidden="true" />
+			<IconLink class="size-4" stroke={2} aria-hidden="true" />
 			<span>Copy link</span>
 		</ContextMenu.Item>
 	</ContextMenu.Content>

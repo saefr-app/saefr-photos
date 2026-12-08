@@ -430,7 +430,6 @@
 		display: grid;
 		place-items: center;
 		background: var(--drop-overlay);
-		backdrop-filter: blur(2px);
 		pointer-events: none;
 	}
 

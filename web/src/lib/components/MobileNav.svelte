@@ -1,5 +1,8 @@
 <script lang="ts">
-	import { Images, Settings, Trash2, Upload } from '@lucide/svelte';
+	import IconPhoto from '@tabler/icons-svelte/icons/photo';
+	import IconSettings from '@tabler/icons-svelte/icons/settings';
+	import IconTrash from '@tabler/icons-svelte/icons/trash';
+	import IconUpload from '@tabler/icons-svelte/icons/upload';
 	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
 	import { cn } from '#lib/utils';
 	import AccountPopover from './AccountPopover.svelte';
@@ -35,12 +38,12 @@
 
 	function closeAccount(restoreFocus = false) {
 		accountOpen = false;
-		if (restoreFocus) accountButton?.focus();
+		if (restoreFocus) accountButton?.focus({ preventScroll: true });
 	}
 </script>
 
 <nav
-	class="mobile-nav hidden border-t border-border bg-card/95 backdrop-blur-md"
+	class="mobile-nav hidden border-t border-border bg-card"
 	aria-label="Primary navigation"
 >
 	<a
@@ -51,7 +54,7 @@
 		)}
 		aria-current={active === 'photos' ? 'page' : undefined}
 	>
-		<Images size={18} strokeWidth={1.75} aria-hidden="true" />
+		<IconPhoto size={18} stroke={1.75} aria-hidden="true" />
 		<span>Photos</span>
 	</a>
 	<a
@@ -62,7 +65,7 @@
 		)}
 		aria-current={active === 'trash' ? 'page' : undefined}
 	>
-		<Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />
+		<IconTrash size={18} stroke={1.75} aria-hidden="true" />
 		<span>Trash</span>
 	</a>
 	<button
@@ -72,7 +75,7 @@
 		aria-label="Upload"
 		onclick={() => onupload?.()}
 	>
-		<Upload size={18} strokeWidth={1.75} aria-hidden="true" />
+		<IconUpload size={18} stroke={1.75} aria-hidden="true" />
 		<span>Upload</span>
 	</button>
 	<a
@@ -83,7 +86,7 @@
 		)}
 		aria-current={active === 'settings' ? 'page' : undefined}
 	>
-		<Settings size={18} strokeWidth={1.75} aria-hidden="true" />
+		<IconSettings size={18} stroke={1.75} aria-hidden="true" />
 		<span>Settings</span>
 	</a>
 	<div class="mobile-account-wrap relative">

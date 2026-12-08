@@ -1,5 +1,9 @@
 <script lang="ts">
-	import { Check, Copy, Loader, RotateCw, X } from '@lucide/svelte';
+	import IconCheck from '@tabler/icons-svelte/icons/check';
+	import IconCopy from '@tabler/icons-svelte/icons/copy';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
+	import IconRotate from '@tabler/icons-svelte/icons/rotate';
+	import IconX from '@tabler/icons-svelte/icons/x';
 	import { Badge } from '#lib/components/ui/badge';
 	import { Button } from '#lib/components/ui/button';
 	import { Separator } from '#lib/components/ui/separator';
@@ -180,7 +184,7 @@
 			event.preventDefault();
 			onclose();
 		}}
-		class="dark w-80 overflow-y-auto overscroll-contain border-l border-white/10 bg-[#09090b]/95 p-5 text-[#fafafa] backdrop-blur-md sm:w-96"
+		class="dark w-80 overflow-y-auto overscroll-contain border-l border-white/10 bg-[#09090b] p-5 text-[#fafafa] sm:w-96"
 		aria-label="Photo information"
 	>
 		<Sheet.Header class="flex flex-row items-center justify-between gap-3 p-0">
@@ -193,7 +197,7 @@
 				aria-label="Close information"
 				onclick={onclose}
 			>
-				<X class="size-4" aria-hidden="true" />
+				<IconX size={16} stroke={2} aria-hidden="true" />
 			</Button>
 		</Sheet.Header>
 
@@ -253,14 +257,14 @@
 
 			{#if detailsLoading}
 				<p class="m-0 flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/75" role="status">
-					<Loader class="size-3.5 animate-spin" aria-hidden="true" />
+					<IconLoader class="size-3.5 animate-spin" stroke={2} aria-hidden="true" />
 					Loading photo details…
 				</p>
 			{:else if status === 'error'}
 				<p class="m-0 flex flex-wrap items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2.5 text-xs text-white/80" role="alert">
 					Photo details could not be loaded.
 					<button type="button" class="inline-flex items-center gap-1 font-medium text-primary hover:underline" onclick={retry}>
-						<RotateCw size={13} aria-hidden="true" />
+						<IconRotate size={13} stroke={2} aria-hidden="true" />
 						<span>Retry</span>
 					</button>
 				</p>
@@ -334,10 +338,10 @@
 							onclick={() => void copyCoordinates()}
 						>
 							{#if copied}
-								<Check size={14} aria-hidden="true" />
+								<IconCheck size={14} stroke={2} aria-hidden="true" />
 								<span>Copied</span>
 							{:else}
-								<Copy size={14} aria-hidden="true" />
+								<IconCopy size={14} stroke={2} aria-hidden="true" />
 								<span>Copy</span>
 							{/if}
 						</Button>

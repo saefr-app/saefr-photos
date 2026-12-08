@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Loader } from '@lucide/svelte';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
 	import { onMount, tick } from 'svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog';
 	import { Button } from '#lib/components/ui/button';
@@ -113,7 +113,7 @@
 				onclick={onConfirm}
 			>
 				{#if busy}
-					<Loader class="size-4 animate-spin" aria-hidden="true" />
+					<IconLoader class="size-4 animate-spin" stroke={2} aria-hidden="true" />
 					<span>Deleting…</span>
 				{:else}
 					<span>Delete permanently</span>

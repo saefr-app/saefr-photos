@@ -1,19 +1,16 @@
 <script lang="ts">
-	import {
-		ArrowLeft,
-		ArrowRight,
-		Download,
-		ImageOff,
-		Info,
-		Loader,
-		RefreshCw,
-		RotateCcw,
-		Trash2,
-		X
-	} from '@lucide/svelte';
+	import IconArrowLeft from '@tabler/icons-svelte/icons/arrow-left';
+	import IconArrowRight from '@tabler/icons-svelte/icons/arrow-right';
+	import IconDownload from '@tabler/icons-svelte/icons/download';
+	import IconInfoCircle from '@tabler/icons-svelte/icons/info-circle';
+	import IconLoader from '@tabler/icons-svelte/icons/loader';
+	import IconPhotoOff from '@tabler/icons-svelte/icons/photo-off';
+	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
+	import IconRestore from '@tabler/icons-svelte/icons/restore';
+	import IconTrash from '@tabler/icons-svelte/icons/trash';
+	import IconX from '@tabler/icons-svelte/icons/x';
 	import { goto } from '$app/navigation';
 	import { onMount, untrack } from 'svelte';
-	import * as Tooltip from '#lib/components/ui/tooltip';
 	import {
 		ApiRequestError,
 		assetOriginalPath,
@@ -579,7 +576,6 @@
 	<title>{mode === 'trash' ? 'Trash · Saefr' : 'Photos · Saefr'}</title>
 </svelte:head>
 
-<Tooltip.Provider delayDuration={300}>
 <div
 	class="viewer dark"
 	role="dialog"
@@ -587,139 +583,91 @@
 	aria-label={mode === 'trash' ? 'Trash photo viewer' : 'Photo viewer'}
 >
 	<header class="toolbar">
-		<Tooltip.Root>
-			<Tooltip.Trigger>
-				{#snippet child({ props })}
-					<button
-						{...props}
-						bind:this={closeButton}
-						type="button"
-						class="icon-action"
-						aria-label="Close viewer"
-						onclick={closeViewer}
-					>
-						<X size={20} aria-hidden="true" />
-					</button>
-				{/snippet}
-			</Tooltip.Trigger>
-			<Tooltip.Content side="bottom">Close (Esc)</Tooltip.Content>
-		</Tooltip.Root>
+		<button
+			bind:this={closeButton}
+			type="button"
+			class="icon-action"
+			aria-label="Close viewer"
+			onclick={closeViewer}
+		>
+			<IconX size={22} stroke={2} aria-hidden="true" />
+		</button>
 
 		{#if asset}
 			<div class="toolbar-actions">
-				<Tooltip.Root>
-					<Tooltip.Trigger>
-						{#snippet child({ props })}
-							<button
-								{...props}
-								bind:this={infoButton}
-								type="button"
-								class="icon-action"
-								aria-label="Photo information"
-								aria-controls="photo-information"
-								aria-expanded={infoOpen}
-								onclick={toggleInfo}
-							>
-								<Info size={19} aria-hidden="true" />
-							</button>
-						{/snippet}
-					</Tooltip.Trigger>
-					<Tooltip.Content side="bottom">Info (I)</Tooltip.Content>
-				</Tooltip.Root>
+				<button
+					bind:this={infoButton}
+					type="button"
+					class="icon-action"
+					aria-label="Photo information"
+					aria-controls="photo-information"
+					aria-expanded={infoOpen}
+					onclick={toggleInfo}
+				>
+					<IconInfoCircle size={22} stroke={2} aria-hidden="true" />
+				</button>
 
 				{#if mode === 'library'}
-					<Tooltip.Root>
-						<Tooltip.Trigger>
-							{#snippet child({ props })}
-								<button
-									{...props}
-									type="button"
-									class="icon-action"
-									aria-label={downloadBusy
-										? 'Preparing download'
-										: 'Download original'}
-									aria-busy={downloadBusy}
-									disabled={downloadBusy}
-									onclick={() => void downloadOriginal()}
-								>
-									{#if downloadBusy}
-										<span class="spin" aria-hidden="true">
-											<Loader size={19} />
-										</span>
-									{:else}
-										<Download size={19} aria-hidden="true" />
-									{/if}
-								</button>
-							{/snippet}
-						</Tooltip.Trigger>
-						<Tooltip.Content side="bottom">Download original</Tooltip.Content>
-					</Tooltip.Root>
-					<Tooltip.Root>
-						<Tooltip.Trigger>
-							{#snippet child({ props })}
-								<button
-									{...props}
-									type="button"
-									class="icon-action"
-									aria-label="Move to Trash"
-									aria-busy={actionBusy}
-									disabled={actionBusy}
-									onclick={() => void moveToTrash()}
-								>
-									{#if actionBusy}
-										<span class="spin" aria-hidden="true">
-											<Loader size={19} />
-										</span>
-									{:else}
-										<Trash2 size={19} aria-hidden="true" />
-									{/if}
-								</button>
-							{/snippet}
-						</Tooltip.Trigger>
-						<Tooltip.Content side="bottom">Move to Trash</Tooltip.Content>
-					</Tooltip.Root>
+					<button
+						type="button"
+						class="icon-action"
+						aria-label={downloadBusy
+							? 'Preparing download'
+							: 'Download original'}
+						aria-busy={downloadBusy}
+						disabled={downloadBusy}
+						onclick={() => void downloadOriginal()}
+					>
+						{#if downloadBusy}
+							<span class="spin" aria-hidden="true">
+								<IconLoader size={22} stroke={2} />
+							</span>
+						{:else}
+							<IconDownload size={22} stroke={2} aria-hidden="true" />
+						{/if}
+					</button>
+					<button
+						type="button"
+						class="icon-action"
+						aria-label="Move to Trash"
+						aria-busy={actionBusy}
+						disabled={actionBusy}
+						onclick={() => void moveToTrash()}
+					>
+						{#if actionBusy}
+							<span class="spin" aria-hidden="true">
+								<IconLoader size={22} stroke={2} />
+							</span>
+						{:else}
+							<IconTrash size={22} stroke={2} aria-hidden="true" />
+						{/if}
+					</button>
 				{:else}
-					<Tooltip.Root>
-						<Tooltip.Trigger>
-							{#snippet child({ props })}
-								<button
-									{...props}
-									type="button"
-									class="icon-action"
-									aria-label="Restore photo"
-									aria-busy={actionBusy}
-									disabled={actionBusy}
-									onclick={() => void restoreFromTrash()}
-								>
-									{#if actionBusy}
-										<span class="spin" aria-hidden="true">
-											<Loader size={19} />
-										</span>
-									{:else}
-										<RotateCcw size={19} aria-hidden="true" />
-									{/if}
-								</button>
-							{/snippet}
-						</Tooltip.Trigger>
-						<Tooltip.Content side="bottom">Restore photo</Tooltip.Content>
-					</Tooltip.Root>
-					<Tooltip.Root>
-						<Tooltip.Trigger>
-							{#snippet child({ props })}
-								<button
-									{...props}
-									type="button"
-									class="icon-action"
-									aria-label="Delete permanently"
-									disabled={actionBusy}
-									onclick={requestPermanentDelete}
-								>
-									<Trash2 size={19} aria-hidden="true" />
-								</button>
-							{/snippet}
-						</Tooltip.Trigger>
-						<Tooltip.Content side="bottom">Delete permanently</Tooltip.Content>
-					</Tooltip.Root>
+					<button
+						type="button"
+						class="icon-action"
+						aria-label="Restore photo"
+						aria-busy={actionBusy}
+						disabled={actionBusy}
+						onclick={() => void restoreFromTrash()}
+					>
+						{#if actionBusy}
+							<span class="spin" aria-hidden="true">
+								<IconLoader size={22} stroke={2} />
+							</span>
+						{:else}
+							<IconRestore size={22} stroke={2} aria-hidden="true" />
+						{/if}
+					</button>
+					<button
+						type="button"
+						class="icon-action"
+						aria-label="Delete permanently"
+						disabled={actionBusy}
+						onclick={requestPermanentDelete}
+					>
+						<IconTrash size={22} stroke={2} aria-hidden="true" />
+					</button>
 				{/if}
 			</div>
 		{/if}
@@ -727,7 +675,7 @@
 
 	{#if loadStatus === 'not-found'}
 		<div class="state" role="status">
-			<ImageOff size={28} aria-hidden="true" />
+			<IconPhotoOff size={28} stroke={1.75} aria-hidden="true" />
 			<h1>Photo unavailable</h1>
 			<p>
 				{mode === 'trash'
@@ -742,7 +690,7 @@
 		</div>
 	{:else if loadStatus === 'error'}
 		<div class="state" role="alert">
-			<ImageOff size={28} aria-hidden="true" />
+			<IconPhotoOff size={28} stroke={1.75} aria-hidden="true" />
 			<h1>Photo could not be loaded</h1>
 			<p>{loadError?.message ?? 'Try again in a moment.'}</p>
 			<div class="state-actions">
@@ -751,7 +699,7 @@
 					class="text-action"
 					onclick={() => void loadMetadata()}
 				>
-					<RefreshCw size={15} aria-hidden="true" />
+					<IconRefresh size={16} stroke={2} aria-hidden="true" />
 					<span>Retry</span>
 				</button>
 				<button type="button" class="text-action" onclick={closeViewer}>
@@ -772,7 +720,7 @@
 					aria-label="Previous photo"
 					onclick={() => goTo(previous)}
 				>
-					<ArrowLeft size={22} aria-hidden="true" />
+					<IconArrowLeft size={24} stroke={2} aria-hidden="true" />
 				</button>
 			{/if}
 
@@ -794,7 +742,7 @@
 					aria-label="Next photo"
 					onclick={() => goTo(next)}
 				>
-					<ArrowRight size={22} aria-hidden="true" />
+					<IconArrowRight size={24} stroke={2} aria-hidden="true" />
 				</button>
 			{/if}
 
@@ -809,7 +757,7 @@
 									class="text-action"
 									onclick={() => void loadMetadata()}
 								>
-									<RefreshCw size={15} aria-hidden="true" />
+									<IconRefresh size={16} stroke={2} aria-hidden="true" />
 									<span>Refresh</span>
 								</button>
 							{/if}
@@ -827,7 +775,7 @@
 								class="text-action"
 								onclick={retryImage}
 							>
-								<RefreshCw size={15} aria-hidden="true" />
+								<IconRefresh size={16} stroke={2} aria-hidden="true" />
 								<span>Retry</span>
 							</button>
 						</div>
@@ -862,7 +810,6 @@
 		<ViewerInfo {asset} {mode} onclose={closeInfo} />
 	{/if}
 </div>
-</Tooltip.Provider>
 
 <style>
 	.viewer {
@@ -888,7 +835,7 @@
 		gap: 10px;
 		min-height: calc(68px + env(safe-area-inset-top));
 		padding: env(safe-area-inset-top) 16px 12px 16px;
-		background: var(--viewer-scrim-gradient);
+		background: transparent;
 		pointer-events: none;
 	}
 
@@ -903,18 +850,18 @@
 		width: 40px;
 		height: 40px;
 		padding: 0;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		border-radius: var(--r-full);
-		color: var(--viewer-text);
-		background: rgba(9, 9, 11, 0.45);
-		backdrop-filter: blur(12px);
+		border: 0;
+		background: transparent;
+		color: #ffffff;
+		opacity: 0.9;
+		filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 		cursor: pointer;
-		transition: background-color var(--duration-fast) var(--ease-out);
+		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
 	.icon-action:hover:not(:disabled) {
-		color: var(--viewer-text);
-		background: rgba(9, 9, 11, 0.72);
+		color: #ffffff;
+		opacity: 1;
 	}
 
 	.icon-action:disabled {
@@ -944,19 +891,20 @@
 		width: 42px;
 		height: 42px;
 		padding: 0;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-		border-radius: 50%;
-		background: rgba(9, 9, 11, 0.45);
-		backdrop-filter: blur(12px);
-		color: var(--viewer-text);
+		border: 0;
+		background: transparent;
+		color: #ffffff;
+		opacity: 0.9;
+		filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
 		cursor: pointer;
 		transform: translateY(-50%);
-		transition: background-color var(--duration-fast) var(--ease-out);
+		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
 	.nav-arrow:hover {
-		background: rgba(9, 9, 11, 0.72);
-		color: var(--viewer-text);
+		background: transparent;
+		color: #ffffff;
+		opacity: 1;
 	}
 
 	.previous {

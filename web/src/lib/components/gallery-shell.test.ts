@@ -131,8 +131,9 @@ describe('GalleryShell full-height sidebar and panel strip', () => {
 		expect(sidebar).not.toBeNull();
 		expect(main).not.toBeNull();
 
-		const brand = sidebar?.querySelector<HTMLAnchorElement>('a.brand');
-		expect(brand?.getAttribute('href')).toBe('/photos');
+		const brand = sidebar?.querySelector<HTMLElement>('.brand');
+		expect(brand).not.toBeNull();
+		expect(brand?.tagName).toBe('DIV');
 		expect(brand?.querySelector('img.brand-logo')).not.toBeNull();
 		expect(brand?.textContent).toContain('Saefr');
 

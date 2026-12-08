@@ -1,11 +1,9 @@
 <script lang="ts">
-	import {
-		ChevronsUpDown,
-		Images,
-		Settings,
-		Trash2,
-		Upload
-	} from '@lucide/svelte';
+	import IconPhoto from '@tabler/icons-svelte/icons/photo';
+	import IconSelector from '@tabler/icons-svelte/icons/selector';
+	import IconSettings from '@tabler/icons-svelte/icons/settings';
+	import IconTrash from '@tabler/icons-svelte/icons/trash';
+	import IconUpload from '@tabler/icons-svelte/icons/upload';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount, type Snippet } from 'svelte';
@@ -38,9 +36,9 @@
 	};
 
 	const navItems = [
-		{ key: 'photos', label: 'Photos', href: '/photos', icon: Images },
-		{ key: 'trash', label: 'Trash', href: '/trash', icon: Trash2 },
-		{ key: 'settings', label: 'Settings', href: '/settings/account', icon: Settings }
+		{ key: 'photos', label: 'Photos', href: '/photos', icon: IconPhoto },
+		{ key: 'trash', label: 'Trash', href: '/trash', icon: IconTrash },
+		{ key: 'settings', label: 'Settings', href: '/settings/account', icon: IconSettings }
 	] as const;
 
 	let {
@@ -123,7 +121,7 @@
 
 	function closeAccount(restoreFocus = false) {
 		accountOpen = false;
-		if (restoreFocus) accountButton?.focus();
+		if (restoreFocus) accountButton?.focus({ preventScroll: true });
 	}
 
 	function toggleAccount() {
@@ -169,24 +167,12 @@
 		>
 			<div class="sidebar-top min-h-0 flex-initial overflow-y-auto">
 				<div class="brand-row mb-3 flex h-10 items-center">
-					<Tooltip.Root disabled={!railCollapsed}>
-						<Tooltip.Trigger>
-							{#snippet child({ props })}
-								<a
-									{...props}
-									class="brand flex h-10 w-full items-center gap-3 rounded-md px-3 text-lg font-semibold tracking-tight text-foreground transition-colors hover:bg-accent"
-									href="/photos"
-									aria-label="Saefr home"
-								>
-									<span class="leading-slot inline-flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
-										<img class="brand-logo block h-5 w-[26px] object-contain" src={saefrLogo} alt="" width="26" height="20" />
-									</span>
-									<span class="brand-name truncate">Saefr</span>
-								</a>
-							{/snippet}
-						</Tooltip.Trigger>
-						<Tooltip.Content side="right">Saefr</Tooltip.Content>
-					</Tooltip.Root>
+					<div class="brand flex h-10 w-full items-center gap-3 px-3 text-lg font-semibold tracking-tight text-foreground select-none">
+						<span class="leading-slot inline-flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
+							<img class="brand-logo block h-5 w-[26px] object-contain" src={saefrLogo} alt="" width="26" height="20" />
+						</span>
+						<span class="brand-name truncate">Saefr</span>
+					</div>
 				</div>
 
 				<nav class="flex w-full flex-col gap-1">
@@ -208,7 +194,7 @@
 										aria-current={isActive ? 'page' : undefined}
 									>
 										<span class="leading-slot inline-flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
-											<Icon size={18} strokeWidth={2} />
+											<Icon size={18} stroke={2} />
 										</span>
 										<span class="nav-label truncate">{item.label}</span>
 									</Button>
@@ -236,7 +222,7 @@
 								onclick={openPicker}
 							>
 								<span class="leading-slot inline-flex size-5 shrink-0 items-center justify-center" aria-hidden="true">
-									<Upload size={18} strokeWidth={2} />
+									<IconUpload size={18} stroke={2} />
 								</span>
 								<span class="upload-text truncate">
 									{uploadActive ? `Uploading ${upload.completed}/${upload.total}` : 'Upload'}
@@ -286,9 +272,10 @@
 											{roleLabel}
 										</span>
 									</span>
-									<ChevronsUpDown
-										class="account-chevron size-4 shrink-0 text-muted-foreground"
-										strokeWidth={1.75}
+									<IconSelector
+										size={16}
+										stroke={1.75}
+										class="account-chevron shrink-0 text-muted-foreground"
 										aria-hidden="true"
 									/>
 								</button>
@@ -331,7 +318,7 @@
 				class:scrubber-active={scrubberActive}
 				onscroll={onMainScroll}
 			>
-				<header class="panel-strip sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-background/85 px-6 backdrop-blur-md">
+				<header class="panel-strip sticky top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-background px-6">
 					<span class="strip-title min-w-0 truncate text-base font-medium text-foreground">
 						{displayStripTitle}
 					</span>
