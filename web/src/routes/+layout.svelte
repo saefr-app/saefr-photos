@@ -2,8 +2,8 @@
 	import '@fontsource-variable/figtree';
 	import './layout.css';
 	import { onMount } from 'svelte';
+	import { Toaster } from '#lib/components/ui/sonner';
 	import SessionGate from '#lib/components/SessionGate.svelte';
-	import ToastHost from '#lib/components/ToastHost.svelte';
 	import { session } from '#lib/session';
 	import { theme } from '#lib/theme';
 
@@ -16,4 +16,4 @@
 </script>
 
 <SessionGate>{@render children()}</SessionGate>
-<ToastHost />
+<Toaster />

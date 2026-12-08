@@ -70,6 +70,7 @@ export function applyTheme(
 	const resolved = resolveTheme(preference, systemPrefersDark);
 	root.setAttribute(THEME_ATTRIBUTE, resolved);
 	root.setAttribute(THEME_PREFERENCE_ATTRIBUTE, preference);
+	root.classList?.toggle('dark', resolved === 'dark');
 	root.style.colorScheme = resolved;
 	return resolved;
 }
