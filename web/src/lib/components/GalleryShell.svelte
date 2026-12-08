@@ -187,7 +187,7 @@
 									class={cn(
 										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] border px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
 										isActive
-											? 'active border-border bg-card font-medium text-foreground shadow-2xs'
+											? 'active border-border bg-background font-medium text-foreground shadow-2xs'
 											: 'border-transparent text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 									)}
 									aria-label={item.label}
@@ -215,7 +215,7 @@
 									class={cn(
 										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] border px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
 										isActive
-											? 'active border-border bg-card font-medium text-foreground shadow-2xs'
+											? 'active border-border bg-background font-medium text-foreground shadow-2xs'
 											: 'border-transparent text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 									)}
 									aria-label={item.label}
@@ -269,7 +269,7 @@
 							onclick={toggleAccount}
 						>
 							<Avatar class="size-9 shrink-0">
-								<AvatarFallback class="bg-card text-foreground">
+								<AvatarFallback class="bg-background text-foreground">
 									{#if user?.role === 'admin'}
 										<IconUserShield size={18} stroke={1.75} aria-hidden="true" />
 									{:else}
