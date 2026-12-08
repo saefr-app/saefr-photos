@@ -2,6 +2,8 @@
 	import IconLogout from '@tabler/icons-svelte/icons/logout';
 	import IconSettings from '@tabler/icons-svelte/icons/settings';
 	import IconTool from '@tabler/icons-svelte/icons/tool';
+	import IconUser from '@tabler/icons-svelte/icons/user';
+	import IconUserShield from '@tabler/icons-svelte/icons/user-shield';
 	import { tick } from 'svelte';
 	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
 	import { Button } from '#lib/components/ui/button';
@@ -36,9 +38,6 @@
 	let popoverEl = $state<HTMLElement | null>(null);
 	let firstActionEl = $state<HTMLElement | null>(null);
 
-	const initial = $derived(
-		(user?.username?.trim().slice(0, 1) || 'A').toUpperCase()
-	);
 	const roleLabel = $derived(user?.role === 'admin' ? 'Administrator' : 'User');
 
 	$effect(() => {
@@ -110,9 +109,13 @@
 			aria-label="Account"
 		>
 			<div class="flex items-center gap-2.5 px-2 py-1.5">
-				<Avatar class="size-7 shrink-0">
-					<AvatarFallback class="avatar bg-primary/10 text-xs font-semibold text-primary">
-						{initial}
+				<Avatar class="size-8 shrink-0">
+					<AvatarFallback class="avatar bg-muted text-foreground">
+						{#if user?.role === 'admin'}
+							<IconUserShield size={16} stroke={1.75} aria-hidden="true" />
+						{:else}
+							<IconUser size={16} stroke={1.75} aria-hidden="true" />
+						{/if}
 					</AvatarFallback>
 				</Avatar>
 				<div class="min-w-0 flex-1">

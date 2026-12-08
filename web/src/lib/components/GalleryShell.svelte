@@ -4,6 +4,8 @@
 	import IconSettings from '@tabler/icons-svelte/icons/settings';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
 	import IconUpload from '@tabler/icons-svelte/icons/upload';
+	import IconUser from '@tabler/icons-svelte/icons/user';
+	import IconUserShield from '@tabler/icons-svelte/icons/user-shield';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
@@ -77,9 +79,6 @@
 	});
 
 	const user = $derived(session.user);
-	const initial = $derived(
-		(user?.username?.trim().slice(0, 1) || 'A').toUpperCase()
-	);
 	const roleLabel = $derived(user?.role === 'admin' ? 'Administrator' : 'User');
 	const assetsAvailable = $derived.by(() => {
 		const state = session.state;
@@ -254,14 +253,14 @@
 						{/if}
 					</Button>
 
-					<Separator class="my-3 bg-sidebar-border" />
+					<Separator class="my-2.5 bg-sidebar-border" />
 
 					<div class="account-section relative flex flex-col">
 						<button
 							bind:this={accountButton}
 							type="button"
 							class={cn(
-								'account-trigger flex min-h-[52px] w-full items-center gap-2.5 rounded-xl border border-border bg-card px-2.5 py-1.5 text-left text-foreground shadow-2xs focus-visible:outline-2 focus-visible:outline-ring',
+								'account-trigger flex min-h-[48px] w-full items-center gap-3 rounded-lg bg-transparent px-1.5 py-1.5 text-left text-foreground focus-visible:outline-2 focus-visible:outline-ring',
 								accountOpen && 'open'
 							)}
 							aria-label="Account"
@@ -269,13 +268,17 @@
 							aria-expanded={accountOpen}
 							onclick={toggleAccount}
 						>
-							<Avatar class="size-8 shrink-0">
-								<AvatarFallback class="bg-primary/10 text-xs font-semibold text-primary">
-									{initial}
+							<Avatar class="size-9 shrink-0">
+								<AvatarFallback class="bg-card text-foreground">
+									{#if user?.role === 'admin'}
+										<IconUserShield size={18} stroke={1.75} aria-hidden="true" />
+									{:else}
+										<IconUser size={18} stroke={1.75} aria-hidden="true" />
+									{/if}
 								</AvatarFallback>
 							</Avatar>
 							<span class="account-meta grid min-w-0 flex-1 gap-0.5">
-								<strong class="account-name truncate text-sm font-semibold leading-tight text-foreground">
+								<strong class="account-name truncate text-sm font-medium leading-tight text-foreground">
 									{user?.username ?? 'Account'}
 								</strong>
 								<span class="account-role truncate text-xs leading-tight text-muted-foreground">
