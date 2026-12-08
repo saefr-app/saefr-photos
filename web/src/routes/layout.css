@@ -68,7 +68,7 @@
 	--date-text: var(--foreground);
 	--nav-fg: var(--muted-foreground);
 	--nav-hover-bg: var(--sidebar-accent);
-	--nav-active-bg: var(--background);
+	--nav-active-bg: oklch(0.343 0.004 248);
 	--nav-active-fg: var(--foreground);
 	--accent-hover: oklch(0.488 0.243 264.376);
 	--accent-fg: var(--primary);
@@ -156,7 +156,7 @@
 	--date-text: var(--foreground);
 	--nav-fg: var(--muted-foreground);
 	--nav-hover-bg: var(--sidebar-accent);
-	--nav-active-bg: var(--background);
+	--nav-active-bg: oklch(0.343 0.004 248);
 	--nav-active-fg: var(--foreground);
 	--accent-hover: oklch(0.66 0.2 259.815);
 	--accent-fg: var(--primary);
@@ -241,6 +241,8 @@
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
+	--color-nav-active-bg: var(--nav-active-bg);
+	--color-nav-active-fg: var(--nav-active-fg);
 	--color-sidebar: var(--sidebar);
 	--color-sidebar-foreground: var(--sidebar-foreground);
 	--color-sidebar-primary: var(--sidebar-primary);

@@ -372,7 +372,7 @@
 	}
 
 	.preview-nav.active {
-		background: var(--background);
+		background: var(--nav-active-bg);
 	}
 
 	.preview-panel {

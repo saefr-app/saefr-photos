@@ -187,7 +187,7 @@
 									class={cn(
 										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
 										isActive
-											? 'active bg-background font-medium text-foreground'
+											? 'active bg-nav-active-bg font-medium text-nav-active-fg'
 											: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 									)}
 									aria-label={item.label}
@@ -215,7 +215,7 @@
 									class={cn(
 										'nav-link flex h-9 w-full items-center gap-2.5 rounded-[9px] px-2.5 text-sm no-underline transition-colors focus-visible:outline-2 focus-visible:outline-ring',
 										isActive
-											? 'active bg-background font-medium text-foreground'
+											? 'active bg-nav-active-bg font-medium text-nav-active-fg'
 											: 'text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
 									)}
 									aria-label={item.label}
