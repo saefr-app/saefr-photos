@@ -12,14 +12,14 @@ Standardize interactive UI on these `shadcn-svelte` components:
 ## 2. Recessed Shell + Elevated Inset Canvas Tokens (`web/src/routes/layout.css`)
 Use strictly achromatic (`0` chroma) Neutral tokens on backgrounds, rails, cards, and borders so photos never suffer color cast:
 
-- `--sidebar` / `--sidebar-foreground`: Outer frame & navigation rail (`oklch(0.968 0 0)` light / `oklch(0.11 0 0)` dark)
+- `--sidebar` / `--sidebar-foreground`: Outer frame & navigation rail (`oklch(0.946 0.002 68)` / `#eeedec` light / `oklch(0.11 0 0)` dark)
 - `--background` / `--foreground`: Elevated inset content canvas (`oklch(1 0 0)` light / `oklch(0.155 0 0)` dark)
 - `--card` / `--card-foreground`: Elevated controls & option cards (`oklch(1 0 0)` light / `oklch(0.185 0 0)` dark)
 - `--popover` / `--popover-foreground`: Popovers, menus, scrubber pill (`oklch(1 0 0)` light / `oklch(0.19 0 0)` dark)
-- `--muted` / `--muted-foreground`: Segmented pill wells, image skeletons, secondary labels (`oklch(0.96 0 0)` & `oklch(0.51 0 0)` light / `oklch(0.21 0 0)` & `oklch(0.65 0 0)` dark)
-- `--accent` / `--accent-foreground`: Hover states (`oklch(0.945 0 0)` light / `oklch(0.23 0 0)` dark)
-- `--sidebar-accent` / `--sidebar-border`: Rail hover & active card outline (`oklch(0.935 0 0)` & `oklch(0.9 0 0)` light / `oklch(0.19 0 0)` & `oklch(0.23 0 0)` dark)
+- `--muted` / `--muted-foreground`: Segmented pill wells, image skeletons, secondary labels (`oklch(0.946 0.002 68)` & `oklch(0.49 0 0)` light / `oklch(0.21 0 0)` & `oklch(0.65 0 0)` dark)
+- `--accent` / `--accent-foreground`: Hover states (`oklch(0.934 0.002 68)` light / `oklch(0.23 0 0)` dark)
+- `--sidebar-accent` / `--sidebar-border`: Rail hover & active card outline (`oklch(0.916 0.002 68)` & `oklch(0.882 0.002 68)` light / `oklch(0.19 0 0)` & `oklch(0.23 0 0)` dark)
 - `--primary` / `--primary-foreground`: Single cobalt accent (`oklch(0.546 0.245 262.881)` light / `oklch(0.623 0.214 259.815)` dark)
 - `--destructive`: Trash & permanent delete actions (`oklch(0.577 0.245 27.325)` light / `oklch(0.637 0.237 25.331)` dark)
-- `--border` / `--input` / `--ring` / `--hairline`: Hairline `1px` dividers (`oklch(0.91 0 0)` light / `oklch(0.25 0 0)` dark)
+- `--border` / `--input` / `--ring` / `--hairline`: Hairline `1px` dividers (`oklch(0.892 0.002 68)` light / `oklch(0.25 0 0)` dark)
 - Status semantics (from Panelo UI theme): `--success`, `--warning`, `--info`, and dark-locked viewer tokens (`--bg-viewer: #09090b`, `--viewer-text: #fafafa`).
