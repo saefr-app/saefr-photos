@@ -32,9 +32,18 @@
 			gallery.status === 'error' ||
 			groups.length === 0
 		) {
-			return 'Photos';
+			return '';
 		}
-		return pinnedLabel ?? groups[0].label;
+		return pinnedLabel ?? '';
+	});
+	const memoriesSubtitle = $derived.by(() => {
+		if (!assetsAvailable) return 'Library access restricted';
+		if (gallery.status === 'error') return 'Could not load memories';
+		if (!gallery.hasLoaded && (gallery.status === 'idle' || gallery.status === 'loading')) {
+			return 'Loading memories…';
+		}
+		const count = gallery.items.length;
+		return `${count} ${count === 1 ? 'memory' : 'memories'}`;
 	});
 	const canLoadMore = $derived(
 		gallery.status === 'ready' && gallery.nextCursor !== null
@@ -122,9 +131,14 @@
 		const stripHeight =
 			container.querySelector<HTMLElement>('.panel-strip')?.getBoundingClientRect().height || 56;
 		const stripBottom = container.getBoundingClientRect().top + stripHeight;
-		let current = groups[0].label;
+		let current: string | null = null;
 		for (const section of sections) {
-			if (section.getBoundingClientRect().top <= stripBottom + 4) {
+			const headingRect = section.querySelector('h2')?.getBoundingClientRect();
+			const triggerY =
+				headingRect && headingRect.height > 0
+					? headingRect.bottom
+					: section.getBoundingClientRect().top;
+			if (triggerY <= stripBottom + 4) {
 				current = section.dataset.groupLabel ?? current;
 			} else {
 				break;
@@ -272,6 +286,14 @@
 			/>
 		{/if}
 	{/snippet}
+
+	<div class="pb-3 pr-10 lg:-mt-7">
+		<h1 class="m-0 text-2xl leading-tight font-medium tracking-[-0.02em] text-foreground">
+			Photos
+		</h1>
+		<p class="mt-0.5 mb-0 text-[13.5px] text-muted-foreground">{memoriesSubtitle}</p>
+	</div>
+
 	{#if !assetsAvailable}
 		<div class="state" role="status">
 			<IconPhotoOff size={26} stroke={1.75} aria-hidden="true" />
@@ -306,14 +328,14 @@
 			<p>Photos in this library will appear here.</p>
 		</div>
 	{:else}
-		{#each groups as group, index (`${timelineGrouping.preference}:${group.key}`)}
+		{#each groups as group (`${timelineGrouping.preference}:${group.key}`)}
 			<section
 				class="photo-group"
 				data-group-key={group.key}
 				data-group-label={group.label}
 				aria-labelledby={`group-${group.key}`}
 			>
-				<h2 id={`group-${group.key}`} class:sr-only={index === 0}>{group.label}</h2>
+				<h2 id={`group-${group.key}`}>{group.label}</h2>
 				<GalleryGrid items={group.items} mode={layout.preference}>
 					{#snippet children(item: AssetPageItem)}
 						<PhotoTile {item} />
