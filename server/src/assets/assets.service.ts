@@ -90,6 +90,8 @@ export interface AssetPage {
     AssetResponseDto & { lifecycle_version: string; trashed_at?: string }
   >;
   next_cursor: string | null;
+  /** Total owned items in the same collection, independent of the page. */
+  total: number;
 }
 
 export interface DeletionPage {
@@ -324,12 +326,15 @@ export class AssetsService {
     collection: 'active' | 'trash',
     page: PageRequest,
   ): Promise<AssetPage> {
-    const rows = await this.assetsRepository.findPage(
-      actor.userId,
-      collection,
-      page.limit,
-      page.cursor,
-    );
+    const [rows, total] = await Promise.all([
+      this.assetsRepository.findPage(
+        actor.userId,
+        collection,
+        page.limit,
+        page.cursor,
+      ),
+      this.assetsRepository.countForOwner(actor.userId, collection),
+    ]);
     const visible = rows.slice(0, page.limit);
     const last = visible.at(-1);
     return {
@@ -340,6 +345,7 @@ export class AssetsService {
           ? { trashed_at: asset.trashed_timestamp! }
           : {}),
       })),
+      total,
       next_cursor:
         rows.length > page.limit && last
           ? this.cursor(

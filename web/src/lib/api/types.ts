@@ -116,6 +116,8 @@ export interface AssetPageItem extends Asset {
 /** `GET /api/v1/assets` body. `next_cursor` is opaque and server-owned. */
 export interface AssetPage {
 	items: AssetPageItem[];
+	/** Owner-scoped collection total, independent of the loaded page. */
+	total: number;
 	next_cursor: string | null;
 }
 
@@ -127,6 +129,7 @@ export interface TrashPageItem extends AssetPageItem {
 /** `GET /api/v1/assets/trash` body. */
 export interface TrashPage {
 	items: TrashPageItem[];
+	total: number;
 	next_cursor: string | null;
 }
 

@@ -86,7 +86,7 @@
 {:else}
 	<div bind:this={container} class="justified" data-gallery-layout="justified">
 		{#if containerWidth > 0 && rows.length > 0}
-			{#each rows as row, rowIndex (rowIndex)}
+			{#each rows as row (row.items[0]?.item.id ?? '')}
 				<div
 					class="row"
 					class:incomplete={!row.justified}

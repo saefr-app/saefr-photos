@@ -42,7 +42,7 @@
 		if (!gallery.hasLoaded && (gallery.status === 'idle' || gallery.status === 'loading')) {
 			return 'Loading memories…';
 		}
-		const count = gallery.items.length;
+		const count = gallery.total;
 		return `${count} ${count === 1 ? 'memory' : 'memories'} captured`;
 	});
 	const canLoadMore = $derived(

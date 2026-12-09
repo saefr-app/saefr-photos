@@ -18,6 +18,7 @@ export type TrashStatus = 'idle' | 'loading' | 'ready' | 'error';
 let ownerId = $state<string | null>(null);
 let items = $state<TrashPageItem[]>([]);
 let nextCursor = $state<string | null>(null);
+let total = $state(0);
 let status = $state<TrashStatus>('idle');
 let error = $state<ApiError | null>(null);
 let loadingMore = $state(false);
@@ -39,6 +40,7 @@ function clearState(): void {
 	epoch += 1;
 	items = [];
 	nextCursor = null;
+	total = 0;
 	status = 'idle';
 	error = null;
 	loadingMore = false;
@@ -74,6 +76,7 @@ async function loadFirstPage(): Promise<void> {
 		if (epoch !== requestEpoch) return;
 		items = page.items;
 		nextCursor = nextCursorAfterPage(null, page.next_cursor);
+		total = page.total;
 		hasLoadedPages = true;
 		status = 'ready';
 	} catch (caught) {
@@ -101,6 +104,7 @@ async function loadMore(): Promise<void> {
 		const page = await listTrash({ limit: PAGE_SIZE, cursor: requestCursor });
 		if (epoch !== requestEpoch) return;
 		items = mergeAssetPage(items, page.items);
+		total = page.total;
 		nextCursor = nextCursorAfterPage(requestCursor, page.next_cursor);
 	} catch (caught) {
 		if (epoch !== requestEpoch) return;
@@ -145,6 +149,9 @@ export const trash = {
 	},
 	get nextCursor(): string | null {
 		return owned() ? nextCursor : null;
+	},
+	get total(): number {
+		return owned() ? total : 0;
 	},
 	get status(): TrashStatus {
 		return owned() ? status : 'idle';

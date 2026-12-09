@@ -362,7 +362,7 @@
 	class="stage"
 	bind:this={stage}
 	role="group"
-	aria-label="Zoomable photo"
+	aria-label={alt ? `Photo ${alt}` : 'Zoomable photo'}
 	onpointerdown={handlePointerDown}
 	onpointermove={handlePointerMove}
 	onpointerup={handlePointerUp}
@@ -392,7 +392,8 @@
 				<img
 					class="original"
 					{src}
-					{alt}
+					alt=""
+					aria-hidden="true"
 					draggable="false"
 					decoding="async"
 					onload={handleOriginalLoad}

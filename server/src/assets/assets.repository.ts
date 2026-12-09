@@ -216,6 +216,31 @@ export class AssetsRepository {
     ).rows;
   }
 
+  /**
+   * Owner-scoped collection total for the list envelope. It mirrors the same
+   * collection predicate as findPage so the caption never disagrees with the
+   * pages a client can actually read.
+   */
+  async countForOwner(
+    ownerId: string,
+    collection: 'active' | 'trash',
+  ): Promise<number> {
+    const m12 = await this.hasLifecycleSchema();
+    if (collection === 'trash' && !m12)
+      throw new ServiceUnavailableException('Service unavailable');
+    const filter =
+      collection === 'trash'
+        ? sql`and trashed_at is not null`
+        : m12
+          ? sql`and trashed_at is null`
+          : sql``;
+    const result = await sql<{ total: number }>`select count(*)::integer as total
+      from public.asset where owner_id = ${ownerId}::uuid ${filter}`.execute(
+      this.database.db,
+    );
+    return result.rows[0]?.total ?? 0;
+  }
+
   /** Bounded compatibility helper for isolated historical component tests. HTTP uses findPage. */
   async findAll(ownerId: string): Promise<AssetRecord[]> {
     return (await this.findPage(ownerId, 'active', 100, null)).slice(0, 100);

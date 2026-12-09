@@ -19,13 +19,17 @@ let snapshot = $state<UploadSnapshot>({
 const queue = new UploadQueue({
 	upload: uploadAsset,
 	onSuccess: () => {
-		// A 201 is the only confirmation. Reload the owner's page honestly rather
-		// than inventing a local tile or count.
+		// A 201 is the only confirmation. Refresh the visible pages honestly
+		// instead of inventing a local tile or count, and never clear them.
 		void gallery.refreshAfterUpload();
 	},
 	onUnauthorized: () => session.expire(),
 	onChange: (next) => {
+		const wasActive = snapshot.active;
 		snapshot = next;
+		// Extraction finishes after the last 201; bounded follow-up refreshes
+		// pick up the real aspect ratios without a manual page reload.
+		if (wasActive && !next.active) gallery.refreshAfterUploadsSettled();
 	}
 });
 
