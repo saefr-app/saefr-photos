@@ -26,6 +26,9 @@ vi.mock('#lib/gallery/gallery.svelte', () => ({
 		get nextCursor() {
 			return null;
 		},
+		get total() {
+			return mocks.items.length;
+		},
 		get hasLoaded() {
 			return true;
 		},

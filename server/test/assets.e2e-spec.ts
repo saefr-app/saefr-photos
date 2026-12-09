@@ -59,6 +59,7 @@ describe('Assets API (e2e)', () => {
   let app: NestFastifyApplication;
 
   const findPage = vi.fn().mockResolvedValue([asset]);
+  const countForOwner = vi.fn().mockResolvedValue(1);
 
   const findById = vi.fn().mockImplementation(async (id: string) => {
     return id === asset.id ? asset : undefined;
@@ -95,6 +96,7 @@ describe('Assets API (e2e)', () => {
       .overrideProvider(AssetsRepository)
       .useValue({
         findPage,
+        countForOwner,
         findById,
         findDetailById,
         findFileById,
@@ -144,6 +146,7 @@ describe('Assets API (e2e)', () => {
           lifecycle_version: '0',
         },
       ],
+      total: 1,
       next_cursor: null,
     });
 

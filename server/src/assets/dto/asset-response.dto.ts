@@ -146,6 +146,14 @@ export class AssetPageDto {
   @ApiProperty({ type: [AssetPageItemDto] })
   items!: AssetPageItemDto[];
 
+  @ApiProperty({
+    type: 'integer',
+    example: 124,
+    description:
+      'Total owned assets in this collection, independent of the page size.',
+  })
+  total!: number;
+
   @ApiProperty({ nullable: true, type: String, example: null })
   next_cursor!: string | null;
 }
@@ -153,6 +161,14 @@ export class AssetPageDto {
 export class TrashPageDto {
   @ApiProperty({ type: [TrashPageItemDto] })
   items!: TrashPageItemDto[];
+
+  @ApiProperty({
+    type: 'integer',
+    example: 7,
+    description:
+      'Total owned trashed assets, independent of the page size.',
+  })
+  total!: number;
 
   @ApiProperty({ nullable: true, type: String, example: null })
   next_cursor!: string | null;

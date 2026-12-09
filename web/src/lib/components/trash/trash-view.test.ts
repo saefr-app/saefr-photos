@@ -87,6 +87,7 @@ beforeEach(() => {
 
 	mocks.listTrash.mockResolvedValue({
 		items: [makeTrashItem(TRASH_1, 'one.jpg'), makeTrashItem(TRASH_2, 'two.jpg')],
+		total: 2,
 		next_cursor: null
 	});
 
@@ -209,7 +210,7 @@ describe('Trash grid overhaul and Trash expanded Photo Viewer', () => {
 	});
 
 	it('hides the Layout toggle when Trash has no grid items', async () => {
-		mocks.listTrash.mockResolvedValue({ items: [], next_cursor: null });
+		mocks.listTrash.mockResolvedValue({ items: [], total: 0, next_cursor: null });
 		component = mount(TrashPage, { target: document.body });
 		await settle();
 

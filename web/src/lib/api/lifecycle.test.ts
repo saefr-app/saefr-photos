@@ -113,7 +113,7 @@ describe('lifecycle strong ETag', () => {
 describe('Trash page', () => {
 	it('requests the trash collection with cursor and preserves trash fields', async () => {
 		const fetchMock = mockFetch(
-			jsonResponse({ items: [trashItem(ID)], next_cursor: 'next' })
+			jsonResponse({ items: [trashItem(ID)], total: 1, next_cursor: 'next' })
 		);
 
 		const page = await listTrash({ limit: 50, cursor: 'a/b+c==' });
@@ -127,6 +127,7 @@ describe('Trash page', () => {
 		expect(headers['X-CSRF-Token']).toBeUndefined();
 		expect(page.items[0].trashed_at).toBe('2026-10-26T10:10:00.123456Z');
 		expect(page.items[0].lifecycle_version).toBe('5');
+		expect(page.total).toBe(1);
 		expect(page.next_cursor).toBe('next');
 	});
 

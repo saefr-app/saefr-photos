@@ -18,6 +18,7 @@ export type GalleryStatus = 'idle' | 'loading' | 'ready' | 'error';
 let ownerId = $state<string | null>(null);
 let items = $state<AssetPageItem[]>([]);
 let nextCursor = $state<string | null>(null);
+let total = $state(0);
 let status = $state<GalleryStatus>('idle');
 let error = $state<ApiError | null>(null);
 let loadingMore = $state(false);
@@ -29,6 +30,12 @@ let openedId = $state<string | null>(null);
 // A confirmed upload may land while the first page is already loading; queue
 // one more honest reload instead of silently dropping the new asset.
 let refreshQueued = false;
+// A quiet refresh never clears visible pages, so an upload cannot flash the
+// loading skeleton over a library the user is already reading.
+let refreshing = false;
+// Bounded post-upload refreshes catch EXIF dimensions that the worker writes
+// after the upload response (a photo must not stay stuck at a 1:1 tile).
+let settledTimers: ReturnType<typeof setTimeout>[] = [];
 
 // Invalidates in-flight responses after a reset or a fresh reload.
 let epoch = 0;
@@ -46,6 +53,7 @@ function clearState(): void {
 	epoch += 1;
 	items = [];
 	nextCursor = null;
+	total = 0;
 	status = 'idle';
 	error = null;
 	loadingMore = false;
@@ -54,6 +62,9 @@ function clearState(): void {
 	scrollY = 0;
 	openedId = null;
 	refreshQueued = false;
+	refreshing = false;
+	for (const timer of settledTimers) clearTimeout(timer);
+	settledTimers = [];
 }
 
 /** Clears every cached page when the signed-in owner changes. */
@@ -86,8 +97,13 @@ async function loadFirstPage(): Promise<void> {
 		if (epoch !== requestEpoch) return;
 		items = page.items;
 		nextCursor = nextCursorAfterPage(null, page.next_cursor);
+		total = page.total;
 		hasLoadedPages = true;
 		status = 'ready';
+		if (refreshQueued) {
+			refreshQueued = false;
+			void refreshQuietly();
+		}
 	} catch (caught) {
 		if (epoch !== requestEpoch) return;
 		const api = errorOf(caught);
@@ -116,6 +132,7 @@ async function loadMore(): Promise<void> {
 		});
 		if (epoch !== requestEpoch) return;
 		items = mergeAssetPage(items, page.items);
+		total = page.total;
 		// Appending is still useful, but a repeated cursor means we cannot ask
 		// this server for another page; stop rather than loop.
 		nextCursor = nextCursorAfterPage(requestCursor, page.next_cursor);
@@ -145,31 +162,110 @@ async function reload(): Promise<void> {
 	epoch += 1;
 	items = [];
 	nextCursor = null;
+	total = 0;
 	error = null;
 	loadMoreError = null;
 	loadingMore = false;
 	hasLoadedPages = false;
 	status = 'idle';
 	openedId = null;
+	// An abandoned quiet refresh must not leave its guard set forever.
+	refreshing = false;
 
 	await loadFirstPage();
 }
 
 /**
- * A confirmed `201` upload. Reload the owner's first page; if another upload
- * lands while that request is running, run one more reload instead of dropping
- * the second confirmed asset from the visible gallery.
+ * Quietly re-read every page that is currently visible. It never clears the
+ * loaded items or flips the gallery to `loading`, so uploads refresh the grid
+ * in place instead of flashing the skeleton. Any failure keeps the honest
+ * pages that are already on screen.
  */
-async function refreshAfterUpload(): Promise<void> {
+async function refreshQuietly(): Promise<void> {
 	ensureOwner();
-	if (status === 'loading') {
+	if (ownerId === null) return;
+	if (status === 'loading' || loadingMore || refreshing) {
 		refreshQueued = true;
 		return;
 	}
-	await reload();
-	if (!refreshQueued) return;
-	refreshQueued = false;
-	await refreshAfterUpload();
+
+	const requestEpoch = epoch;
+	const pagesWanted = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
+	refreshing = true;
+
+	try {
+		const collected: AssetPageItem[] = [];
+		let cursor: string | null = null;
+		let freshTotal: number | null = null;
+
+		for (let index = 0; index < pagesWanted; index += 1) {
+			const page = await listAssets({
+				limit: PAGE_SIZE,
+				...(cursor === null ? {} : { cursor })
+			});
+			if (epoch !== requestEpoch) return;
+			if (index === 0) freshTotal = page.total;
+			collected.push(...page.items);
+			const next = nextCursorAfterPage(cursor, page.next_cursor);
+			if (next === null) {
+				cursor = null;
+				break;
+			}
+			cursor = next;
+		}
+
+		items = mergeAssetPage([], collected);
+		nextCursor = cursor;
+		total = freshTotal ?? collected.length;
+		hasLoadedPages = true;
+		status = 'ready';
+		error = null;
+	} catch (caught) {
+		if (epoch !== requestEpoch) return;
+		const api = errorOf(caught);
+		if (api.status === 401) {
+			expire();
+			return;
+		}
+	} finally {
+		// Always release the guard: `reload()` and owner changes bump the epoch
+		// mid-refresh, and the abandoned request must not block future ones.
+		refreshing = false;
+		if (epoch === requestEpoch && refreshQueued) {
+			refreshQueued = false;
+			void refreshQuietly();
+		}
+	}
+}
+
+/**
+ * A confirmed `201` upload. Refresh the visible pages without clearing them;
+ * if another upload lands while a refresh is running, one more quiet refresh
+ * runs after it instead of dropping the confirmed asset.
+ */
+async function refreshAfterUpload(): Promise<void> {
+	ensureOwner();
+	await refreshQuietly();
+}
+
+/**
+ * The upload queue just settled. EXIF dimensions are written by the worker a
+ * moment after the `201`, so refresh once now and a few bounded times after,
+ * letting ratio-correct tiles replace the temporary square placeholders.
+ */
+function refreshAfterUploadsSettled(): void {
+	ensureOwner();
+	for (const timer of settledTimers) clearTimeout(timer);
+	settledTimers = [];
+	if (ownerId === null) return;
+
+	for (const delay of [1200, 3500, 8000]) {
+		const timer = setTimeout(() => {
+			settledTimers = settledTimers.filter((entry) => entry !== timer);
+			void refreshQuietly();
+		}, delay);
+		settledTimers.push(timer);
+	}
 }
 
 /** Drops a photo that the viewer learned is no longer owner-visible. */
@@ -222,6 +318,9 @@ export const gallery = {
 	get nextCursor(): string | null {
 		return owned() ? nextCursor : null;
 	},
+	get total(): number {
+		return owned() ? total : 0;
+	},
 	get status(): GalleryStatus {
 		return owned() ? status : 'idle';
 	},
@@ -254,6 +353,7 @@ export const gallery = {
 	loadMore,
 	reload,
 	refreshAfterUpload,
+	refreshAfterUploadsSettled,
 	removeItem,
 	recordScroll,
 	markOpenedFromGallery,

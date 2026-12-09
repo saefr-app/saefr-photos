@@ -139,7 +139,11 @@ describe('AssetsService', () => {
         orientation: null,
       }),
     ]);
-    const repository = { findPage } as unknown as AssetsRepository;
+    const countForOwner = vi.fn().mockResolvedValue(3);
+    const repository = {
+      findPage,
+      countForOwner,
+    } as unknown as AssetsRepository;
 
     const { storage } = createStorageMock();
     const service = new AssetsService(repository, storage);
@@ -149,6 +153,8 @@ describe('AssetsService', () => {
       cursor: null,
     });
 
+    expect(page.total).toBe(3);
+    expect(countForOwner).toHaveBeenCalledWith(actor.userId, 'active');
     expect(page.next_cursor).toBeNull();
     expect(page.items[0]).toMatchObject({
       id: rotatedId,
@@ -190,7 +196,11 @@ describe('AssetsService', () => {
         orientation: 8,
       },
     ]);
-    const repository = { findPage } as unknown as AssetsRepository;
+    const countForOwner = vi.fn().mockResolvedValue(1);
+    const repository = {
+      findPage,
+      countForOwner,
+    } as unknown as AssetsRepository;
 
     const { storage } = createStorageMock();
     const service = new AssetsService(repository, storage);
@@ -199,6 +209,9 @@ describe('AssetsService', () => {
       limit: 50,
       cursor: null,
     });
+
+    expect(page.total).toBe(1);
+    expect(countForOwner).toHaveBeenCalledWith(actor.userId, 'trash');
 
     expect(page.items[0]).toMatchObject({
       id: asset.id,

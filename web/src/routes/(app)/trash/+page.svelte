@@ -34,7 +34,7 @@
 		if (!assetsAvailable) return 'Trash access restricted';
 		if (trash.status === 'error') return 'Could not load Trash';
 		if (!trash.hasLoaded) return 'Loading Trash…';
-		const count = trash.items.length;
+		const count = trash.total;
 		return count === 0
 			? 'No items in Trash'
 			: `${count} ${count === 1 ? 'item' : 'items'} in Trash`;

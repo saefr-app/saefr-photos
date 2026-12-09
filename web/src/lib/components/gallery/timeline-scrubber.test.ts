@@ -40,6 +40,9 @@ vi.mock('#lib/gallery/gallery.svelte', () => ({
 		get nextCursor() {
 			return null;
 		},
+		get total() {
+			return mocks.items.length;
+		},
 		get hasLoaded() {
 			return true;
 		},
@@ -74,6 +77,7 @@ vi.mock('#lib/api', async (importOriginal) => {
 		...actual,
 		listTrash: vi.fn().mockImplementation(async () => ({
 			items: mocks.trashItems,
+			total: 3,
 			next_cursor: null
 		}))
 	};

@@ -67,6 +67,7 @@ describe('listAssets', () => {
 		const fetchMock = mockFetch(
 			jsonResponse({
 				items: [pageItem('b'), pageItem('a')],
+				total: 2,
 				next_cursor: 'cursor-2'
 			})
 		);
@@ -82,6 +83,7 @@ describe('listAssets', () => {
 		expect(headers?.['X-CSRF-Token']).toBeUndefined();
 		expect(headers?.Cookie).toBeUndefined();
 		expect(page.items.map((item) => item.id)).toEqual(['b', 'a']);
+		expect(page.total).toBe(2);
 		expect(page.next_cursor).toBe('cursor-2');
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 	});
@@ -90,7 +92,7 @@ describe('listAssets', () => {
 		const fetchMock = vi
 			.fn()
 			.mockImplementation(() =>
-				Promise.resolve(jsonResponse({ items: [], next_cursor: null }))
+				Promise.resolve(jsonResponse({ items: [], total: 0, next_cursor: null }))
 			);
 		vi.stubGlobal('fetch', fetchMock);
 
@@ -108,7 +110,7 @@ describe('listAssets', () => {
 
 	it('query-encodes reserved cursor characters exactly once', async () => {
 		const fetchMock = mockFetch(
-			jsonResponse({ items: [], next_cursor: null })
+			jsonResponse({ items: [], total: 0, next_cursor: null })
 		);
 
 		await listAssets({ limit: 10, cursor: 'a/b+c==&d?%' });
