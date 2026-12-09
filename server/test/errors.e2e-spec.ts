@@ -31,6 +31,7 @@ const secret = 'password=private-value /private/photos/original.jpg';
 describe('Safe HTTP errors (e2e)', () => {
   let app: NestFastifyApplication;
   const findPage = vi.fn();
+  const countForOwner = vi.fn().mockResolvedValue(0);
   const findFileById = vi.fn();
   const openOriginal = vi.fn();
   const openThumbnail = vi.fn();
@@ -47,7 +48,7 @@ describe('Safe HTTP errors (e2e)', () => {
       .overrideProvider(RequestAuthenticator)
       .useValue(assetAuthenticator)
       .overrideProvider(AssetsRepository)
-      .useValue({ findPage, findFileById })
+      .useValue({ findPage, countForOwner, findFileById })
       .overrideProvider(LocalStorageService)
       .useValue({ openOriginal, openThumbnail })
       .compile();
