@@ -256,7 +256,7 @@ describe('M12 owner-scoped lifecycle with disposable PostgreSQL', () => {
         limit: 50,
         cursor: null,
       }),
-    ).toEqual({ items: [], next_cursor: null });
+    ).toEqual({ items: [], total: 0, next_cursor: null });
   });
 
   it('paginates Trash by timestamp and UUID without returning active assets', async () => {
