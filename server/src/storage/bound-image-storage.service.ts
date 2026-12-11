@@ -161,6 +161,39 @@ export class BoundImageStorageService implements AssetImageStorage {
     this.attempts.delete(assetId);
   }
 
+  /**
+   * Remove both committed files for an asset that no longer has a row. Every
+   * target is derived from the verified ID and MIME type, and each deletion
+   * re-checks the storage binding before unlinking.
+   */
+  async purgeImage(
+    assetId: string,
+    mimeType: string,
+    legacyStoragePath: string,
+  ): Promise<void> {
+    const format = FORMATS[mimeType as keyof typeof FORMATS];
+    if (!format || !UUID.test(assetId))
+      throw new NotFoundException('Asset file not found');
+    if (basename(legacyStoragePath) !== `${assetId}${format.extension}`)
+      throw new NotFoundException('Asset file not found');
+
+    const binding = await this.provider.verifyBinding();
+    const targets: LogicalStorageTarget[] = [
+      { role: 'originals', assetId, extension: format.extension },
+      { role: 'thumbnails', assetId, extension: '.jpg' },
+    ];
+
+    for (const target of targets) {
+      const outcome = await this.provider.removeExact(target, binding);
+      if (
+        (outcome.status === 'removed' || outcome.status === 'absent') &&
+        outcome.durable
+      )
+        continue;
+      throw new ServiceUnavailableException('Storage unavailable');
+    }
+  }
+
   async finalizeImage(assetId: string): Promise<void> {
     const receipts = this.attempts.get(assetId);
     if (!receipts) return;

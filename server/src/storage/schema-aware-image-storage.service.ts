@@ -74,6 +74,19 @@ export class SchemaAwareImageStorageService implements AssetImageStorage {
     await (await this.select()).deleteImage(assetId, mimeType);
   }
 
+  async purgeImage(
+    assetId: string,
+    mimeType: string,
+    legacyStoragePath: string,
+  ): Promise<void> {
+    const storage = await this.select();
+    if (storage.purgeImage) {
+      await storage.purgeImage(assetId, mimeType, legacyStoragePath);
+      return;
+    }
+    await storage.deleteImage(assetId, mimeType);
+  }
+
   async finalizeImage(assetId: string): Promise<void> {
     await (await this.select()).finalizeImage?.(assetId);
   }

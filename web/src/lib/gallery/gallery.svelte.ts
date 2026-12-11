@@ -274,6 +274,16 @@ function removeItem(id: string): void {
 	items = items.filter((item) => item.id !== id);
 }
 
+/** Drops a confirmed bulk mutation and keeps the collection total honest. */
+function removeItems(ids: readonly string[]): void {
+	ensureOwner();
+	const removing = new Set(ids);
+	if (removing.size === 0) return;
+	const before = items.length;
+	items = items.filter((item) => !removing.has(item.id));
+	total = Math.max(0, total - (before - items.length));
+}
+
 function recordScroll(y: number): void {
 	ensureOwner();
 	if (openedId !== null) return;
@@ -355,6 +365,7 @@ export const gallery = {
 	refreshAfterUpload,
 	refreshAfterUploadsSettled,
 	removeItem,
+	removeItems,
 	recordScroll,
 	markOpenedFromGallery,
 	consumeReturnedFromGallery

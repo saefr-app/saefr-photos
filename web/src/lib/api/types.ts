@@ -183,6 +183,16 @@ export interface DeletionAttempt {
 	etag: string | null;
 }
 
+/**
+ * Result of a bulk Trash, Restore, or permanent-delete request. Only IDs the
+ * owner actually changed are returned, in request order.
+ */
+export interface BulkAssetResult {
+	affectedIds: string[];
+	requestedCount: number;
+	affectedCount: number;
+}
+
 /** Sanitized error envelope documented by the backend. */
 export interface ApiErrorEnvelope {
 	statusCode: number;

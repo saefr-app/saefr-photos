@@ -3,6 +3,7 @@ import { pipeline } from 'node:stream/promises';
 
 import {
   BadRequestException,
+  Body,
   Controller,
   Delete,
   Get,
@@ -39,6 +40,8 @@ import {
   AssetDetailDto,
   AssetPageDto,
   AssetResponseDto,
+  BulkAssetIdsDto,
+  BulkAssetResultDto,
   DeletionReceiptDto,
   LifecycleTransitionDto,
   PendingDeletionPageDto,
@@ -49,6 +52,7 @@ import {
   lifecycleEtag,
   parsePageQuery,
 } from './asset-lifecycle-contract.js';
+import { parseBulkAssetIds } from './bulk-asset-ids.js';
 import { AssetDeletionService } from './asset-deletion.service.js';
 import { hasDeletionBody } from './deletion-empty-body.js';
 import { MAX_UPLOAD_BYTES } from '../storage/image-limits.js';
@@ -198,6 +202,60 @@ export class AssetsController {
       actor,
       parsePageQuery(request.raw.url ?? '', actor.userId, 'pending-deletions'),
     );
+  }
+
+  @Post('trash')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Move multiple owned photos to Trash',
+    description:
+      'Deduplicates the supplied UUIDs. Missing, foreign-owned, and already-trashed assets are ignored.',
+  })
+  @ApiBody({ type: BulkAssetIdsDto })
+  @ApiOkResponse({ type: BulkAssetResultDto })
+  @ApiResponse({ status: 400, description: 'Invalid ID list.' })
+  bulkTrash(
+    @Req() request: ActorRequest,
+    @Body() body: unknown,
+  ): Promise<BulkAssetResultDto> {
+    const actor = requireAssetActor(request);
+    return this.assetsService.bulkTrash(actor, parseBulkAssetIds(body));
+  }
+
+  @Post('restore')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Restore multiple owned photos from Trash',
+    description:
+      'Deduplicates the supplied UUIDs. Missing, foreign-owned, and active assets are ignored.',
+  })
+  @ApiBody({ type: BulkAssetIdsDto })
+  @ApiOkResponse({ type: BulkAssetResultDto })
+  @ApiResponse({ status: 400, description: 'Invalid ID list.' })
+  bulkRestore(
+    @Req() request: ActorRequest,
+    @Body() body: unknown,
+  ): Promise<BulkAssetResultDto> {
+    const actor = requireAssetActor(request);
+    return this.assetsService.bulkRestore(actor, parseBulkAssetIds(body));
+  }
+
+  @Post('delete')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Permanently delete multiple owned Trash photos',
+    description:
+      'Only assets already in the caller’s Trash are removed. Storage cleanup is best-effort and never changes a committed result.',
+  })
+  @ApiBody({ type: BulkAssetIdsDto })
+  @ApiOkResponse({ type: BulkAssetResultDto })
+  @ApiResponse({ status: 400, description: 'Invalid ID list.' })
+  bulkDelete(
+    @Req() request: ActorRequest,
+    @Body() body: unknown,
+  ): Promise<BulkAssetResultDto> {
+    const actor = requireAssetActor(request);
+    return this.assetsService.bulkDelete(actor, parseBulkAssetIds(body));
   }
 
   @Get('deletions/:assetId')

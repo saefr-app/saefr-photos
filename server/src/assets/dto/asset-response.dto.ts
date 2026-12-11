@@ -233,3 +233,39 @@ export class LifecycleTransitionDto {
   @ApiProperty({ example: '5', description: 'Decimal lifecycle version' })
   lifecycle_version!: string;
 }
+
+export class BulkAssetIdsDto {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    minItems: 1,
+    maxItems: 200,
+    description:
+      'Owned asset UUIDs. Duplicates are collapsed; up to 200 distinct IDs per request.',
+  })
+  ids!: string[];
+}
+
+export class BulkAssetResultDto {
+  @ApiProperty({
+    type: [String],
+    format: 'uuid',
+    description:
+      'IDs this owner actually changed, in request order. Non-owned, missing, or out-of-state IDs are omitted.',
+  })
+  affectedIds!: string[];
+
+  @ApiProperty({
+    type: 'integer',
+    example: 12,
+    description: 'Distinct IDs requested after de-duplication.',
+  })
+  requestedCount!: number;
+
+  @ApiProperty({
+    type: 'integer',
+    example: 10,
+    description: 'Number of IDs actually changed.',
+  })
+  affectedCount!: number;
+}

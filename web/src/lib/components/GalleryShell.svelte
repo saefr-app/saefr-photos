@@ -14,7 +14,6 @@
 	import { Separator } from '#lib/components/ui/separator';
 	import * as Sidebar from '#lib/components/ui/sidebar';
 	import { cn } from '#lib/utils';
-	import saefrLogo from '#lib/assets/saefr-logo.png';
 	import { session } from '#lib/session';
 	import { upload } from '#lib/upload/upload.svelte';
 	import AccountPopover from './AccountPopover.svelte';
@@ -161,17 +160,16 @@
 				class="sidebar flex h-full flex-col px-2.5 py-2.5"
 				aria-label="Primary navigation"
 			>
-				<div class="brand-row mb-3">
-					<div class="brand flex h-10 w-full items-center gap-2.5 bg-transparent px-2.5 text-lg tracking-tight text-foreground select-none">
-						<span class="inline-flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
-							<img class="brand-logo block h-5 w-[26px] object-contain" src={saefrLogo} alt="" width="26" height="20" />
-						</span>
+				<div class="brand-row">
+					<div class="brand flex h-10 w-full items-center bg-transparent px-2.5 text-xl tracking-tight text-foreground select-none">
 						<span class="brand-name truncate">
-							<strong class="font-bold">Saefr</strong>
+							<strong class="font-semibold">Saefr</strong>
 							<span class="font-normal">Photos</span>
 						</span>
 					</div>
 				</div>
+
+				<Separator class="my-2.5 bg-sidebar-border" />
 
 				<nav class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-4" aria-label="Navigation sections">
 					<div>
