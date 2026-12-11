@@ -11,8 +11,11 @@
 	}: {
 		checked?: boolean;
 		label: string;
-		/** `overlay` sits on a photo; `surface` sits on the page background. */
-		tone?: 'overlay' | 'surface';
+		/**
+		 * `overlay` sits on a photo, `heading` sits beside a date and inherits
+		 * the date text color, and `surface` sits on a neutral page surface.
+		 */
+		tone?: 'overlay' | 'heading' | 'surface';
 		class?: string;
 		onclick?: (event: MouseEvent) => void;
 	} = $props();
@@ -22,15 +25,18 @@
 
 	const passiveClass = $derived(
 		tone === 'overlay'
-			? 'border-white/95 bg-black/35 text-white shadow-[0_1px_4px_rgb(0_0_0/0.4)] hover:border-white hover:bg-black/55'
-			: 'border-muted-foreground/50 bg-background text-muted-foreground hover:border-muted-foreground hover:bg-muted hover:text-foreground'
+			? 'border-white/50 bg-white/40 text-black/60 shadow-[0_1px_3px_rgb(0_0_0/0.28)] hover:bg-white/60'
+			: tone === 'heading'
+				? 'border-current bg-transparent text-foreground hover:bg-muted/70'
+				: 'border-muted-foreground/50 bg-background text-muted-foreground hover:border-muted-foreground hover:bg-muted hover:text-foreground'
 	);
 
-	// The white halo keeps the active fill legible on dark and bright photos.
 	const activeClass = $derived(
 		tone === 'overlay'
-			? 'border-primary bg-primary text-primary-foreground shadow-[0_0_0_2px_rgb(255_255_255/0.9),0_1px_6px_rgb(0_0_0/0.35)] hover:border-primary hover:bg-primary'
-			: 'border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary'
+			? 'border-primary bg-primary text-primary-foreground shadow-[0_1px_4px_rgb(0_0_0/0.32)] hover:border-primary hover:bg-primary'
+			: tone === 'heading'
+				? 'border-foreground bg-foreground text-background hover:border-foreground hover:bg-foreground'
+				: 'border-primary bg-primary text-primary-foreground hover:border-primary hover:bg-primary'
 	);
 </script>
 

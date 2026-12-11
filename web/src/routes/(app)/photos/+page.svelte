@@ -466,14 +466,14 @@
 				aria-labelledby={`group-${group.key}`}
 			>
 				<h2 id={`group-${group.key}`}>
-					<span class="group-select" data-all={groupSelected ? '' : undefined}>
+					<span class="group-select">
 						<SelectionCheckbox
 							checked={groupSelected}
 							label={groupSelected
 								? `Deselect all photos from ${group.label}`
 								: `Select all photos from ${group.label}`}
-							tone="surface"
-							class="size-5"
+							tone="heading"
+							class="size-6"
 							onclick={() => selection.toggleGroup(groupIds)}
 						/>
 					</span>
@@ -560,6 +560,7 @@
 	h2 {
 		display: flex;
 		align-items: center;
+		gap: 14px;
 		height: 40px;
 		margin: 0;
 		color: var(--foreground);
@@ -573,15 +574,18 @@
 	/* The mark reserves its slot so revealing it never shifts the date label. */
 	.group-select {
 		display: inline-flex;
-		margin-right: 8px;
 		opacity: 0;
 		pointer-events: none;
 		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
-	.photo-group:hover .group-select,
-	.photo-group:focus-within .group-select,
-	.group-select[data-all] {
+	.photo-group:hover .group-select {
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	/* Clicking with a mouse must not pin the mark; only keyboard focus does. */
+	:global(.group-select:has(button:focus-visible)) {
 		opacity: 1;
 		pointer-events: auto;
 	}

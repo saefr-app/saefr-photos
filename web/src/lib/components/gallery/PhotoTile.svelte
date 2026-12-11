@@ -9,7 +9,6 @@
 	import { assetThumbnailPath, type AssetPageItem } from '#lib/api';
 	import { toast } from '#lib/feedback/toast.svelte';
 	import { gallery } from '#lib/gallery/gallery.svelte';
-	import { cn } from '#lib/utils';
 
 	let {
 		item,
@@ -26,17 +25,6 @@
 	let failed = $state(false);
 
 	const href = $derived(`/photos/${encodeURIComponent(item.id)}`);
-	// The checkbox and its top scrim stay visible while selection mode is on,
-	// so a selected photo keeps a readable control over any thumbnail.
-	const selectionVisible = $derived(selectionActive || selected);
-	const checkboxClass = $derived(
-		cn(
-			'absolute top-2 left-2 z-10 transition-opacity',
-			selectionVisible
-				? 'pointer-events-auto opacity-100'
-				: 'pointer-events-none opacity-0 group-hover/tile:pointer-events-auto group-hover/tile:opacity-100 group-focus-within/tile:pointer-events-auto group-focus-within/tile:opacity-100'
-		)
-	);
 
 	function open(event: MouseEvent) {
 		if (onselect && selectionActive) {
@@ -81,13 +69,12 @@
 
 <ContextMenu.Root>
 	<ContextMenu.Trigger class="block size-full">
-		<div class="group/tile relative size-full">
+		<div class="tile-frame relative size-full">
 			<a
 				class="tile relative block size-full overflow-hidden rounded-sm bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 				{href}
 				data-asset-id={item.id}
 				data-selected={selected ? '' : undefined}
-				data-show-scrim={selectionVisible ? '' : undefined}
 				aria-label={selectionActive
 					? `${selected ? 'Deselect' : 'Select'} ${item.filename}`
 					: `Open ${item.filename}`}
@@ -118,7 +105,7 @@
 			{/if}
 
 			{#if onselect}
-				<div class={checkboxClass}>
+				<div class="tile-checkbox absolute top-2 left-2 z-10">
 					<SelectionCheckbox
 						checked={selected}
 						label={selected
@@ -167,11 +154,11 @@
 		content: '';
 		position: absolute;
 		inset: 0 0 auto 0;
-		height: 48%;
+		height: clamp(56px, 36%, 104px);
 		background: linear-gradient(
 			to bottom,
-			rgb(0 0 0 / 0.5),
-			rgb(0 0 0 / 0.22) 52%,
+			rgb(0 0 0 / 0.4),
+			rgb(0 0 0 / 0.12) 55%,
 			transparent
 		);
 		opacity: 0;
@@ -179,10 +166,24 @@
 		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
+	/* Hovering the frame (thumb or its checkbox) keeps scrim and tick together. */
+	.tile-frame:hover .tile::after,
+	.tile-frame:has(:focus-visible) .tile::after,
 	.tile:hover::after,
-	.tile:focus-visible::after,
-	.tile[data-show-scrim]::after {
+	.tile:focus-visible::after {
 		opacity: 1;
+	}
+
+	.tile-checkbox {
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--duration-fast) var(--ease-out);
+	}
+
+	.tile-frame:hover .tile-checkbox,
+	.tile-frame:has(:focus-visible) .tile-checkbox {
+		opacity: 1;
+		pointer-events: auto;
 	}
 
 	/* The ring is a sibling overlay, so only the subtle inset scale remains here. */
@@ -196,6 +197,10 @@
 		}
 
 		.tile::after {
+			transition: none;
+		}
+
+		.tile-checkbox {
 			transition: none;
 		}
 	}
