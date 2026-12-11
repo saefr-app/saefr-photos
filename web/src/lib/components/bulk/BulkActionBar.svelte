@@ -35,7 +35,7 @@
 	class="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
 >
 	<div
-		class="bulk-bar pointer-events-auto flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-border bg-popover/92 p-2 pl-3 text-popover-foreground shadow-lg backdrop-blur-md"
+		class="bulk-bar pointer-events-auto flex max-w-[calc(100vw-2rem)] flex-wrap items-center justify-center gap-1.5 rounded-2xl border border-border bg-popover p-2 pl-3 text-popover-foreground shadow-lg"
 		role="toolbar"
 		aria-label="Bulk actions"
 		aria-busy={busy}

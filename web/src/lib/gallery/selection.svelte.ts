@@ -8,8 +8,12 @@ export interface AssetSelection {
 	get ids(): ReadonlySet<string>;
 	get count(): number;
 	has(id: string): boolean;
+	/** True when the list is non-empty and every supplied ID is selected. */
+	hasAll(ids: readonly string[]): boolean;
 	/** Toggle one tile; Shift extends from the last anchor over `order`. */
 	toggle(id: string, shiftKey: boolean, order: readonly string[]): void;
+	/** Select a whole group, or deselect it when every ID is already selected. */
+	toggleGroup(ids: readonly string[]): void;
 	/** Select every currently loaded item. */
 	selectAll(order: readonly string[]): void;
 	/** Forget IDs that no longer exist after a mutation or refresh. */
@@ -34,6 +38,24 @@ export function createAssetSelection(): AssetSelection {
 		},
 		has(id: string): boolean {
 			return selected.has(id);
+		},
+		hasAll(ids: readonly string[]): boolean {
+			if (ids.length === 0) return false;
+			for (const id of ids) if (!selected.has(id)) return false;
+			return true;
+		},
+		toggleGroup(ids: readonly string[]): void {
+			if (ids.length === 0) return;
+			const next = new Set(selected);
+			const all = ids.every((id) => next.has(id));
+			for (const id of ids) {
+				if (all) next.delete(id);
+				else next.add(id);
+			}
+			commit(next);
+			if (next.size === 0) anchorId = null;
+			else if (anchorId === null || !next.has(anchorId))
+				anchorId = ids.find((id) => next.has(id)) ?? null;
 		},
 		toggle(id: string, shiftKey: boolean, order: readonly string[]): void {
 			const next = new Set(selected);

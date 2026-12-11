@@ -16,6 +16,7 @@
 	import GalleryGrid from '#lib/components/gallery/GalleryGrid.svelte';
 	import PhotoTile from '#lib/components/gallery/PhotoTile.svelte';
 	import TimelineScrubber from '#lib/components/gallery/TimelineScrubber.svelte';
+	import SelectionCheckbox from '#lib/components/selection/SelectionCheckbox.svelte';
 	import { toast } from '#lib/feedback/toast.svelte';
 	import { gallery } from '#lib/gallery/gallery.svelte';
 	import { gridDensity } from '#lib/gallery/grid-density.svelte';
@@ -456,13 +457,28 @@
 		</div>
 	{:else}
 		{#each groups as group (`${timelineGrouping.preference}:${group.key}`)}
+			{@const groupIds = group.items.map((item) => item.id)}
+			{@const groupSelected = selection.hasAll(groupIds)}
 			<section
 				class="photo-group"
 				data-group-key={group.key}
 				data-group-label={group.label}
 				aria-labelledby={`group-${group.key}`}
 			>
-				<h2 id={`group-${group.key}`}>{group.label}</h2>
+				<h2 id={`group-${group.key}`}>
+					<span class="group-select" data-all={groupSelected ? '' : undefined}>
+						<SelectionCheckbox
+							checked={groupSelected}
+							label={groupSelected
+								? `Deselect all photos from ${group.label}`
+								: `Select all photos from ${group.label}`}
+							tone="surface"
+							class="size-5"
+							onclick={() => selection.toggleGroup(groupIds)}
+						/>
+					</span>
+					<span>{group.label}</span>
+				</h2>
 				<GalleryGrid items={group.items} mode={layout.preference}>
 					{#snippet children(item: AssetPageItem)}
 						<PhotoTile
@@ -552,6 +568,22 @@
 		font-weight: var(--font-semibold);
 		line-height: 20px;
 		letter-spacing: 0;
+	}
+
+	/* The mark reserves its slot so revealing it never shifts the date label. */
+	.group-select {
+		display: inline-flex;
+		margin-right: 8px;
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--duration-fast) var(--ease-out);
+	}
+
+	.photo-group:hover .group-select,
+	.photo-group:focus-within .group-select,
+	.group-select[data-all] {
+		opacity: 1;
+		pointer-events: auto;
 	}
 
 	.skeleton-tile {
@@ -707,6 +739,12 @@
 	@media (max-width: 1299px) {
 		.skeleton-grid {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.group-select {
+			transition: none;
 		}
 	}
 

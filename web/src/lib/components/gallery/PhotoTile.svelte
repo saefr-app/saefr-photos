@@ -4,8 +4,8 @@
 	import IconMaximize from '@tabler/icons-svelte/icons/maximize';
 	import IconPhotoOff from '@tabler/icons-svelte/icons/photo-off';
 	import { goto } from '$app/navigation';
+	import SelectionCheckbox from '#lib/components/selection/SelectionCheckbox.svelte';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
-	import { Checkbox } from '#lib/components/ui/checkbox';
 	import { assetThumbnailPath, type AssetPageItem } from '#lib/api';
 	import { toast } from '#lib/feedback/toast.svelte';
 	import { gallery } from '#lib/gallery/gallery.svelte';
@@ -26,10 +26,13 @@
 	let failed = $state(false);
 
 	const href = $derived(`/photos/${encodeURIComponent(item.id)}`);
+	// The checkbox and its top scrim stay visible while selection mode is on,
+	// so a selected photo keeps a readable control over any thumbnail.
+	const selectionVisible = $derived(selectionActive || selected);
 	const checkboxClass = $derived(
 		cn(
 			'absolute top-2 left-2 z-10 transition-opacity',
-			selectionActive || selected
+			selectionVisible
 				? 'pointer-events-auto opacity-100'
 				: 'pointer-events-none opacity-0 group-hover/tile:pointer-events-auto group-hover/tile:opacity-100 group-focus-within/tile:pointer-events-auto group-focus-within/tile:opacity-100'
 		)
@@ -84,6 +87,7 @@
 				{href}
 				data-asset-id={item.id}
 				data-selected={selected ? '' : undefined}
+				data-show-scrim={selectionVisible ? '' : undefined}
 				aria-label={selectionActive
 					? `${selected ? 'Deselect' : 'Select'} ${item.filename}`
 					: `Open ${item.filename}`}
@@ -108,17 +112,16 @@
 
 			{#if selected}
 				<span
-					class="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-primary ring-inset"
+					class="pointer-events-none absolute inset-0 rounded-sm ring-[3px] ring-primary ring-inset"
 					aria-hidden="true"
 				></span>
 			{/if}
 
 			{#if onselect}
 				<div class={checkboxClass}>
-					<Checkbox
+					<SelectionCheckbox
 						checked={selected}
-						class="size-5 rounded-[6px] border-2 bg-background/80 shadow-md backdrop-blur-sm"
-						aria-label={selected
+						label={selected
 							? `Deselect ${item.filename}`
 							: `Select ${item.filename}`}
 						onclick={(event) => {
@@ -159,18 +162,26 @@
 		transition: transform var(--duration-fast) var(--ease-out);
 	}
 
+	/* Only the top strip darkens, keeping the photo readable underneath. */
 	.tile::after {
 		content: '';
 		position: absolute;
-		inset: 0;
-		background: var(--tile-hover-scrim);
+		inset: 0 0 auto 0;
+		height: 48%;
+		background: linear-gradient(
+			to bottom,
+			rgb(0 0 0 / 0.5),
+			rgb(0 0 0 / 0.22) 52%,
+			transparent
+		);
 		opacity: 0;
 		pointer-events: none;
 		transition: opacity var(--duration-fast) var(--ease-out);
 	}
 
 	.tile:hover::after,
-	.tile:focus-visible::after {
+	.tile:focus-visible::after,
+	.tile[data-show-scrim]::after {
 		opacity: 1;
 	}
 
