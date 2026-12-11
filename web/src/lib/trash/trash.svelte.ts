@@ -143,6 +143,16 @@ function removeItem(id: string): void {
 	items = items.filter((item) => item.id !== id);
 }
 
+/** Drops confirmed bulk mutations and keeps the Trash total honest. */
+function removeItems(ids: readonly string[]): void {
+	ensureOwner();
+	const removing = new Set(ids);
+	if (removing.size === 0) return;
+	const before = items.length;
+	items = items.filter((item) => !removing.has(item.id));
+	total = Math.max(0, total - (before - items.length));
+}
+
 export const trash = {
 	get items(): TrashPageItem[] {
 		return owned() ? items : [];
@@ -174,5 +184,6 @@ export const trash = {
 	loadFirstPage,
 	loadMore,
 	reload,
-	removeItem
+	removeItem,
+	removeItems
 };

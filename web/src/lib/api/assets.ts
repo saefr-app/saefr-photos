@@ -10,6 +10,7 @@ import type {
 	AssetDetail,
 	AssetMimeType,
 	AssetPage,
+	BulkAssetResult,
 	DeletionAttempt,
 	DeletionPage,
 	DeletionReceipt,
@@ -298,6 +299,33 @@ export async function permanentlyDeleteAsset(
 		location: response.location,
 		etag: response.etag
 	};
+}
+
+/** `POST /api/v1/assets/trash` — JSON `{ ids }`, owner-scoped, CSRF. */
+export function bulkTrashAssets(ids: string[]): Promise<BulkAssetResult> {
+	return request<BulkAssetResult>(`${ASSETS_PATH}/trash`, {
+		method: 'POST',
+		body: { ids }
+	});
+}
+
+/** `POST /api/v1/assets/restore` — JSON `{ ids }`, owner-scoped, CSRF. */
+export function bulkRestoreAssets(ids: string[]): Promise<BulkAssetResult> {
+	return request<BulkAssetResult>(`${ASSETS_PATH}/restore`, {
+		method: 'POST',
+		body: { ids }
+	});
+}
+
+/**
+ * `POST /api/v1/assets/delete` — JSON `{ ids }`. Only the caller's Trash rows
+ * are deleted; storage cleanup is best-effort on the server.
+ */
+export function bulkDeleteAssets(ids: string[]): Promise<BulkAssetResult> {
+	return request<BulkAssetResult>(`${ASSETS_PATH}/delete`, {
+		method: 'POST',
+		body: { ids }
+	});
 }
 
 /** One owner-scoped page of pending permanent-deletion receipts. */
