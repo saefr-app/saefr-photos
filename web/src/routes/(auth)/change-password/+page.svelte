@@ -7,7 +7,7 @@
 	import { goto } from '$app/navigation';
 	import { Button } from '#lib/components/ui/button';
 	import { Input } from '#lib/components/ui/input';
-	import saefrLogo from '#lib/assets/saefr-logo.png';
+	import { Separator } from '#lib/components/ui/separator';
 	import type { ApiError } from '#lib/api';
 	import {
 		PASSWORD_MAX_LENGTH,
@@ -120,19 +120,14 @@
 		class="w-full max-w-[380px] rounded-2xl bg-background p-7 shadow-sm"
 		aria-labelledby="change-title"
 	>
-		<div class="mb-7 flex items-center gap-2.5 text-foreground select-none">
-			<img
-				class="block h-5 w-[26px] object-contain"
-				src={saefrLogo}
-				alt=""
-				width="26"
-				height="20"
-			/>
-			<span class="text-base tracking-tight">
-				<strong class="font-bold">Saefr</strong>
+		<div class="mb-4 flex items-center text-foreground select-none">
+			<span class="text-lg tracking-tight">
+				<strong class="font-semibold">Saefr</strong>
 				<span class="font-normal">Photos</span>
 			</span>
 		</div>
+
+		<Separator class="mb-5 bg-border" />
 
 		<header class="mb-6">
 			<h1 id="change-title" class="m-0 text-xl font-semibold tracking-tight text-foreground">

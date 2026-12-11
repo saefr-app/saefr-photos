@@ -4,7 +4,7 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button';
-	import saefrLogo from '#lib/assets/saefr-logo.png';
+	import { Separator } from '#lib/components/ui/separator';
 	import { safeNextPath } from '#lib/auth/policy';
 	import { session } from '#lib/session';
 
@@ -64,13 +64,10 @@
 		aria-live="polite"
 	>
 		<div class="grid justify-items-center gap-3 text-center">
-			<img
-				class="block h-6 w-8 object-contain"
-				src={saefrLogo}
-				alt=""
-				width="32"
-				height="24"
-			/>
+			<span class="text-xl tracking-tight text-foreground select-none">
+				<strong class="font-semibold">Saefr</strong>
+				<span class="font-normal">Photos</span>
+			</span>
 			<IconLoader class="size-4 animate-spin text-muted-foreground" stroke={1.75} aria-hidden="true" />
 			<p class="m-0 text-xs text-muted-foreground">Loading…</p>
 		</div>
@@ -81,13 +78,11 @@
 		role="alert"
 	>
 		<div class="grid w-full max-w-[360px] justify-items-center gap-3 rounded-2xl bg-background p-7 text-center shadow-sm">
-			<img
-				class="block h-6 w-8 object-contain"
-				src={saefrLogo}
-				alt=""
-				width="32"
-				height="24"
-			/>
+			<span class="text-xl tracking-tight text-foreground select-none">
+				<strong class="font-semibold">Saefr</strong>
+				<span class="font-normal">Photos</span>
+			</span>
+			<Separator class="w-full bg-border" />
 			<h1 class="m-0 text-lg font-semibold tracking-tight text-foreground">
 				Saefr Photos is unavailable
 			</h1>

@@ -134,8 +134,9 @@ describe('GalleryShell full-height sidebar and panel strip', () => {
 		const brand = sidebar?.querySelector<HTMLElement>('.brand');
 		expect(brand).not.toBeNull();
 		expect(brand?.tagName).toBe('DIV');
-		expect(brand?.querySelector('img.brand-logo')).not.toBeNull();
+		expect(brand?.querySelector('img')).toBeNull();
 		expect(brand?.textContent).toContain('Saefr');
+		expect(brand?.textContent).toContain('Photos');
 
 		const uploadBtn = sidebar?.querySelector<HTMLButtonElement>('button[aria-label="Upload"]');
 		const accountBtn = sidebar?.querySelector<HTMLButtonElement>('button[aria-label="Account"]');
