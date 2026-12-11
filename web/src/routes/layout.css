@@ -20,9 +20,9 @@
 	--popover-foreground: oklch(0.145 0 0);
 	--primary: #3b5f95;
 	--primary-foreground: #ffffff;
-	--upload-bg: #729bd2;
+	--upload-bg: #5b8fdf;
 	--upload-fg: #ffffff;
-	--upload-hover-bg: #638bc2;
+	--upload-hover-bg: #4a7fd0;
 	--secondary: oklch(0.946 0.002 68);
 	--secondary-foreground: oklch(0.205 0 0);
 	--muted: oklch(0.946 0.002 68);
