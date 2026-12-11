@@ -248,6 +248,18 @@ export class LocalStorageService {
     ]);
   }
 
+  /**
+   * Best-effort removal for an already-committed asset. Legacy storage derives
+   * both locations from the verified asset ID, never from a caller path.
+   */
+  async purgeImage(
+    assetId: string,
+    mimeType: string,
+    _legacyStoragePath: string,
+  ): Promise<void> {
+    await this.deleteImage(assetId, mimeType);
+  }
+
   async openOriginal(
     assetId: string,
     mimeType: string,

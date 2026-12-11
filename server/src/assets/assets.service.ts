@@ -105,6 +105,14 @@ export interface DeletionPage {
   next_cursor: string | null;
 }
 
+export interface BulkActionResult {
+  /** IDs actually changed, preserving the caller's request order. */
+  affectedIds: string[];
+  /** Distinct IDs requested after de-duplication. */
+  requestedCount: number;
+  affectedCount: number;
+}
+
 /** The active M11 implementation and the gated M12 provider share this surface. */
 export interface AssetImageStorage {
   assertReady?(): Promise<void>;
@@ -115,6 +123,15 @@ export interface AssetImageStorage {
     verifyComplete?: () => Promise<void>,
   ): Promise<{ storagePath: string; mimeType: string; size: number }>;
   deleteImage(assetId: string, mimeType: string): Promise<void>;
+  /**
+   * Remove an already-committed asset's original and thumbnail. Unlike
+   * `deleteImage`, this does not require an in-process upload receipt.
+   */
+  purgeImage?(
+    assetId: string,
+    mimeType: string,
+    legacyStoragePath: string,
+  ): Promise<void>;
   openOriginal(
     assetId: string,
     mimeType: string,
@@ -474,6 +491,80 @@ export class AssetsService {
       trashed_at: result.trashed_timestamp,
       lifecycle_version: result.lifecycle_version,
     };
+  }
+
+  async bulkTrash(
+    actor: AuthenticatedActor,
+    ids: string[],
+  ): Promise<BulkActionResult> {
+    const affected = await this.assetsRepository.bulkTrash(actor.userId, ids);
+    return this.bulkResult(ids, affected);
+  }
+
+  async bulkRestore(
+    actor: AuthenticatedActor,
+    ids: string[],
+  ): Promise<BulkActionResult> {
+    const affected = await this.assetsRepository.bulkRestore(
+      actor.userId,
+      ids,
+    );
+    return this.bulkResult(ids, affected);
+  }
+
+  /**
+   * Permanent deletion is committed first. Filesystem removal is best-effort:
+   * a storage failure is logged as an orphan and never turns a committed
+   * database deletion into an apparent failure.
+   */
+  async bulkDelete(
+    actor: AuthenticatedActor,
+    ids: string[],
+  ): Promise<BulkActionResult> {
+    const deleted = await this.assetsRepository.bulkDelete(actor.userId, ids);
+    await this.cleanupDeletedAssets(deleted);
+    return this.bulkResult(
+      ids,
+      deleted.map((asset) => asset.id),
+    );
+  }
+
+  private bulkResult(
+    requested: string[],
+    affected: string[],
+  ): BulkActionResult {
+    const affectedSet = new Set(affected);
+    const affectedIds = requested.filter((id) => affectedSet.has(id));
+    return {
+      affectedIds,
+      requestedCount: requested.length,
+      affectedCount: affectedIds.length,
+    };
+  }
+
+  private async cleanupDeletedAssets(
+    assets: AssetFileRecord[],
+  ): Promise<void> {
+    if (assets.length === 0) return;
+
+    const cleanup = assets.map((asset) =>
+      this.storage.purgeImage
+        ? this.storage.purgeImage(
+            asset.id,
+            asset.mime_type,
+            asset.storage_path,
+          )
+        : this.storage.deleteImage(asset.id, asset.mime_type),
+    );
+    const settled = await Promise.allSettled(cleanup);
+
+    settled.forEach((result, index) => {
+      if (result.status === 'rejected') {
+        this.logger.error(
+          `Orphaned asset storage for ${assets[index].id}; ${safeErrorCode(result.reason)}`,
+        );
+      }
+    });
   }
 
   async getTrashThumbnail(

@@ -432,6 +432,85 @@ export class AssetsRepository {
       });
   }
 
+  /**
+   * Move every owned, currently-active asset in `ids` to Trash in one
+   * statement. Missing, foreign-owned, and already-trashed rows are ignored.
+   */
+  async bulkTrash(ownerId: string, ids: string[]): Promise<string[]> {
+    if (!(await this.hasLifecycleSchema()))
+      throw new ServiceUnavailableException('Service unavailable');
+
+    const result = await sql<{ id: string }>`update public.asset
+      set trashed_at = clock_timestamp(),
+        lifecycle_version = lifecycle_version + 1
+      where id = any(${ids}::uuid[])
+        and owner_id = ${ownerId}::uuid
+        and trashed_at is null
+      returning id`.execute(this.database.db);
+
+    return result.rows.map((row) => row.id);
+  }
+
+  /**
+   * Restore every owned, currently-trashed asset in `ids` in one statement.
+   * Active, foreign-owned, and missing rows are ignored.
+   */
+  async bulkRestore(ownerId: string, ids: string[]): Promise<string[]> {
+    if (!(await this.hasLifecycleSchema()))
+      throw new ServiceUnavailableException('Service unavailable');
+
+    const result = await sql<{ id: string }>`update public.asset
+      set trashed_at = null,
+        lifecycle_version = lifecycle_version + 1
+      where id = any(${ids}::uuid[])
+        and owner_id = ${ownerId}::uuid
+        and trashed_at is not null
+      returning id`.execute(this.database.db);
+
+    return result.rows.map((row) => row.id);
+  }
+
+  /**
+   * Permanently remove only owned assets that are already in Trash. Rows with
+   * an outstanding M12 deletion receipt are skipped so the journal executor and
+   * this direct path never race over the same asset. The returned storage keys
+   * are used after commit for best-effort file cleanup.
+   */
+  async bulkDelete(
+    ownerId: string,
+    ids: string[],
+  ): Promise<AssetFileRecord[]> {
+    if (!(await this.hasLifecycleSchema()))
+      throw new ServiceUnavailableException('Service unavailable');
+
+    return this.database.db
+      .transaction()
+      .setIsolationLevel('read committed')
+      .execute(async (transaction) => {
+        const locked = await sql<AssetFileRecord>`select id, mime_type, storage_path
+          from public.asset
+          where id = any(${ids}::uuid[])
+            and owner_id = ${ownerId}::uuid
+            and trashed_at is not null
+            and not exists (
+              select 1 from public.asset_deletion d
+              where d.asset_id = public.asset.id
+            )
+          for update`.execute(transaction);
+
+        if (locked.rows.length === 0) return [];
+
+        const lockedIds = locked.rows.map((row) => row.id);
+        const deleted = await sql<{ id: string }>`delete from public.asset
+          where id = any(${lockedIds}::uuid[])
+            and owner_id = ${ownerId}::uuid
+          returning id`.execute(transaction);
+
+        const deletedIds = new Set(deleted.rows.map((row) => row.id));
+        return locked.rows.filter((row) => deletedIds.has(row.id));
+      });
+  }
+
   /** Reject known collisions before streaming; createForActor remains authoritative. */
   async assertIdAvailableForPublication(assetId: string): Promise<void> {
     const result = await sql<{

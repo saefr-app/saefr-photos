@@ -70,6 +70,8 @@ const ROUTES = new Set([
   '/api/v1/assets',
   '/api/v1/assets/upload',
   '/api/v1/assets/trash',
+  '/api/v1/assets/restore',
+  '/api/v1/assets/delete',
   '/api/v1/assets/deletions',
   '/api/v1/assets/deletions/:assetId',
   '/api/v1/assets/deletions/:assetId/retry',

@@ -11,7 +11,11 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { LegacyAssetsTestModule } from './helpers/legacy-assets-test.module.js';
 import { AssetsRepository } from '../src/assets/assets.repository.js';
 import { RequestAuthenticator } from '../src/auth/request-auth.js';
-import { assetAuthenticator, assetHeaders } from './helpers/asset-auth.js';
+import {
+  assetActor,
+  assetAuthenticator,
+  assetHeaders,
+} from './helpers/asset-auth.js';
 import { DatabaseService } from '../src/database/database.service.js';
 import { LocalStorageService } from '../src/storage/local-storage.service.js';
 
@@ -73,6 +77,17 @@ describe('Assets API (e2e)', () => {
     return id === asset.id ? asset : undefined;
   });
 
+  const bulkTrash = vi.fn().mockResolvedValue([asset.id]);
+  const bulkRestore = vi.fn().mockResolvedValue([asset.id]);
+  const bulkDelete = vi.fn().mockResolvedValue([
+    {
+      id: asset.id,
+      mime_type: asset.mime_type,
+      storage_path: asset.storage_path,
+    },
+  ]);
+  const purgeImage = vi.fn().mockResolvedValue(undefined);
+
   const openOriginal = vi.fn().mockImplementation(async () => ({
     stream: Readable.from([originalBytes]),
     size: originalBytes.length,
@@ -100,11 +115,15 @@ describe('Assets API (e2e)', () => {
         findById,
         findDetailById,
         findFileById,
+        bulkTrash,
+        bulkRestore,
+        bulkDelete,
       })
       .overrideProvider(LocalStorageService)
       .useValue({
         openOriginal,
         openThumbnail,
+        purgeImage,
       })
       .compile();
 
@@ -238,6 +257,126 @@ describe('Assets API (e2e)', () => {
 
     expect(response.statusCode).toBe(400);
   });
+
+  it('moves multiple owned photos to Trash and de-duplicates IDs', async () => {
+    bulkTrash.mockClear();
+
+    const response = await app.inject({
+      headers: assetHeaders(true),
+      method: 'POST',
+      url: '/api/v1/assets/trash',
+      payload: { ids: [asset.id, asset.id] },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      affectedIds: [asset.id],
+      requestedCount: 1,
+      affectedCount: 1,
+    });
+    expect(bulkTrash).toHaveBeenCalledWith(assetActor.userId, [asset.id]);
+  });
+
+  it('restores multiple owned photos from Trash', async () => {
+    bulkRestore.mockClear();
+
+    const response = await app.inject({
+      headers: assetHeaders(true),
+      method: 'POST',
+      url: '/api/v1/assets/restore',
+      payload: { ids: [asset.id] },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      affectedIds: [asset.id],
+      requestedCount: 1,
+      affectedCount: 1,
+    });
+    expect(bulkRestore).toHaveBeenCalledWith(assetActor.userId, [asset.id]);
+  });
+
+  it('permanently deletes selected Trash photos and purges their storage', async () => {
+    bulkDelete.mockClear();
+    purgeImage.mockClear();
+
+    const response = await app.inject({
+      headers: assetHeaders(true),
+      method: 'POST',
+      url: '/api/v1/assets/delete',
+      payload: { ids: [asset.id] },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({
+      affectedIds: [asset.id],
+      requestedCount: 1,
+      affectedCount: 1,
+    });
+    expect(bulkDelete).toHaveBeenCalledWith(assetActor.userId, [asset.id]);
+    expect(purgeImage).toHaveBeenCalledWith(
+      asset.id,
+      asset.mime_type,
+      asset.storage_path,
+    );
+  });
+
+  it.each(['trash', 'restore', 'delete'])(
+    'rejects an invalid bulk %s body with a safe 400',
+    async (action) => {
+      for (const payload of [
+        {},
+        { ids: [] },
+        { ids: ['not-a-uuid'] },
+        { ids: Array.from({ length: 201 }, () => asset.id) },
+      ]) {
+        const response = await app.inject({
+          headers: assetHeaders(true),
+          method: 'POST',
+          url: `/api/v1/assets/${action}`,
+          payload,
+        });
+        expect(response.statusCode).toBe(400);
+        expect(response.json()).toEqual({
+          statusCode: 400,
+          message: 'Invalid request',
+          error: 'Bad Request',
+        });
+      }
+    },
+  );
+
+  it.each(['trash', 'restore', 'delete'])(
+    'requires authentication and CSRF for bulk %s',
+    async (action) => {
+      const unauthenticated = await app.inject({
+        method: 'POST',
+        url: `/api/v1/assets/${action}`,
+        payload: { ids: [asset.id] },
+      });
+      expect(unauthenticated.statusCode).toBe(401);
+
+      const noCsrf = await app.inject({
+        headers: assetHeaders(false),
+        method: 'POST',
+        url: `/api/v1/assets/${action}`,
+        payload: { ids: [asset.id] },
+      });
+      expect(noCsrf.statusCode).toBe(403);
+
+      const foreignOrigin = await app.inject({
+        headers: {
+          ...assetHeaders(false),
+          Origin: 'http://evil.example',
+          'X-CSRF-Token': assetActor.csrfToken.toString('base64url'),
+        },
+        method: 'POST',
+        url: `/api/v1/assets/${action}`,
+        payload: { ids: [asset.id] },
+      });
+      expect(foreignOrigin.statusCode).toBe(403);
+    },
+  );
 
   it('streams the original image', async () => {
     const response = await app.inject({
