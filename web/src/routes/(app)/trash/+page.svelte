@@ -4,15 +4,11 @@
 	import { onMount, tick } from 'svelte';
 	import {
 		ApiRequestError,
-		bulkDeleteAssets,
-		bulkRestoreAssets,
 		lifecycleEtag,
 		permanentlyDeleteAsset,
 		type ApiError,
 		type TrashPageItem
 	} from '#lib/api';
-	import BulkActionBar from '#lib/components/bulk/BulkActionBar.svelte';
-	import BulkDeleteDialog from '#lib/components/bulk/BulkDeleteDialog.svelte';
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
 	import GalleryGrid from '#lib/components/gallery/GalleryGrid.svelte';
 	import DeletePermanentlyDialog from '#lib/components/trash/DeletePermanentlyDialog.svelte';
@@ -21,7 +17,6 @@
 	import { toast } from '#lib/feedback/toast.svelte';
 	import { layout } from '#lib/gallery/layout.svelte';
 	import { neighborAssets } from '#lib/gallery/navigation';
-	import { createAssetSelection } from '#lib/gallery/selection.svelte';
 	import { session } from '#lib/session';
 	import { trash } from '#lib/trash/trash.svelte';
 
@@ -50,16 +45,6 @@
 	let deleteBusy = $state(false);
 	let deleteError = $state('');
 	let pendingNotice = $state(false);
-
-	const selection = createAssetSelection();
-	const orderedIds = $derived(trash.items.map((item) => item.id));
-	const allSelected = $derived(
-		orderedIds.length > 0 && orderedIds.every((id) => selection.has(id))
-	);
-	let bulkBusy = $state(false);
-	let bulkDeleteOpen = $state(false);
-	let bulkDeleteBusy = $state(false);
-	let bulkDeleteError = $state('');
 
 	let sentinel = $state<HTMLDivElement | null>(null);
 	let observer: IntersectionObserver | null = null;
@@ -139,150 +124,6 @@
 		const closingId = viewerAssetId;
 		viewerAssetId = null;
 		await focusAfterViewerClose(closingId);
-	}
-
-	function selectionNoun(count: number): string {
-		return count === 1 ? 'photo' : 'photos';
-	}
-
-	function toggleSelection(id: string, event: { shiftKey: boolean }): void {
-		selection.toggle(id, event.shiftKey, orderedIds);
-	}
-
-	function onSelectionKeydown(event: KeyboardEvent): void {
-		if (event.key !== 'Escape' || event.defaultPrevented) return;
-		// The Lightbox, the single-item dialog, and the bulk dialog own Escape
-		// first; only an unobstructed grid selection is cleared here.
-		if (viewerAssetId !== null || deleteTarget !== null || bulkDeleteOpen)
-			return;
-		if (event.target instanceof HTMLElement) {
-			const tag = event.target.tagName;
-			if (
-				tag === 'INPUT' ||
-				tag === 'TEXTAREA' ||
-				tag === 'SELECT' ||
-				event.target.isContentEditable
-			)
-				return;
-		}
-		if (selection.count === 0) return;
-		event.preventDefault();
-		selection.clear();
-	}
-
-	async function restoreSelection(): Promise<void> {
-		if (bulkBusy || bulkDeleteBusy || selection.count === 0) return;
-		const ids = [...selection.ids];
-		bulkBusy = true;
-
-		try {
-			const result = await bulkRestoreAssets(ids);
-			if (result.affectedCount > 0) {
-				trash.removeItems(result.affectedIds);
-				selection.clear();
-				toast.show({
-					title: `Restored ${result.affectedCount} ${selectionNoun(result.affectedCount)}`,
-					description: 'The photos are back in your library.',
-					variant: 'success',
-					duration: 4500
-				});
-			} else {
-				selection.retain(orderedIds);
-				toast.show({
-					title: 'Nothing was restored',
-					description:
-						'Those photos are no longer in Trash. Refresh and try again.',
-					variant: 'info',
-					duration: 4500
-				});
-				void trash.reload();
-			}
-		} catch (caught) {
-			const api = errorOf(caught);
-			if (api.status === 401) {
-				session.expire();
-				return;
-			}
-			toast.show({
-				title: 'Could not restore photos',
-				description:
-					api.status === 0
-						? 'Could not confirm the restore. Refresh Trash before trying again.'
-						: api.message,
-				variant: 'error',
-				duration: 0
-			});
-		} finally {
-			bulkBusy = false;
-		}
-	}
-
-	function openBulkDelete(): void {
-		if (bulkBusy || bulkDeleteBusy || selection.count === 0) return;
-		bulkDeleteError = '';
-		bulkDeleteOpen = true;
-	}
-
-	function cancelBulkDelete(): void {
-		if (bulkDeleteBusy) return;
-		bulkDeleteOpen = false;
-		bulkDeleteError = '';
-	}
-
-	async function confirmBulkDelete(): Promise<void> {
-		if (!bulkDeleteOpen || bulkDeleteBusy || selection.count === 0) return;
-		const ids = [...selection.ids];
-		bulkDeleteBusy = true;
-		bulkDeleteError = '';
-
-		try {
-			const result = await bulkDeleteAssets(ids);
-			bulkDeleteOpen = false;
-
-			if (result.affectedCount > 0) {
-				trash.removeItems(result.affectedIds);
-				selection.clear();
-				toast.show({
-					title: `Permanently deleted ${result.affectedCount} ${selectionNoun(result.affectedCount)}`,
-					description: 'This cannot be undone.',
-					variant: 'success',
-					duration: 4500
-				});
-			} else {
-				selection.retain(orderedIds);
-				toast.show({
-					title: 'Nothing was deleted',
-					description:
-						'Those photos are no longer in Trash. Refresh and try again.',
-					variant: 'info',
-					duration: 4500
-				});
-				void trash.reload();
-			}
-
-			if (
-				viewerAssetId &&
-				!trash.items.some((item) => item.id === viewerAssetId)
-			) {
-				viewerAssetId = null;
-				await focusStateHeading();
-			}
-		} catch (caught) {
-			const api = errorOf(caught);
-			if (api.status === 401) {
-				bulkDeleteOpen = false;
-				session.expire();
-				return;
-			}
-			if (api.status === 0) {
-				bulkDeleteError =
-					'We could not confirm whether the photos were deleted. Refresh Trash before trying again.';
-				return;
-			}
-			bulkDeleteError = api.message;
-		} finally {
-			bulkDeleteBusy = false;
-		}
 	}
 
 	function openDelete(item: TrashPageItem): void {
@@ -479,8 +320,6 @@
 
 <svelte:head><title>Trash · Saefr</title></svelte:head>
 
-<svelte:window onkeydown={onSelectionKeydown} />
-
 <div inert={viewerAssetId !== null}>
 	<GalleryShell
 		title="Trash"
@@ -543,13 +382,7 @@
 			<div class="trash-grid-region" bind:this={grid}>
 				<GalleryGrid items={trash.items} mode={layout.preference}>
 					{#snippet children(item: TrashPageItem)}
-						<TrashTile
-							{item}
-							onopen={openViewer}
-							selected={selection.has(item.id)}
-							selectionActive={selection.count > 0}
-							onselect={(event) => toggleSelection(item.id, event)}
-						/>
+						<TrashTile {item} onopen={openViewer} />
 					{/snippet}
 				</GalleryGrid>
 			</div>
@@ -584,19 +417,6 @@
 				{/if}
 			</div>
 		{/if}
-
-		{#if selection.count > 0}
-			<BulkActionBar
-				mode="trash"
-				count={selection.count}
-				{allSelected}
-				busy={bulkBusy || bulkDeleteBusy}
-				onSelectAll={() => selection.selectAll(orderedIds)}
-				onClear={() => selection.clear()}
-				onRestore={() => void restoreSelection()}
-				onDelete={openBulkDelete}
-			/>
-		{/if}
 	</GalleryShell>
 </div>
 
@@ -618,16 +438,6 @@
 		error={deleteError}
 		onCancel={cancelDelete}
 		onConfirm={() => void confirmDelete()}
-	/>
-{/if}
-
-{#if bulkDeleteOpen}
-	<BulkDeleteDialog
-		count={selection.count}
-		busy={bulkDeleteBusy}
-		error={bulkDeleteError}
-		onCancel={cancelBulkDelete}
-		onConfirm={() => void confirmBulkDelete()}
 	/>
 {/if}
 
