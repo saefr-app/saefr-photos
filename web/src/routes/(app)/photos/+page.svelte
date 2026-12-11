@@ -4,14 +4,23 @@
 	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import IconUpload from '@tabler/icons-svelte/icons/upload';
 	import { onMount, tick } from 'svelte';
-	import type { AssetPageItem } from '#lib/api';
+	import {
+		ApiRequestError,
+		bulkRestoreAssets,
+		bulkTrashAssets,
+		type ApiError,
+		type AssetPageItem
+	} from '#lib/api';
+	import BulkActionBar from '#lib/components/bulk/BulkActionBar.svelte';
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
 	import GalleryGrid from '#lib/components/gallery/GalleryGrid.svelte';
 	import PhotoTile from '#lib/components/gallery/PhotoTile.svelte';
 	import TimelineScrubber from '#lib/components/gallery/TimelineScrubber.svelte';
+	import { toast } from '#lib/feedback/toast.svelte';
 	import { gallery } from '#lib/gallery/gallery.svelte';
 	import { gridDensity } from '#lib/gallery/grid-density.svelte';
 	import { layout } from '#lib/gallery/layout.svelte';
+	import { createAssetSelection } from '#lib/gallery/selection.svelte';
 	import { timelineGrouping } from '#lib/gallery/timeline-grouping.svelte';
 	import { groupAssetsByTimeline } from '#lib/gallery/timeline-groups';
 	import { session } from '#lib/session';
@@ -20,6 +29,12 @@
 	const groups = $derived(
 		groupAssetsByTimeline(gallery.items, timelineGrouping.preference)
 	);
+	const selection = createAssetSelection();
+	const orderedIds = $derived(groups.flatMap((group) => group.items.map((item) => item.id)));
+	const allSelected = $derived(
+		orderedIds.length > 0 && orderedIds.every((id) => selection.has(id))
+	);
+	let bulkBusy = $state(false);
 	let pinnedLabel = $state<string | null>(null);
 	const assetsAvailable = $derived.by(() => {
 		const state = session.state;
@@ -155,6 +170,117 @@
 		tile?.focus({ preventScroll: true });
 	}
 
+	function errorOf(caught: unknown): ApiError {
+		if (caught instanceof ApiRequestError) return caught.api;
+		return {
+			status: 0,
+			message: 'Something went wrong. Try again in a moment.',
+			kind: 'network'
+		};
+	}
+
+	function selectionNoun(count: number): string {
+		return count === 1 ? 'photo' : 'photos';
+	}
+
+	function toggleSelection(id: string, event: { shiftKey: boolean }): void {
+		selection.toggle(id, event.shiftKey, orderedIds);
+	}
+
+	function onSelectionKeydown(event: KeyboardEvent): void {
+		if (event.key !== 'Escape' || event.defaultPrevented) return;
+		if (event.target instanceof HTMLElement) {
+			const tag = event.target.tagName;
+			if (
+				tag === 'INPUT' ||
+				tag === 'TEXTAREA' ||
+				tag === 'SELECT' ||
+				event.target.isContentEditable
+			)
+				return;
+		}
+		if (selection.count === 0) return;
+		event.preventDefault();
+		selection.clear();
+	}
+
+	async function undoBulkTrash(ids: string[]): Promise<void> {
+		try {
+			const result = await bulkRestoreAssets(ids);
+			toast.show({
+				title: `Restored ${result.affectedCount} ${selectionNoun(result.affectedCount)}`,
+				description: 'The photos are back in your library.',
+				variant: 'success',
+				duration: 4500
+			});
+			void gallery.reload();
+		} catch (caught) {
+			const api = errorOf(caught);
+			if (api.status === 401) {
+				session.expire();
+				return;
+			}
+			toast.show({
+				title: 'Could not restore photos',
+				description:
+					api.status === 0
+						? 'Could not confirm the restore. Check Trash before trying again.'
+						: api.message,
+				variant: 'error',
+				duration: 0
+			});
+		}
+	}
+
+	async function moveSelectionToTrash(): Promise<void> {
+		if (bulkBusy || selection.count === 0) return;
+		const ids = [...selection.ids];
+		bulkBusy = true;
+
+		try {
+			const result = await bulkTrashAssets(ids);
+			if (result.affectedCount > 0) {
+				gallery.removeItems(result.affectedIds);
+				selection.clear();
+				toast.show({
+					title: `Moved ${result.affectedCount} ${selectionNoun(result.affectedCount)} to Trash`,
+					description: 'You can undo this from this notification.',
+					actionLabel: 'Undo',
+					onAction: () => void undoBulkTrash(result.affectedIds),
+					variant: 'success',
+					duration: 6500
+				});
+			} else {
+				selection.retain(orderedIds);
+				toast.show({
+					title: 'Nothing was moved',
+					description:
+						'Those photos are no longer available in this view. Refresh and try again.',
+					variant: 'info',
+					duration: 4500
+				});
+				void gallery.reload();
+			}
+		} catch (caught) {
+			const api = errorOf(caught);
+			if (api.status === 401) {
+				session.expire();
+				return;
+			}
+			toast.show({
+				title: 'Could not move photos to Trash',
+				description:
+					api.status === 0
+						? 'Could not confirm the move. Refresh before trying again.'
+						: api.message,
+				variant: 'error',
+				duration: 0
+			});
+		} finally {
+			bulkBusy = false;
+		}
+	}
+
 	onMount(() => {
 		if (!assetsAvailable) return;
 
@@ -256,6 +382,7 @@
 <svelte:head><title>Photos · Saefr</title></svelte:head>
 
 <svelte:window
+	onkeydown={onSelectionKeydown}
 	ondragstart={onDragStart}
 	ondragend={onDragEnd}
 	ondragenter={onDragEnter}
@@ -338,7 +465,12 @@
 				<h2 id={`group-${group.key}`}>{group.label}</h2>
 				<GalleryGrid items={group.items} mode={layout.preference}>
 					{#snippet children(item: AssetPageItem)}
-						<PhotoTile {item} />
+						<PhotoTile
+							{item}
+							selected={selection.has(item.id)}
+							selectionActive={selection.count > 0}
+							onselect={(event) => toggleSelection(item.id, event)}
+						/>
 					{/snippet}
 				</GalleryGrid>
 			</section>
@@ -383,6 +515,18 @@
 				<span>JPEG, PNG or WebP · up to 20 MiB</span>
 			</div>
 		</div>
+	{/if}
+
+	{#if selection.count > 0}
+		<BulkActionBar
+			mode="photos"
+			count={selection.count}
+			{allSelected}
+			busy={bulkBusy}
+			onSelectAll={() => selection.selectAll(orderedIds)}
+			onClear={() => selection.clear()}
+			onTrash={() => void moveSelectionToTrash()}
+		/>
 	{/if}
 </GalleryShell>
 
