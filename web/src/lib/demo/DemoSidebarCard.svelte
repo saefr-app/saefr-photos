@@ -32,15 +32,13 @@
 
 <style>
 	.demo-sidebar-card {
-		/* Soft tint of the Upload primary blue (~10% light / ~13% dark) with a
-		   crisp ~20% border so the card reads distinctly against the sidebar
-		   in both themes, while Upload stays the only solid blue element. */
-		border: 1px solid color-mix(in oklab, var(--upload-bg) 20%, transparent);
-		background: color-mix(in oklab, var(--upload-bg) 10%, transparent);
+		/* Solid surfaces matching the account card below: pure white in
+		   light mode, #38393a in dark mode. No border in either theme. */
+		border: 0;
+		background: #ffffff;
 	}
 
 	:global(.dark) .demo-sidebar-card {
-		border-color: color-mix(in oklab, var(--upload-bg) 22%, transparent);
-		background: color-mix(in oklab, var(--upload-bg) 13%, transparent);
+		background: #38393a;
 	}
 </style>
