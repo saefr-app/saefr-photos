@@ -45,3 +45,28 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
+      - name: Verify prod build excludes demo code
+        run: |
+          set -eu
+          build_dir="${{ github.workspace }}/web/build"
+          if [ -e "$build_dir/_redirects" ]; then
+            echo "::error::Production build must not contain web/build/_redirects"
+            exit 1
+          fi
+          leaked="$(grep -R -F -e 'DEMO MODE' -e 'Changes reset on reload' -e 'Sign in as Demo User' -e 'demo-media.saefr.app' "$build_dir" || true)"
+          if [ -n "$leaked" ]; then
+            echo "::error::Production build contains leaked demo strings:"
+            echo "$leaked"
+            exit 1
+          fi
+          echo "Production build is clean of demo code."
+      - name: Build demo bundle
+        run: |
+          set -eu
+          npm run build:demo
+          build_dir="${{ github.workspace }}/web/build"
+          if [ ! -f "$build_dir/_redirects" ]; then
+            echo "::error::Demo build is missing web/build/_redirects"
+            exit 1
+          fi
+          grep -Fx '/* /index.html 200' "$build_dir/_redirects"

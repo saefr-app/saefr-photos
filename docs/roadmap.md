@@ -21,7 +21,7 @@ The complete self-hosted foundation: reliable media ingestion, rich EXIF metadat
 - **Trash & recovery lifecycle:** Single-item Move to Trash, Undo, Restore, and journal-gated Permanent Delete with storage reclamation.
 - **Security & account controls:** HTTPS-first session cookie auth, Origin/CSRF protection, strict owner-scoped asset isolation, and Account/Administration settings.
 - **Themes & responsive UI:** Device-saved Auto, Light, and Dark modes inside a clean, mobile-friendly workspace shell.
-- **Self-hosted stack & live demo:** Docker Compose stack powered by TypeScript, PostgreSQL 18, Redis, and BullMQ, with a public preview planned at demo.saefr.app.
+- **Self-hosted stack & live demo:** Docker Compose stack powered by TypeScript, PostgreSQL 18, Redis, and BullMQ, with a live interactive preview available at demo.saefr.app.
 
 ## Saefr Photos Beta
 

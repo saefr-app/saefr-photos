@@ -178,3 +178,10 @@ jobs:
             --data "$payload" \
             "https://api.github.com/repos/saefr-app/saefr-website/dispatches"
           echo "Dispatched photos-docs-updated (ref=$GITHUB_REF_NAME sha=$GITHUB_SHA) to saefr-app/saefr-website"
+
+  deploy-demo:
+    needs: [verify-release, publish-release]
+    uses: ./.github/workflows/deploy-demo.yml
+    with:
+      ref: '${{ github.ref_name }}'
+    secrets: inherit

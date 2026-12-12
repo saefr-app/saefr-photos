@@ -1,0 +1,56 @@
+name: Deploy Demo (Cloudflare Pages)
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: "Git ref to build and deploy"
+        required: false
+        type: string
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git ref to build and deploy"
+        required: false
+        default: "main"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: true
+
+jobs:
+  deploy-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+          cache-dependency-path: "web/package-lock.json"
+      - name: Install dependencies
+        run: npm --prefix web ci
+      - name: Build demo bundle
+        run: npm --prefix web run build:demo
+      - name: Verify demo redirects
+        run: |
+          set -eu
+          if [ ! -f web/build/_redirects ]; then
+            echo "::error::Demo build is missing web/build/_redirects"
+            exit 1
+          fi
+          grep -Fx '/* /index.html 200' web/build/_redirects
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy web/build --project-name=saefr-photos-demo --branch=main --commit-dirty=true
