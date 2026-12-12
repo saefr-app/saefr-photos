@@ -1,0 +1,40 @@
+services:
+  database:
+    image: postgres:18
+    container_name: saefr-photos-db
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - saefr_photos_db_data:/var/lib/postgresql
+
+  redis:
+    image: redis:7.4
+    container_name: saefr-photos-redis
+
+    # Local-only Redis for upcoming BullMQ queues. Require an explicit password
+    # so an accidentally exposed port cannot be used unauthenticated.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - "${SAEFR_REDIS_PASSWORD:?Set SAEFR_REDIS_PASSWORD in .env}"
+
+    ports:
+      - "127.0.0.1:6379:6379"
+
+    volumes:
+      - saefr_photos_redis_data:/data
+
+volumes:
+  saefr_photos_db_data:
+  saefr_photos_redis_data:

@@ -1,0 +1,35 @@
+name: Native ext4 Storage Certification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-ext4-storage-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  native-ext4:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Build observer and run disposable ext4 checks
+        working-directory: server
+        env:
+          EXPECTED_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+          EXPECTED_RUNNER_OS: ${{ runner.os }}
+        run: |
+          npm ci
+          npm run build
+          bash test/native-ext4-certification.sh

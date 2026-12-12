@@ -1,0 +1,108 @@
+name: Docker CI
+
+# Verification only: images are built but never pushed. Publishing to GHCR
+# is a separate release workflow and deliberately not part of this file.
+# No top-level paths: filter, so this can serve as a required status check
+# without hanging on PRs that touch no Docker files.
+on:
+  push:
+    branches: [main, integration]
+  pull_request:
+    branches: [main, integration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  compose-config-and-shell:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate Compose configuration
+        run: |
+          docker compose -f docker/compose.yml --env-file docker/.env.example config > /dev/null
+          docker compose -f docker/compose.yml -f docker/compose.build.yml --env-file docker/.env.example config > /dev/null
+      - name: Check shell script syntax
+        run: sh -n docker/*.sh
+      - name: Verify shell scripts are executable
+        run: |
+          for script in docker/saefr-entrypoint.sh docker/saefr-worker-entrypoint.sh docker/saefr-setup.sh docker/saefr-migrate.sh; do
+            if [ ! -x "$script" ]; then
+              echo "::error::$script is not executable"
+              exit 1
+            fi
+          done
+      - name: Shellcheck shell scripts
+        run: shellcheck docker/*.sh
+
+  build-server-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - name: Build server image (verification only, nothing pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/Dockerfile
+          push: false
+          load: true
+          tags: saefr-photos-server:ci
+          cache-from: type=gha,scope=server
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=server' || '' }}
+
+  build-web-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - name: Build web image (verification only, nothing pushed)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
+          push: false
+          load: true
+          tags: saefr-photos-web:ci
+          cache-from: type=gha,scope=web
+          cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=web' || '' }}
+
+  # Single aggregator so branch protection can require one stable check
+  # name ("Docker CI / docker-ci") instead of the three parallel jobs.
+  docker-ci:
+    if: always()
+    needs:
+      - compose-config-and-shell
+      - build-server-image
+      - build-web-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all required jobs succeeded
+        env:
+          COMPOSE_RESULT: ${{ needs.compose-config-and-shell.result }}
+          SERVER_IMAGE_RESULT: ${{ needs.build-server-image.result }}
+          WEB_IMAGE_RESULT: ${{ needs.build-web-image.result }}
+        run: |
+          failed=0
+          for result in "$COMPOSE_RESULT" "$SERVER_IMAGE_RESULT" "$WEB_IMAGE_RESULT"; do
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "::error::A required job ended with result: $result"
+              failed=1
+            fi
+          done
+          exit "$failed"

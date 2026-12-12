@@ -1,0 +1,54 @@
+name: Notify Website Docs Sync
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "docker/**"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Ref to report to saefr-website (default: main)"
+        required: false
+        default: "main"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check website dispatch token is configured
+        env:
+          WEBSITE_DISPATCH_TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$WEBSITE_DISPATCH_TOKEN" ]; then
+            echo "::error::WEBSITE_DISPATCH_TOKEN secret is not configured."
+            echo "Add a WEBSITE_DISPATCH_TOKEN secret to this repository: a token authorized to send repository_dispatch events to saefr-app/saefr-website (for example a fine-grained PAT scoped to that repository with the permissions needed to dispatch events)."
+            echo "Until it is set, docs/docker changes on main and releases will not trigger a website sync."
+            exit 1
+          fi
+      - name: Dispatch photos-docs-updated to saefr-website
+        env:
+          WEBSITE_DISPATCH_TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+          DISPATCH_REF: ${{ github.event.release.tag_name || inputs.ref || 'main' }}
+          DISPATCH_SHA: ${{ github.sha }}
+        run: |
+          payload=$(jq -cn \
+            --arg ref "$DISPATCH_REF" \
+            --arg sha "$DISPATCH_SHA" \
+            '{event_type: "photos-docs-updated", client_payload: {ref: $ref, sha: $sha}}')
+          curl --fail-with-body --silent --show-error --location \
+            --request POST \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $WEBSITE_DISPATCH_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --data "$payload" \
+            "https://api.github.com/repos/saefr-app/saefr-website/dispatches"
+          echo "Dispatched photos-docs-updated (ref=$DISPATCH_REF sha=$DISPATCH_SHA) to saefr-app/saefr-website"

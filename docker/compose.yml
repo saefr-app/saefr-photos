@@ -1,0 +1,260 @@
+# Saefr Photos — single-host, Immich-style Docker Compose stack.
+#
+# Standalone usage (no git clone): download this file as `docker-compose.yml`
+# and `docker/.env.example` as `.env` into an empty directory, edit `.env`, then:
+#
+#   docker compose run --rm setup
+#   docker compose up -d
+#
+# To build images from source instead of pulling GHCR images, add the local
+# override (see docker/compose.build.yml in the repository):
+#
+#   docker compose -f docker/compose.yml -f docker/compose.build.yml build
+#
+# Only `web` publishes host ports. `database`, `redis` and `server` stay on
+# internal networks. No container_name is fixed, so this stack can coexist with
+# the root developer compose.yml.
+
+name: saefr-photos
+
+services:
+  database:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in docker/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in docker/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/.env}
+    volumes:
+      - db_data:/var/lib/postgresql
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    image: redis:7.4
+    restart: unless-stopped
+    environment:
+      SAEFR_REDIS_PASSWORD: ${SAEFR_REDIS_PASSWORD:?set SAEFR_REDIS_PASSWORD in docker/.env}
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - ${SAEFR_REDIS_PASSWORD:?set SAEFR_REDIS_PASSWORD in docker/.env}
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+    healthcheck:
+      test:
+        ["CMD-SHELL", 'REDISCLI_AUTH="$$SAEFR_REDIS_PASSWORD" redis-cli -h 127.0.0.1 -p 6379 ping | grep -q PONG']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  server:
+    image: ghcr.io/saefr-app/saefr-photos-server:${SAEFR_VERSION:-v0.1.0-alpha}
+    restart: unless-stopped
+    user: "${SAEFR_UID:-1000}:${SAEFR_GID:-1000}"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: "3000"
+      APP_ORIGIN: ${APP_ORIGIN:?set APP_ORIGIN in docker/.env (exact https origin)}
+      TRUST_PROXY: loopback,uniquelocal
+      POSTGRES_HOST: database
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in docker/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in docker/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/.env}
+      STORAGE_ROOT: /var/lib/saefr/storage
+      STORAGE_ORIGINALS_PROFILE: linux-ext4-v1
+      STORAGE_THUMBNAILS_PROFILE: linux-ext4-v1
+      SAEFR_REDIS_HOST: redis
+      SAEFR_REDIS_PORT: "6379"
+      SAEFR_REDIS_PASSWORD: ${SAEFR_REDIS_PASSWORD:?set SAEFR_REDIS_PASSWORD in docker/.env}
+      SAEFR_REDIS_TLS: "false"
+      SAEFR_REDIS_PREFIX: "saefr:alpha"
+      # Redis and PostgreSQL are reachable only on the internal network.
+      SAEFR_REDIS_INTERNAL_PLAINTEXT: "true"
+    volumes:
+      - "${SAEFR_STORAGE_ROOT:?set SAEFR_STORAGE_ROOT in docker/.env}:/var/lib/saefr/storage:${SAEFR_STORAGE_MOUNT_OPTS:-rw}"
+      - config:/config
+    networks:
+      - internal
+      - edge
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  worker:
+    image: ghcr.io/saefr-app/saefr-photos-server:${SAEFR_VERSION:-v0.1.0-alpha}
+    restart: unless-stopped
+    user: "${SAEFR_UID:-1000}:${SAEFR_GID:-1000}"
+    entrypoint:
+      ["/usr/bin/tini", "--", "/usr/local/bin/saefr-worker-entrypoint.sh"]
+    environment:
+      NODE_ENV: production
+      POSTGRES_HOST: database
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in docker/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in docker/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/.env}
+      STORAGE_ROOT: /var/lib/saefr/storage
+      STORAGE_ORIGINALS_PROFILE: linux-ext4-v1
+      STORAGE_THUMBNAILS_PROFILE: linux-ext4-v1
+      SAEFR_REDIS_HOST: redis
+      SAEFR_REDIS_PORT: "6379"
+      SAEFR_REDIS_PASSWORD: ${SAEFR_REDIS_PASSWORD:?set SAEFR_REDIS_PASSWORD in docker/.env}
+      SAEFR_REDIS_TLS: "false"
+      SAEFR_REDIS_PREFIX: "saefr:alpha"
+      SAEFR_REDIS_INTERNAL_PLAINTEXT: "true"
+      SAEFR_METADATA_ENABLED: ${SAEFR_METADATA_ENABLED:-true}
+      SAEFR_METADATA_CONCURRENCY: "2"
+      SAEFR_METADATA_HEARTBEAT_PATH: /tmp/metadata-worker.heartbeat
+    volumes:
+      # Originals are read-only in the worker; extraction never mutates media.
+      - "${SAEFR_STORAGE_ROOT:?set SAEFR_STORAGE_ROOT in docker/.env}:/var/lib/saefr/storage:ro"
+      - config:/config:ro
+    networks:
+      - internal
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          const fs=require('node:fs');
+          try{const s=fs.statSync(process.env.SAEFR_METADATA_HEARTBEAT_PATH);
+          process.exit(Date.now()-s.mtimeMs<60000?0:1)}catch{process.exit(1)}
+      interval: 15s
+      timeout: 5s
+      retries: 4
+      start_period: 30s
+
+  web:
+    image: ghcr.io/saefr-app/saefr-photos-web:${SAEFR_VERSION:-v0.1.0-alpha}
+    restart: unless-stopped
+    environment:
+      SAEFR_SITE_ADDRESS: ${SAEFR_SITE_ADDRESS:-https://localhost}
+      # Empty value is intentional for public ACME: ${VAR-default} keeps an
+      # explicitly blank value instead of falling back to internal TLS.
+      SAEFR_TLS_DIRECTIVE: ${SAEFR_TLS_DIRECTIVE-tls internal}
+    ports:
+      - "${SAEFR_HTTP_PORT:-8080}:80"
+      - "${SAEFR_HTTPS_PORT:-8443}:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+    depends_on:
+      server:
+        condition: service_healthy
+
+  setup:
+    profiles: ["setup"]
+    image: ghcr.io/saefr-app/saefr-photos-server:${SAEFR_VERSION:-v0.1.0-alpha}
+    entrypoint: ["/usr/bin/tini", "--", "/usr/local/bin/saefr-setup.sh"]
+    stdin_open: true
+    tty: true
+    user: "${SAEFR_UID:-1000}:${SAEFR_GID:-1000}"
+    environment:
+      POSTGRES_HOST: database
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in docker/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in docker/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/.env}
+      STORAGE_ROOT: /var/lib/saefr/storage
+      SAEFR_ADMIN_USERNAME: ${SAEFR_ADMIN_USERNAME:-admin}
+      SAEFR_UID: ${SAEFR_UID:-1000}
+      SAEFR_GID: ${SAEFR_GID:-1000}
+    volumes:
+      - "${SAEFR_STORAGE_ROOT:?set SAEFR_STORAGE_ROOT in docker/.env}:/var/lib/saefr/storage:${SAEFR_STORAGE_MOUNT_OPTS:-rw}"
+      - config:/config
+    networks:
+      - internal
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      database:
+        condition: service_healthy
+
+  migrate:
+    profiles: ["migrate"]
+    image: ghcr.io/saefr-app/saefr-photos-server:${SAEFR_VERSION:-v0.1.0-alpha}
+    entrypoint: ["/usr/bin/tini", "--", "/usr/local/bin/saefr-migrate.sh"]
+    user: "${SAEFR_UID:-1000}:${SAEFR_GID:-1000}"
+    environment:
+      POSTGRES_HOST: database
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in docker/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in docker/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in docker/.env}
+    networks:
+      - internal
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    depends_on:
+      database:
+        condition: service_healthy
+
+networks:
+  # No route to or from the host/internet for data services.
+  internal:
+    internal: true
+  edge:
+
+volumes:
+  db_data:
+  redis_data:
+  config:
+  caddy_data:
+  caddy_config:

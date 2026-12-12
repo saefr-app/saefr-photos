@@ -1,0 +1,379 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *, [data-theme='dark'] *));
+
+/*
+ * Achromatic Neutral Recessed Shell + Elevated Inset Canvas + single cobalt accent (`--primary`).
+ * Modeled after Panelo UI Inset App Shell. `app.html` applies `.dark` and `data-theme` before paint.
+ */
+:root,
+[data-theme='light'] {
+	color-scheme: light;
+	--radius: 0.5rem;
+
+	--background: oklch(1 0 0);
+	--foreground: oklch(0.145 0 0);
+	--card: oklch(1 0 0);
+	--card-foreground: oklch(0.145 0 0);
+	--popover: oklch(1 0 0);
+	--popover-foreground: oklch(0.145 0 0);
+	--primary: #3b5f95;
+	--primary-foreground: #ffffff;
+	--upload-bg: #5b8fdf;
+	--upload-fg: #ffffff;
+	--upload-hover-bg: #4a7fd0;
+	--secondary: oklch(0.946 0.002 68);
+	--secondary-foreground: oklch(0.205 0 0);
+	--muted: oklch(0.946 0.002 68);
+	--muted-foreground: oklch(0.49 0 0);
+	--accent: oklch(0.934 0.002 68);
+	--accent-foreground: oklch(0.145 0 0);
+	--destructive: oklch(0.577 0.245 27.325);
+	--destructive-foreground: oklch(0.985 0 0);
+	--border: oklch(0.892 0.002 68);
+	--input: oklch(0.892 0.002 68);
+	--ring: #3b5f95;
+
+	/* Recessed outer frame & navigation rail (#eeedec in light mode) */
+	--sidebar: oklch(0.946 0.002 68);
+	--sidebar-foreground: oklch(0.24 0 0);
+	--sidebar-primary: var(--primary);
+	--sidebar-primary-foreground: var(--primary-foreground);
+	--sidebar-accent: oklch(0.985 0 0);
+	--sidebar-accent-foreground: oklch(0.145 0 0);
+	--sidebar-border: oklch(0.865 0.002 68);
+	--sidebar-ring: var(--ring);
+
+	/* Panelo UI semantic status & hairline tokens */
+	--success: oklch(0.52 0.13 150);
+	--success-solid: oklch(0.53 0.15 150);
+	--success-foreground: oklch(0.985 0 0);
+	--warning: oklch(0.55 0.12 75);
+	--warning-solid: oklch(0.76 0.15 75);
+	--warning-foreground: oklch(0.25 0.04 75);
+	--info: oklch(0.52 0.15 245);
+	--info-solid: oklch(0.52 0.16 245);
+	--info-foreground: oklch(0.985 0 0);
+	--hairline: oklch(0.145 0 0 / 0.08);
+
+	/* Semantic surface & media overlays */
+	--bg-window: var(--sidebar);
+	--bg-panel: var(--background);
+	--bg-popover: var(--popover);
+	--bg-raised: var(--muted);
+	--border-strong: oklch(0.82 0.002 68);
+	--hover: oklch(0.145 0 0 / 0.05);
+	--active: var(--accent);
+	--text: var(--foreground);
+	--text-2: oklch(0.36 0 0);
+	--text-3: var(--muted-foreground);
+	--date-text: var(--foreground);
+	--nav-fg: var(--muted-foreground);
+	--nav-hover-bg: var(--sidebar-accent);
+	--nav-active-bg: var(--background);
+	--nav-active-fg: var(--foreground);
+	--accent-hover: #325180;
+	--accent-fg: var(--primary);
+	--accent-subtle: color-mix(in oklab, var(--primary) 12%, transparent);
+	--on-accent: var(--primary-foreground);
+	--danger: var(--destructive);
+	--shadow-popover: 0 8px 24px oklch(0 0 0 / 0.1), 0 1px 3px oklch(0 0 0 / 0.06);
+	--shadow-dialog: 0 18px 50px oklch(0 0 0 / 0.16);
+	--scrim: oklch(0 0 0 / 0.45);
+	--drop-overlay: var(--background);
+	--tile-hover-scrim: oklch(0 0 0 / 0.12);
+	--scrollbar-thumb: oklch(0.145 0 0 / 0.2);
+	--scrollbar-thumb-hover: oklch(0.145 0 0 / 0.34);
+	--tooltip-surface: var(--foreground);
+	--tooltip-ink: var(--background);
+
+	/* Dark-locked theater lightbox tokens */
+	--bg-viewer: #09090b;
+	--viewer-text: #fafafa;
+	--viewer-text-2: rgba(250, 250, 250, 0.78);
+	--viewer-control: rgba(9, 9, 11, 0.65);
+	--viewer-control-hover: rgba(255, 255, 255, 0.14);
+	--viewer-scrim-gradient: linear-gradient(
+		to bottom,
+		rgba(9, 9, 11, 0.78) 0%,
+		rgba(9, 9, 11, 0.36) 55%,
+		rgba(9, 9, 11, 0) 100%
+	);
+}
+
+.dark,
+[data-theme='dark'] {
+	color-scheme: dark;
+
+	--background: oklch(0.2 0 0);
+	--foreground: oklch(0.985 0 0);
+	--card: oklch(0.248 0 0);
+	--card-foreground: oklch(0.985 0 0);
+	--popover: oklch(0.248 0 0);
+	--popover-foreground: oklch(0.985 0 0);
+	--primary: #4d76ad;
+	--primary-foreground: #ffffff;
+	--upload-bg: #174f68;
+	--upload-fg: #c2e7ff;
+	--upload-hover-bg: #205d78;
+	--secondary: oklch(0.285 0 0);
+	--secondary-foreground: oklch(0.985 0 0);
+	--muted: oklch(0.285 0 0);
+	--muted-foreground: oklch(0.68 0 0);
+	--accent: oklch(0.29 0 0);
+	--accent-foreground: oklch(0.985 0 0);
+	--destructive: oklch(0.637 0.237 25.331);
+	--destructive-foreground: oklch(0.985 0 0);
+	--border: oklch(0.32 0 0);
+	--input: oklch(0.32 0 0);
+	--ring: #4d76ad;
+
+	--sidebar: oklch(0.248 0 0);
+	--sidebar-foreground: oklch(0.88 0 0);
+	--sidebar-primary: var(--primary);
+	--sidebar-primary-foreground: var(--primary-foreground);
+	--sidebar-accent: oklch(0.295 0 0);
+	--sidebar-accent-foreground: oklch(0.985 0 0);
+	--sidebar-border: oklch(0.32 0 0);
+	--sidebar-ring: var(--ring);
+
+	--success: oklch(0.78 0.15 152);
+	--success-solid: oklch(0.53 0.14 152);
+	--success-foreground: oklch(0.985 0 0);
+	--warning: oklch(0.82 0.14 80);
+	--warning-solid: oklch(0.75 0.15 78);
+	--warning-foreground: oklch(0.22 0.04 75);
+	--info: oklch(0.78 0.11 240);
+	--info-solid: oklch(0.52 0.16 245);
+	--info-foreground: oklch(0.985 0 0);
+	--hairline: oklch(1 0 0 / 0.08);
+
+	--bg-window: var(--sidebar);
+	--bg-panel: var(--background);
+	--bg-popover: var(--popover);
+	--bg-raised: var(--muted);
+	--border-strong: oklch(0.38 0 0);
+	--hover: oklch(0.985 0 0 / 0.06);
+	--active: var(--accent);
+	--text: var(--foreground);
+	--text-2: oklch(0.82 0 0);
+	--text-3: var(--muted-foreground);
+	--date-text: var(--foreground);
+	--nav-fg: var(--muted-foreground);
+	--nav-hover-bg: var(--sidebar-accent);
+	--nav-active-bg: #37393b;
+	--nav-active-fg: var(--foreground);
+	--accent-hover: #5d84b8;
+	--accent-fg: var(--primary);
+	--accent-subtle: color-mix(in oklab, var(--primary) 16%, transparent);
+	--on-accent: var(--primary-foreground);
+	--danger: var(--destructive);
+	--shadow-popover: 0 12px 32px oklch(0 0 0 / 0.45), 0 2px 6px oklch(0 0 0 / 0.25);
+	--shadow-dialog: 0 18px 50px oklch(0 0 0 / 0.65);
+	--scrim: oklch(0 0 0 / 0.62);
+	--drop-overlay: var(--background);
+	--tile-hover-scrim: oklch(0 0 0 / 0.16);
+	--scrollbar-thumb: oklch(0.985 0 0 / 0.2);
+	--scrollbar-thumb-hover: oklch(0.985 0 0 / 0.32);
+	--tooltip-surface: var(--foreground);
+	--tooltip-ink: var(--background);
+
+	--bg-viewer: #09090b;
+	--viewer-text: #fafafa;
+	--viewer-text-2: rgba(250, 250, 250, 0.78);
+	--viewer-control: rgba(9, 9, 11, 0.65);
+	--viewer-control-hover: rgba(255, 255, 255, 0.14);
+	--viewer-scrim-gradient: linear-gradient(
+		to bottom,
+		rgba(9, 9, 11, 0.78) 0%,
+		rgba(9, 9, 11, 0.36) 55%,
+		rgba(9, 9, 11, 0) 100%
+	);
+}
+
+:root {
+	--ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+	--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+	--duration-fast: 140ms;
+	--duration-ui: 180ms;
+	--duration-panel: 240ms;
+	--r-xs: 4px;
+	--r-sm: 6px;
+	--r-md: 8px;
+	--r-lg: 12px;
+	--r-xl: 14px;
+	--r-full: 999px;
+	--font-family: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+	--font-regular: 400;
+	--font-medium: 500;
+	--font-semibold: 600;
+	--font-bold: 700;
+	--text-page-title: 32px;
+	--text-section-title: 26px;
+	--text-subsection-title: 21px;
+	--text-card-title: 17px;
+	--text-body: 16px;
+	--text-button: 15px;
+	--text-supporting: 14px;
+	--text-metadata: 13px;
+	--text-eyebrow: 12px;
+}
+
+@media (max-width: 599px) {
+	:root {
+		--text-page-title: 28px;
+		--text-section-title: 23px;
+	}
+}
+
+@theme inline {
+	--color-background: var(--background);
+	--color-foreground: var(--foreground);
+	--color-card: var(--card);
+	--color-card-foreground: var(--card-foreground);
+	--color-popover: var(--popover);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-primary: var(--primary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-secondary: var(--secondary);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-muted: var(--muted);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-accent: var(--accent);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-destructive: var(--destructive);
+	--color-destructive-foreground: var(--destructive-foreground);
+	--color-border: var(--border);
+	--color-input: var(--input);
+	--color-ring: var(--ring);
+	--color-sidebar: var(--sidebar);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-success: var(--success);
+	--color-success-solid: var(--success-solid);
+	--color-success-foreground: var(--success-foreground);
+	--color-warning: var(--warning);
+	--color-warning-solid: var(--warning-solid);
+	--color-warning-foreground: var(--warning-foreground);
+	--color-info: var(--info);
+	--color-info-solid: var(--info-solid);
+	--color-info-foreground: var(--info-foreground);
+	--color-hairline: var(--hairline);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+	* {
+		box-sizing: border-box;
+		border-color: var(--border);
+		outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+	}
+
+	html {
+		scroll-padding-top: 64px;
+	}
+
+	html,
+	body {
+		margin: 0;
+		min-width: 320px;
+		min-height: 100%;
+		background: var(--background);
+		color: var(--foreground);
+	}
+
+	body {
+		font-family: var(--font-family);
+		font-size: var(--text-body);
+		font-weight: var(--font-regular);
+		line-height: 25px;
+		letter-spacing: 0;
+		overflow-x: clip;
+	}
+
+	@media (max-width: 599px) {
+		html {
+			scroll-padding-top: 60px;
+		}
+	}
+
+	button,
+	a,
+	input,
+	select,
+	textarea {
+		font-family: inherit;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-family: var(--font-family);
+		font-weight: var(--font-semibold);
+		line-height: 1.25;
+	}
+
+	/* Keep text entry readable and avoid focus zoom on mobile browsers. */
+	@media (max-width: 599px), (any-pointer: coarse) {
+		input:is([type='text'], [type='password'], :not([type])) {
+			font-size: 16px;
+		}
+	}
+
+	button,
+	a {
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--ring);
+		outline-offset: 2px;
+	}
+
+	::selection {
+		background: var(--accent-subtle);
+		color: var(--foreground);
+	}
+}
+
+::-webkit-scrollbar {
+	width: 10px;
+	height: 10px;
+}
+
+::-webkit-scrollbar-track {
+	background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+	border: 3px solid transparent;
+	background-clip: content-box;
+	border-radius: var(--r-full);
+	background-color: var(--scrollbar-thumb);
+}
+
+::-webkit-scrollbar-thumb:hover {
+	background-color: var(--scrollbar-thumb-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
+}

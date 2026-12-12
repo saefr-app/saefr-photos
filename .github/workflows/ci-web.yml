@@ -1,0 +1,47 @@
+name: Web CI
+
+# No top-level paths: filter. This workflow is intended to be a required
+# status check, and a paths filter would leave the check permanently
+# "Pending" on PRs that touch no web files (e.g. server-only or docs-only
+# PRs). The suite is fast enough to run unconditionally.
+on:
+  push:
+    branches: [main, integration]
+  pull_request:
+    branches: [main, integration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  web-verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+          cache-dependency-path: "web/package-lock.json"
+      - name: Verify roadmap docs are in sync
+        working-directory: ${{ github.workspace }}
+        run: node docs/generate-roadmap.mjs --check
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run check
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build

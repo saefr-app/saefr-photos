@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Python virtual environment
+.venv/
+
+# Node.js dependencies
+node_modules/
+
+# Build outputs
+dist/
+coverage/
+*.tsbuildinfo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local archives and scratch artifacts
+*.tar.gz
+*.zip
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# Uploaded originals
+storage/originals/*
+!storage/originals/.gitkeep
+
+# Generated thumbnails
+storage/thumbnails/*
+!storage/thumbnails/.gitkeep
+
+# Root-level local development scripts
+/scripts/

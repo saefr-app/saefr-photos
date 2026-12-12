@@ -1,0 +1,128 @@
+name: Server CI
+
+# No top-level paths: filter. This workflow is intended to be a required
+# status check, and a paths filter would leave the check permanently
+# "Pending" on PRs that touch no matching files (e.g. docs-only PRs).
+on:
+  push:
+    branches: [main, integration]
+  pull_request:
+    branches: [main, integration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-lint-unit-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm run test
+      - name: HTTP E2E tests
+        run: npm run test:e2e
+      - name: Runtime smoke checks
+        run: npm run test:runtime-smoke
+
+  # test:migrations and test:integration each run `npm run build` themselves
+  # and spawn their own disposable postgres:18 container (see
+  # server/test/run-integration.mjs), so no build step or Actions `services:`
+  # container is needed here.
+  postgres-migrations-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Disposable PostgreSQL migration tests
+        run: npm run test:migrations
+      - name: Disposable PostgreSQL integration tests
+        run: npm run test:integration
+
+  # test:redis and test:maintenance each run `npm run build` themselves and
+  # spawn their own disposable redis:7.4 container (see
+  # server/test/run-redis.mjs); the combined maintenance suite additionally
+  # spawns its own disposable PostgreSQL container via the Redis runner, so
+  # it belongs in this job rather than the PostgreSQL job.
+  redis-worker-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Disposable Redis integration tests
+        run: npm run test:redis
+      - name: Combined disposable maintenance integration tests
+        run: npm run test:maintenance
+
+  # Single aggregator so branch protection can require one stable check
+  # name ("Server CI / server-ci") instead of the three parallel jobs.
+  server-ci:
+    if: always()
+    needs:
+      - build-lint-unit-e2e
+      - postgres-migrations-integration
+      - redis-worker-integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all required jobs succeeded
+        env:
+          BUILD_LINT_UNIT_E2E_RESULT: ${{ needs.build-lint-unit-e2e.result }}
+          POSTGRES_RESULT: ${{ needs.postgres-migrations-integration.result }}
+          REDIS_RESULT: ${{ needs.redis-worker-integration.result }}
+        run: |
+          failed=0
+          for result in "$BUILD_LINT_UNIT_E2E_RESULT" "$POSTGRES_RESULT" "$REDIS_RESULT"; do
+            if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
+              echo "::error::A required job ended with result: $result"
+              failed=1
+            fi
+          done
+          exit "$failed"

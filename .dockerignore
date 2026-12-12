@@ -1,0 +1,38 @@
+# Keep build contexts lean and free of local secrets, media and dev artifacts.
+# Both images build from the repository root (`context: ..`).
+
+# Version control and editor state
+.git
+.gitignore
+.vscode
+.idea
+
+# Dependencies (installed inside each stage with `npm ci`)
+node_modules
+**/node_modules
+
+# Build and test output
+server/dist
+web/build
+web/.svelte-kit
+**/dist
+**/coverage
+**/.nyc_output
+**/*.tsbuildinfo
+**/*.log
+
+# Local secrets and environment files. Examples stay available for reference.
+**/.env
+**/.env.*
+!.env.example
+!docker/.env.example
+
+# Media, backups and one-off operator artifacts
+storage
+*.tar.gz
+**/*.tar.gz
+*.py
+**/*.py
+
+# Test sources are not needed to compile or run the production images
+server/test

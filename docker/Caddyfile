@@ -1,0 +1,35 @@
+# Single-container static SPA + HTTPS reverse proxy for Saefr Photos.
+#
+# Local default:  https://localhost:8443 with Caddy's internal CA
+# Public domain:  SAEFR_SITE_ADDRESS=photos.example.com and an empty
+#                 SAEFR_TLS_DIRECTIVE, with ports 80/443 reachable for ACME.
+
+{$SAEFR_SITE_ADDRESS:https://localhost} {
+	{$SAEFR_TLS_DIRECTIVE:tls internal}
+
+	encode zstd gzip
+
+	# The API is never published on a host port; only Caddy reaches it.
+	# reverse_proxy preserves the browser's Origin header and forwards the
+	# client address via X-Forwarded-For. No request_body limit is configured,
+	# so large original uploads are not truncated here.
+	handle /api/* {
+		reverse_proxy server:3000
+	}
+
+	handle /health* {
+		reverse_proxy server:3000
+	}
+
+	# Static SPA with client-side deep-link fallback.
+	handle {
+		root * /srv
+
+		# SvelteKit fingerprints these filenames, so they are immutable.
+		@immutable path /_app/immutable/*
+		header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+		try_files {path} /index.html
+		file_server
+	}
+}
