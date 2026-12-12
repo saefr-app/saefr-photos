@@ -4,7 +4,7 @@
 - **Date:** 2026-10-22
 - **Scope:** M11 design only; Phase 11A does not implement schema or reopen routes.
 - **Baseline:** merged M10, `acf6ed44bb870fdae56e68c523ba660af6536897`.
-- **Detailed contract:** [M11 specification](../development/milestone-11-spec.md).
+- **Detailed contract:** the M11 specification (historical; current behavior is in [architecture](../architecture.md)).
 
 ## Context and accepted constraints
 
@@ -35,4 +35,4 @@ The threat boundary is between application accounts. The host operator controls 
 
 No ownership transfer, sharing, Family Space, mobile credentials, deletion, background workers or deployment is added. Future access grants must remain separate from ownership. In-flight authorized streams can finish after revocation. Unpaginated listing, resource bounds, filesystem failure injection and crash recovery remain documented limitations.
 
-The maintainer approved the ownership schema and check's legacy-update restriction, owner-only HTTP policy, final upload locking and wall-clock expiry, conservative file compensation, legacy quarantine with optional 11E deferred, and the 11B–11F sequence after independent Phase 11A review. The [specification](../development/milestone-11-spec.md) defines exact phase files and tests, including disposable PostgreSQL upgrades, deterministic revocation races and real-socket media denial. This approval finalizes architecture only: M11 code, a real-data upgrade, route reopening, deployment and a merge each need their own authorization. Real-data upgrades require verified backups, recovery and an isolated rehearsal. No M11 schema or authorization code is implemented by accepting this ADR.
+The maintainer approved the ownership schema and check's legacy-update restriction, owner-only HTTP policy, final upload locking and wall-clock expiry, conservative file compensation, legacy quarantine with optional 11E deferred, and the 11B–11F sequence after independent Phase 11A review. The [specification](../architecture.md) defines exact phase files and tests, including disposable PostgreSQL upgrades, deterministic revocation races and real-socket media denial. This approval finalizes architecture only: M11 code, a real-data upgrade, route reopening, deployment and a merge each need their own authorization. Real-data upgrades require verified backups, recovery and an isolated rehearsal. No M11 schema or authorization code is implemented by accepting this ADR.

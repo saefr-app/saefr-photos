@@ -24,6 +24,11 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# Local archives and scratch artifacts
+*.tar.gz
+*.zip
+*.tmp
+
 # IDE
 .vscode/
 .idea/

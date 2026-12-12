@@ -6,7 +6,7 @@
 
 **Related accepted decisions:** [ADR 0002](0002-background-processing-and-ml.md), [ADR 0004](0004-authentication-foundation.md) and [ADR 0005](0005-asset-ownership.md).
 
-**Detailed contract:** [Approved M12 specification](../development/milestone-12-spec.md).
+**Detailed contract:** the approved M12 specification (historical; summarize current behavior in [architecture](../architecture.md)).
 
 The maintainer approved the M12/M13 direction and **Option B: portable architecture in M12, staged storage certification before advertising additional environments as supported**. This accepted decision does not authorize M12B implementation, storage adoption, real-data migration, deployment or changes to production or the `main` branch.
 

@@ -1,18 +1,19 @@
 # Saefr Photos
 
 Saefr Photos is a privacy-first, self-hosted photo vault for Linux. It runs on
-your own machine or server, keeps original image bytes on your own
-`ext4`-formatted storage, and does not upload media to a third party.
+your own machine or server, keeps original image bytes on your own ext4 storage,
+and does not upload media to a third party.
 
-> **Alpha software — prototype/test data only.** This is `v0.1.0-alpha` preparation.
-> There is no stable upgrade, backup/restore certification, or production
-> deployment guarantee yet. Do not point it at irreplaceable photos, and do not
-> run the alpha setup against an existing database or media directory.
+> **Alpha software.** This is `v0.1.0-alpha`. There is no stable upgrade,
+> backup/restore certification, or production deployment guarantee yet. Do not
+> point it at irreplaceable photos, and do not run the alpha setup against an
+> existing database or media directory.
 
 ## Why it exists
 
 - **Self-hosted and private by default.** The API binds to `127.0.0.1` and the
-  browser talks to it through the local Vite proxy.
+  browser talks to it through the local Vite proxy, or through Caddy in the
+  self-host stack.
 - **Fail-closed storage safety.** Media routes require a verified binding to a
   supported `linux-ext4-v1` storage profile. If storage is unavailable,
   unmounted, or on another filesystem, uploads are rejected rather than written
@@ -21,43 +22,43 @@ your own machine or server, keeps original image bytes on your own
   an exact configured `APP_ORIGIN` and a per-session CSRF token; browser
   credentials are HttpOnly cookies and only their hashes are stored.
 - **Multi-user isolation.** Asset reads, writes, Trash and deletion are
-  owner-scoped. Administrators do not get a media bypass, and legacy
-  ownerless records stay quarantined.
+  owner-scoped. Administrators do not get a media bypass, and legacy ownerless
+  records stay quarantined.
 
-## Current Hero Alpha capabilities
-
-The Hero Alpha covers the W2–W6 walkthrough:
+## Alpha capabilities
 
 | Area | Implemented |
 | --- | --- |
-| **W2 — Auth and sessions** | Administrator login/logout, `/api/v1/me`, session resolution on every request, CSRF rejection for unsafe requests, password change and session revocation. |
-| **W3 — Gallery and viewer** | Owner-only asset gallery, 300px bounding-box JPEG thumbnails, full-size viewer, original and thumbnail streaming. |
-| **W4 — Upload** | Streamed multipart upload for JPEG, PNG and WebP up to 20 MiB, real image validation, and Sharp-generated thumbnails. |
-| **W5 — Trash and deletion** | Reversible Trash, Restore, and Permanent Delete with strong `If-Match` preconditions and deletion receipts. |
-| **W6 — Administration** | `/settings/users` administrator controls to create, list and disable ordinary user accounts, with disabled-login rejection. |
+| **Auth and sessions** | Administrator login/logout, `/api/v1/me`, session resolution on every request, CSRF rejection for unsafe requests, password change and session revocation. |
+| **Gallery and viewer** | Owner-only asset gallery with pagination, full-size viewer, original and thumbnail streaming. |
+| **Upload** | Streamed multipart upload for JPEG, PNG and WebP up to 20 MiB, real image validation, and a synchronous Sharp 300 px bounding-box JPEG thumbnail. |
+| **Metadata** | A BullMQ worker (enabled with `SAEFR_METADATA_ENABLED=true`) asynchronously extracts EXIF metadata and stored dimensions. |
+| **Trash and deletion** | Single-item Trash, Undo/Restore, and journal-gated Permanent Delete with strong `If-Match` preconditions, deletion receipts and explicit retry. |
+| **Administration** | `/settings/users` administrator controls to create, list and disable ordinary user accounts, with disabled-login rejection. |
 
-The frontend lives in `web/` (SvelteKit + Vite). The API lives in `server/`
-(NestJS 12 on Fastify, Node.js 24, PostgreSQL 18).
+The frontend lives in `web/` (SvelteKit + Vite). The API and worker live in
+`server/` (NestJS 12 on Fastify, Node.js 24, PostgreSQL 18, Redis 7.4).
 
 ## Alpha limitations
 
-- **Linux `ext4` only.** The storage profile is `linux-ext4-v1`; btrfs, tmpfs,
+- **Linux ext4 only.** The storage profile is `linux-ext4-v1`; btrfs, tmpfs,
   overlayfs and other filesystems are rejected for the storage root.
 - **Images only.** No video, HEIC/HEIF or camera RAW support.
-- **No media library intelligence yet.** No EXIF timeline, albums, search,
-  deduplication, face recognition or ML features.
+- **Limited library intelligence.** No albums, search, deduplication, face
+  recognition or ML features yet.
 - **No mobile app.** The browser UI is the only client at this stage.
 - **Prototype data warning.** The alpha setup creates database rows and storage
   markers. Use a fresh database and an empty storage root; never run it against
   existing photos or the development database.
-- **Single-instance local runtime.** Background jobs, backup/recovery
-  certification, deployment hardening and upgrade guarantees are future work.
+- **No automatic maintenance.** Automatic Trash expiry and retry scheduling are
+  off by default; backup/recovery certification and upgrade guarantees are
+  future work.
 
-## Quick start (Alpha-1)
+## Quick start
 
-The full runbook is [`docs/development/alpha-local-setup.md`](docs/development/alpha-local-setup.md).
-It covers prerequisites, `.env`, an empty PostgreSQL database, fresh `ext4`
-storage provisioning, the first administrator, and the API/web startup steps.
+The full runbook is [`docs/local-setup.md`](docs/local-setup.md). It covers
+prerequisites, `.env`, an empty PostgreSQL database, fresh ext4 storage
+provisioning, the first administrator, and API/web startup.
 
 At a high level:
 
@@ -85,6 +86,9 @@ npm run dev                   # browser UI on http://localhost:5173
 
 `APP_ORIGIN` must exactly match the browser origin (default
 `http://localhost:5173`). The dev server proxies `/api` to the local API.
+
+To run the metadata worker, set `SAEFR_METADATA_ENABLED=true` and start it from
+`server/` with `npm run start:worker`.
 
 ### Verify the backend end to end
 
@@ -116,7 +120,9 @@ cookies, CSRF tokens or storage binding identifiers. See the runbook for
 ```bash
 # Backend, from server/
 npm run build
+npm run typecheck
 npm test
+npm run test:e2e
 npm run lint
 
 # Frontend, from web/
@@ -125,29 +131,42 @@ npm test
 npm run build
 ```
 
-GitHub Actions runs backend checks in `.github/workflows/m13a-worker-ci.yml` and
-frontend checks in `.github/workflows/web-ci.yml`.
+GitHub Actions runs backend worker checks in
+`.github/workflows/m13a-worker-ci.yml` and frontend checks in
+`.github/workflows/web-ci.yml`.
 
 ## Repository layout
 
 ```text
-server/          NestJS/Fastify API, migrations, storage and operator CLIs
+server/          NestJS/Fastify API, worker, migrations, storage and operator CLIs
 web/             SvelteKit browser client
-docs/            Architecture, roadmap, decisions and milestone reports
+docker/          Self-host Compose stack (Caddy, API, worker, PostgreSQL, Redis)
+docs/            Architecture, roadmap, decisions, deployment and operations notes
 compose.yml      Local PostgreSQL and Redis services
 storage/         Local media roots (not for real data during alpha)
 ```
+
+See [`docker/README.md`](docker/README.md) for the self-host stack files.
 
 ## Documentation
 
 - [Architecture (implemented state)](docs/architecture.md)
 - [Roadmap and milestone status](docs/roadmap.md)
-- [Alpha local setup runbook](docs/development/alpha-local-setup.md)
+- [Post-alpha backlog](docs/post-alpha-backlog.md)
+- [Local setup runbook](docs/local-setup.md)
+- [Database migrations](docs/database-migrations.md)
+- [Storage operations](docs/storage-operations.md)
+- [Self-host Docker Compose](docs/deployment/docker-compose.md)
 - [Design decisions](docs/decisions/)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
 
 ## License and status
 
 This project is under active development and has not received a production
 security certification or deployment approval. Report issues through the
-repository's issue tracker. Do not deploy publicly or expose media routes
+repository's issue tracker, and report security problems privately as described
+in [`SECURITY.md`](SECURITY.md). Do not deploy publicly or expose media routes
 without a separate security and recovery review.
+
+Licensed under the GNU Affero General Public License v3.0. See [`LICENSE`](LICENSE).

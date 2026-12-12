@@ -2,7 +2,7 @@
 
 - **Status:** ACCEPTED — maintainer approval for M10 architecture and Phase 10B.2, 2026-10-21
 - **Scope:** Milestone 10 design only; no authentication code or schema is implemented by this document
-- **Detailed proposal:** [M10 specification](../development/milestone-10-spec.md)
+- **Detailed proposal:** the M10 specification (historical; current behavior is in [architecture](../architecture.md))
 
 ## Context
 
