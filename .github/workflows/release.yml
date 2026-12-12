@@ -1,0 +1,180 @@
+name: Release & Publish GHCR
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions: {}
+
+jobs:
+  verify-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+      - name: Verify roadmap is up to date
+        run: node docs/generate-roadmap.mjs --check
+      - name: Validate Compose configuration
+        run: docker compose -f docker/compose.yml --env-file docker/.env.example config > /dev/null
+      - name: Verify release version pins match the tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! grep -Fxq "SAEFR_VERSION=$TAG" docker/.env.example; then
+            echo "::error::SAEFR_VERSION in docker/.env.example does not match the release tag ($TAG)"
+            exit 1
+          fi
+          if ! grep -Fq -- ":-$TAG}" docker/compose.yml; then
+            echo "::error::Default image tag in docker/compose.yml does not match the release tag ($TAG)"
+            exit 1
+          fi
+
+  publish-server-image:
+    needs: verify-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      SHORT_SHA: ${{ substr(github.sha, 0, 7) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push server image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: server/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/saefr-app/saefr-photos-server:${{ github.ref_name }}
+            ghcr.io/saefr-app/saefr-photos-server:latest
+            ghcr.io/saefr-app/saefr-photos-server:sha-${{ env.SHORT_SHA }}
+          labels: |
+            org.opencontainers.image.title=Saefr Photos Server
+            org.opencontainers.image.description=Self-hosted private photo library backend and metadata worker
+            org.opencontainers.image.source=https://github.com/saefr-app/saefr-photos
+            org.opencontainers.image.url=https://saefr.app
+            org.opencontainers.image.documentation=https://docs.saefr.app
+            org.opencontainers.image.licenses=AGPL-3.0-only
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=server
+          cache-to: type=gha,mode=max,scope=server
+
+  publish-web-image:
+    needs: verify-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      SHORT_SHA: ${{ substr(github.sha, 0, 7) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: web/Dockerfile
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ghcr.io/saefr-app/saefr-photos-web:${{ github.ref_name }}
+            ghcr.io/saefr-app/saefr-photos-web:latest
+            ghcr.io/saefr-app/saefr-photos-web:sha-${{ env.SHORT_SHA }}
+          labels: |
+            org.opencontainers.image.title=Saefr Photos Web
+            org.opencontainers.image.description=Self-hosted private photo library web frontend
+            org.opencontainers.image.source=https://github.com/saefr-app/saefr-photos
+            org.opencontainers.image.url=https://saefr.app
+            org.opencontainers.image.documentation=https://docs.saefr.app
+            org.opencontainers.image.licenses=AGPL-3.0-only
+            org.opencontainers.image.version=${{ github.ref_name }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+  publish-release:
+    needs: [verify-release, publish-server-image, publish-web-image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Stage release assets
+        run: |
+          mkdir -p release-assets
+          cp docker/compose.yml release-assets/docker-compose.yml
+          cp docker/.env.example release-assets/example.env
+          (cd release-assets && sha256sum docker-compose.yml example.env > SHA256SUMS.txt)
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ -f ".github/release-notes/${GITHUB_REF_NAME}.md" ]; then
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Saefr Photos ${GITHUB_REF_NAME}" \
+              --notes-file ".github/release-notes/${GITHUB_REF_NAME}.md" \
+              release-assets/docker-compose.yml \
+              release-assets/example.env \
+              release-assets/SHA256SUMS.txt
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "Saefr Photos ${GITHUB_REF_NAME}" \
+              --generate-notes \
+              release-assets/docker-compose.yml \
+              release-assets/example.env \
+              release-assets/SHA256SUMS.txt
+          fi
+      - name: Dispatch website sync
+        env:
+          WEBSITE_DISPATCH_TOKEN: ${{ secrets.WEBSITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$WEBSITE_DISPATCH_TOKEN" ]; then
+            echo "::warning::WEBSITE_DISPATCH_TOKEN is not configured; skipping website sync dispatch"
+            exit 0
+          fi
+          payload=$(jq -cn \
+            --arg ref "$GITHUB_REF_NAME" \
+            --arg sha "$GITHUB_SHA" \
+            '{event_type: "photos-docs-updated", client_payload: {ref: $ref, sha: $sha}}')
+          curl --fail-with-body --silent --show-error --location \
+            --request POST \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $WEBSITE_DISPATCH_TOKEN" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --data "$payload" \
+            "https://api.github.com/repos/saefr-app/saefr-website/dispatches"
+          echo "Dispatched photos-docs-updated (ref=$GITHUB_REF_NAME sha=$GITHUB_SHA) to saefr-app/saefr-website"
