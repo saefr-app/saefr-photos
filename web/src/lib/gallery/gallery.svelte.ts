@@ -271,7 +271,12 @@ function refreshAfterUploadsSettled(): void {
 /** Drops a photo that the viewer learned is no longer owner-visible. */
 function removeItem(id: string): void {
 	ensureOwner();
+	const before = items.length;
 	items = items.filter((item) => item.id !== id);
+	// The cached total is the owner's full collection count, so a row that is
+	// genuinely gone must also lower the caption instead of staying stale until
+	// the next background refresh.
+	if (items.length < before) total = Math.max(0, total - 1);
 }
 
 /** Drops a confirmed bulk mutation and keeps the collection total honest. */

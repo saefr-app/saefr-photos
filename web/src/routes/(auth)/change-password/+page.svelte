@@ -109,7 +109,7 @@
 		}
 		// The guard would otherwise send an anonymous visitor on this route to
 		// /login with this path as `next`; go straight to a clean login instead.
-		await goto('/login', { replaceState: true });
+		await goto('/login', { replace: true });
 	}
 </script>
 

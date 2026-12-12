@@ -5,7 +5,7 @@
 	import '../settings.css';
 
 	onMount(() => {
-		void goto('/settings/security#devices', { replaceState: true });
+		void goto('/settings/security#devices', { replace: true });
 	});
 </script>
 

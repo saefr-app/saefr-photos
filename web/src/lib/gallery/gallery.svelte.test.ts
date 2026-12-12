@@ -146,3 +146,32 @@ describe('gallery upload refresh', () => {
 		expect(gallery.total).toBe(120);
 	});
 });
+
+describe('gallery item removal', () => {
+	it('drops a removed photo and decrements the server total', async () => {
+		await firstPage([pageItem('a'), pageItem('b')], 2);
+
+		gallery.removeItem('a');
+
+		expect(gallery.items.map((item) => item.id)).toEqual(['b']);
+		expect(gallery.total).toBe(1);
+	});
+
+	it('is idempotent when the same photo is removed twice', async () => {
+		await firstPage([pageItem('a')], 1);
+
+		gallery.removeItem('a');
+		gallery.removeItem('a');
+
+		expect(gallery.items).toEqual([]);
+		expect(gallery.total).toBe(0);
+	});
+
+	it('never reports a negative total', async () => {
+		await firstPage([pageItem('a')], 0);
+
+		gallery.removeItem('a');
+
+		expect(gallery.total).toBe(0);
+	});
+});

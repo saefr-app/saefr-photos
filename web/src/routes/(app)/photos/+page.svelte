@@ -113,9 +113,8 @@
 	}
 
 	/**
-	 * Returns keyboard focus to the tile the viewer was opened from. The scroll
-	 * offset is restored first and focus never scrolls the page, so a gallery
-	 * opened well below the fold keeps both its position and its focus target.
+	 * Keeps the sticky strip title in sync with the timeline section currently
+	 * passing under it, so the pinned group label survives long scrolls.
 	 */
 	function updatePinnedGroup(mainEl?: HTMLElement): void {
 		const container = mainEl ?? document.querySelector<HTMLElement>('main');

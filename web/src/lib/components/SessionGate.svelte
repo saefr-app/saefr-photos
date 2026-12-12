@@ -47,7 +47,7 @@
 		if (destination === null || inFlight === destination) return;
 		if (destination === `${page.url.pathname}${page.url.search}`) return;
 		inFlight = destination;
-		void goto(destination, { replaceState: true })
+		void goto(destination, { replace: true })
 			.catch(() => {
 				// Another navigation superseded this redirect; nothing to recover.
 			})
@@ -84,7 +84,7 @@
 			</span>
 			<Separator class="w-full bg-border" />
 			<h1 class="m-0 text-lg font-semibold tracking-tight text-foreground">
-				Saefr Photos is unavailable
+				Service unavailable
 			</h1>
 			<p class="m-0 text-sm text-muted-foreground">{current.message}</p>
 			<Button type="button" class="mt-1 gap-2" onclick={() => session.retryBootstrap()}>

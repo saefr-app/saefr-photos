@@ -143,7 +143,7 @@ export function listTrash(options: ListAssetsOptions = {}): Promise<TrashPage> {
 	);
 }
 
-/** Owner-only Trash preview. There is deliberately no Trash original route. */
+/** Owner-only Trash preview thumbnail. */
 export function assetTrashThumbnailPath(id: string): string {
 	return `${ASSETS_PATH}/trash/${encodeURIComponent(id)}/thumbnail`;
 }

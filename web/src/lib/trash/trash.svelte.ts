@@ -140,7 +140,11 @@ async function reload(): Promise<void> {
 /** A confirmed Restore or permanent deletion removes the row from Trash. */
 function removeItem(id: string): void {
 	ensureOwner();
+	const before = items.length;
 	items = items.filter((item) => item.id !== id);
+	// Keep the "items in Trash" caption honest after an in-place removal rather
+	// than waiting for the next reload.
+	if (items.length < before) total = Math.max(0, total - 1);
 }
 
 /** Drops confirmed bulk mutations and keeps the Trash total honest. */
