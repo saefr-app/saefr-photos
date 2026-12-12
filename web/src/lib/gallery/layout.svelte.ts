@@ -1,4 +1,5 @@
 import { browser } from '$app/env';
+import { DEMO_MODE } from '#lib/demo/flag';
 import {
 	DEFAULT_GALLERY_LAYOUT,
 	GALLERY_LAYOUT_STORAGE_KEY,
@@ -34,6 +35,18 @@ function initialize(): void {
 	if (!browser || started) return;
 	started = true;
 	preference = readStoredLayout(storage());
+	// Demo hero capture: `?layout=square|justified` applies in memory only.
+	if (DEMO_MODE) {
+		try {
+			const params = new URLSearchParams(window.location.search);
+			if (params.get('heroCapture') === '1') {
+				const requested = params.get('layout');
+				if (isGalleryLayout(requested)) preference = requested;
+			}
+		} catch {
+			// Keep the stored layout.
+		}
+	}
 	window.addEventListener('storage', onStorage);
 }
 

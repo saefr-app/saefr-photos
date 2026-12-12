@@ -1,3 +1,4 @@
+import { DEMO_MODE } from '#lib/demo/flag';
 import { getCsrfToken } from './csrf';
 import {
 	ApiRequestError,
@@ -36,6 +37,10 @@ export async function request<T>(
 	path: string,
 	options: RequestOptions = {}
 ): Promise<T> {
+	if (DEMO_MODE) {
+		const m = await import('#lib/demo/handler');
+		return (await m.handleRequest<T>(path, options)).data;
+	}
 	return (await requestDetailed<T>(path, options)).data;
 }
 
@@ -49,6 +54,10 @@ export async function requestDetailed<T>(
 	path: string,
 	options: RequestOptions = {}
 ): Promise<DetailedResponse<T>> {
+	if (DEMO_MODE) {
+		const m = await import('#lib/demo/handler');
+		return m.handleRequestDetailed<T>(path, options);
+	}
 	const method = options.method ?? 'GET';
 	const headers: Record<string, string> = { ...options.headers };
 	let body: string | undefined;
@@ -123,6 +132,10 @@ export async function requestForm<T>(
 	form: FormData,
 	options: FormRequestOptions = {}
 ): Promise<T> {
+	if (DEMO_MODE) {
+		const m = await import('#lib/demo/handler');
+		return m.handleRequestForm<T>(path, form, options);
+	}
 	const headers: Record<string, string> = {};
 	const token = getCsrfToken();
 	if (token) headers['X-CSRF-Token'] = token;
@@ -168,6 +181,10 @@ export async function requestForm<T>(
  * no browser cache, no retries and no CSRF. The body is never parsed as JSON.
  */
 export async function requestBlob(path: string): Promise<Blob> {
+	if (DEMO_MODE) {
+		const m = await import('#lib/demo/handler');
+		return m.handleRequestBlob(path);
+	}
 	let response: Response;
 	try {
 		response = await fetch(path, {

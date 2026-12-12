@@ -8,17 +8,24 @@
 	import { Input } from '#lib/components/ui/input';
 	import { Separator } from '#lib/components/ui/separator';
 	import type { ApiError } from '#lib/api';
+	import { DEMO_MODE } from '#lib/demo/flag';
 	import { session } from '#lib/session';
 
 	type FormState = 'idle' | 'invalid' | 'loading' | 'failure' | 'limited' | 'unavailable' | 'success';
 
-	let username = $state('');
-	let password = $state('');
+	let username = $state(DEMO_MODE ? 'demo' : '');
+	let password = $state(DEMO_MODE ? 'demo' : '');
 	let showPassword = $state(false);
 	let formState = $state<FormState>('idle');
 	let message = $state('');
 
 	const changed = $derived(page.url.searchParams.get('changed') === '1');
+
+	// Kept as a plain string (not static template text) so production
+	// minification folds it away entirely when DEMO_MODE is false.
+	const demoHint = DEMO_MODE
+		? 'Demo credentials pre-filled — click Sign in to re-enter the sandbox'
+		: '';
 
 	const fieldError = $derived(
 		formState === 'invalid'
@@ -114,6 +121,12 @@
 			{#if changed}
 				<p class="m-0 text-xs text-muted-foreground" role="status">
 					Password changed. Sign in again.
+				</p>
+			{/if}
+
+			{#if demoHint}
+				<p class="m-0 text-xs text-muted-foreground" role="note">
+					{demoHint}
 				</p>
 			{/if}
 

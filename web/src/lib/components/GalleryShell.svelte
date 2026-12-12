@@ -8,7 +8,8 @@
 	import IconUserShield from '@tabler/icons-svelte/icons/user-shield';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import type { Snippet } from 'svelte';
+	import type { Component, Snippet } from 'svelte';
+	import { DEMO_MODE } from '#lib/demo/flag';
 	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
 	import { Button } from '#lib/components/ui/button';
 	import { Separator } from '#lib/components/ui/separator';
@@ -62,6 +63,15 @@
 		overlay,
 		children
 	}: ShellProps = $props();
+
+	let DemoBanner = $state<Component | null>(null);
+
+	$effect(() => {
+		if (!DEMO_MODE || DemoBanner) return;
+		void import('#lib/demo/DemoBanner.svelte').then((m) => {
+			DemoBanner = m.default as Component;
+		});
+	});
 
 	let accountOpen = $state(false);
 	let accountButton = $state<HTMLButtonElement | null>(null);
@@ -153,7 +163,11 @@
 
 <svelte:window onkeydown={onWindowKeydown} />
 
-<Sidebar.Provider class="h-dvh min-h-0 overflow-hidden bg-sidebar text-foreground">
+<div class="flex h-dvh min-h-0 flex-col overflow-hidden">
+	{#if DEMO_MODE && DemoBanner}
+		<DemoBanner />
+	{/if}
+	<Sidebar.Provider class="min-h-0 flex-1 overflow-hidden bg-sidebar text-foreground">
 	<Sidebar.Root variant="inset" collapsible="offcanvas" class="border-0">
 		<Sidebar.Content class="flex h-full flex-col gap-0 overflow-hidden bg-transparent p-0">
 			<aside
@@ -380,8 +394,9 @@
 		hidden
 		onchange={onFilesPicked}
 	/>
-	<UploadPanel />
-</Sidebar.Provider>
+		<UploadPanel />
+	</Sidebar.Provider>
+</div>
 
 <style>
 	.upload-progress {
