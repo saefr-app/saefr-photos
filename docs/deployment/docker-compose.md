@@ -10,6 +10,8 @@ You only need two files in an empty directory — `docker-compose.yml` and
 
 ## Step 0: Requirements
 
+- **`x86_64` (`linux/amd64`) host for `v0.1.0-alpha`.** The release images are
+  published for `linux/amd64` only; `linux/arm64` support is planned post-Alpha.
 - **Linux kernel 6.9 or newer.** The `linux-ext4-v1` storage profile uses
   `FS_IOC_GETFSUUID`, available on current Fedora and Ubuntu kernels.
 - **A local `ext4` filesystem** for the storage root. Bind mounts on `btrfs`,
@@ -47,9 +49,6 @@ wget -O docker-compose.yml https://github.com/saefr-app/saefr-photos/releases/do
 wget -O example.env https://github.com/saefr-app/saefr-photos/releases/download/v0.1.0-alpha/example.env
 cp example.env .env
 ```
-
-> The `v0.1.0-alpha` release assets go live when the release is published.
-> Until then, use "Building locally from source" below.
 
 ### Building locally from source
 
