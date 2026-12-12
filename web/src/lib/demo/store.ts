@@ -5,7 +5,12 @@ import type {
 	DeletionReceipt,
 	SessionInfo
 } from '#lib/api/types';
-import { SEED_PHOTOS, SEED_SESSIONS, SEED_USERS, type SeedPhoto } from './seed';
+import {
+	fetchDemoSeedPhotos,
+	SEED_SESSIONS,
+	SEED_USERS,
+	type SeedPhoto
+} from './seed';
 import {
 	clearDemoMedia,
 	registerDemoMedia,
@@ -45,7 +50,9 @@ export interface DemoBlobRecord {
 	originalBlob: Blob;
 }
 
-const seedByKey = new Map(SEED_PHOTOS.map((p) => [p.seedKey, p]));
+const seedByKey = new Map<string, SeedPhoto>();
+let seedPhotosCache: SeedPhoto[] | null = null;
+let seedingPromise: Promise<SeedPhoto[]> | null = null;
 
 const assets = new Map<string, DemoAssetRecord>();
 const blobs = new Map<string, DemoBlobRecord>();
@@ -54,6 +61,14 @@ const users = new Map<string, AdminUser>();
 let sessions: SessionInfo[] = [];
 let signedIn = true;
 let seeded = false;
+
+export function getDemoSeedPhoto(seedKey: string): SeedPhoto | undefined {
+	return seedByKey.get(seedKey);
+}
+
+export function listDemoSeedPhotos(): SeedPhoto[] {
+	return seedPhotosCache ?? [];
+}
 
 export function isDemoSignedIn(): boolean {
 	return signedIn;
@@ -67,7 +82,7 @@ function seedRecord(photo: SeedPhoto): DemoAssetRecord {
 	return {
 		id: photo.id,
 		filename: photo.filename,
-		mime_type: 'image/jpeg',
+		mime_type: photo.mime_type,
 		size: photo.size,
 		created_at: photo.created_at,
 		takenAt: photo.takenAt,
@@ -115,25 +130,42 @@ function populateRegistry(): void {
 	for (const record of assets.values()) registerRecord(record);
 }
 
-function seedIfNeeded(): void {
-	if (seeded) return;
-	seeded = true;
-	for (const photo of SEED_PHOTOS) {
-		const record = seedRecord(photo);
-		assets.set(record.id, record);
-	}
-	for (const user of SEED_USERS) users.set(user.id, { ...user });
-	sessions = SEED_SESSIONS.map((s) => ({ ...s }));
+/**
+ * Fetches the R2 manifest once lazily (shared promise for concurrent
+ * callers), then seeds assets/users/sessions into pure in-memory state.
+ * A full browser reload re-runs this from scratch.
+ */
+function seedIfNeeded(): Promise<SeedPhoto[]> {
+	if (seeded && seedPhotosCache) return Promise.resolve(seedPhotosCache);
+	if (seedingPromise) return seedingPromise;
+	seedingPromise = (async () => {
+		const photos = await fetchDemoSeedPhotos();
+		seedPhotosCache = photos;
+		seedByKey.clear();
+		for (const photo of photos) seedByKey.set(photo.seedKey, photo);
+		for (const photo of photos) {
+			const record = seedRecord(photo);
+			assets.set(record.id, record);
+		}
+		for (const user of SEED_USERS) users.set(user.id, { ...user });
+		sessions = SEED_SESSIONS.map((s) => ({ ...s }));
+		seeded = true;
+		return photos;
+	})();
+	// Allow a retry after a transient manifest failure.
+	seedingPromise.catch(() => {
+		seedingPromise = null;
+	});
+	return seedingPromise;
 }
 
 /**
  * Seeds the in-memory state (once per page session) and populates the
  * synchronous media registry. Safe to call repeatedly and concurrently.
  */
-export function ensureDemoReady(): Promise<void> {
-	seedIfNeeded();
+export async function ensureDemoReady(): Promise<void> {
+	await seedIfNeeded();
 	populateRegistry();
-	return Promise.resolve();
 }
 
 export function listDemoAssets(): DemoAssetRecord[] {
@@ -205,16 +237,18 @@ export function resetDemoSessions(): void {
  * and revokes created blob URLs. Never exposed in the UI; real visitors
  * get the same effect by reloading the page.
  */
-export function resetDemoStore(): Promise<void> {
+export async function resetDemoStore(): Promise<void> {
 	clearDemoMedia();
 	assets.clear();
 	blobs.clear();
 	deletions.clear();
 	users.clear();
+	seedByKey.clear();
+	seedPhotosCache = null;
+	seedingPromise = null;
 	resetDemoSessions();
 	signedIn = true;
 	seeded = false;
-	seedIfNeeded();
+	await seedIfNeeded();
 	populateRegistry();
-	return Promise.resolve();
 }

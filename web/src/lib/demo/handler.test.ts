@@ -18,6 +18,8 @@ import {
 } from './handler';
 import { ensureDemoReady, resetDemoStore } from './store';
 import { getDemoMediaUrl } from './media-registry';
+import { hexToDemoUuid, normalizeManifest } from './seed';
+import { DEMO_MEDIA_BASE_URL } from './config';
 
 const UUID_V4 =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -50,7 +52,190 @@ function pngFile(name = 'upload-test.png'): File {
 	return new File([bytes], name, { type: 'image/png' });
 }
 
+const GENERATED_AT = '2026-12-08T07:23:12.713Z';
+
+/** Small offline fixture mirroring Poorva's R2 manifest schema. */
+const MANIFEST_FIXTURE = {
+	version: 1,
+	generatedAt: GENERATED_AT,
+	counts: { photos: 4, trash: 2 },
+	photos: [
+		{
+			id: 'eea52919b7bf40fc',
+			original_filename: 'IMG_20261204_131126133.jpg',
+			mime_type: 'image/webp',
+			size_bytes: 3401800,
+			created_at: '2026-12-04T07:41:26.000Z',
+			takenAt: '2026-12-04T07:41:26.000Z',
+			width: 1350,
+			height: 1800,
+			trashed_at: null,
+			thumbUrl: 'thumbs/eea52919b7bf40fc.webp',
+			displayUrl: 'display/eea52919b7bf40fc.webp',
+			metadata: {
+				cameraMake: 'Nothing',
+				cameraModel: 'CMF by Nothing Phone 2 Pro',
+				lensModel: null,
+				fNumber: 1.85,
+				exposureTime: '1/200',
+				iso: 100,
+				focalLength: 5.960000038146973,
+				latitude: null,
+				longitude: null
+			}
+		},
+		{
+			id: '0123456789abcdef',
+			original_filename: 'IMG_zero.jpg',
+			mime_type: 'image/webp',
+			size_bytes: 1111,
+			created_at: '2026-12-03T07:41:26.000Z',
+			takenAt: '2026-12-03T07:41:26.000Z',
+			width: 100,
+			height: 100,
+			trashed_at: null,
+			thumbUrl: 'thumbs/0123456789abcdef.webp',
+			displayUrl: 'display/0123456789abcdef.webp',
+			metadata: {
+				cameraMake: 'Nothing',
+				cameraModel: 'A063',
+				lensModel: null,
+				fNumber: 1.88,
+				exposureTime: '0/0',
+				iso: 100,
+				focalLength: 5.59,
+				latitude: null,
+				longitude: null
+			}
+		},
+		{
+			id: 'fedcba9876543210',
+			original_filename: 'IMG_zero1000.jpg',
+			mime_type: 'image/webp',
+			size_bytes: 2222,
+			created_at: '2026-12-02T07:41:26.000Z',
+			takenAt: '2026-12-02T07:41:26.000Z',
+			width: 200,
+			height: 150,
+			trashed_at: null,
+			thumbUrl: 'thumbs/fedcba9876543210.webp',
+			displayUrl: 'display/fedcba9876543210.webp',
+			metadata: {
+				cameraMake: 'Nothing',
+				cameraModel: 'A063',
+				lensModel: null,
+				fNumber: 1.88,
+				exposureTime: '0/1000',
+				iso: 100,
+				focalLength: 5.59,
+				latitude: null,
+				longitude: null
+			}
+		},
+		{
+			id: '1111222233334444',
+			original_filename: 'IMG_zero10000.jpg',
+			mime_type: 'image/webp',
+			size_bytes: 3333,
+			created_at: '2026-12-01T07:41:26.000Z',
+			takenAt: '2026-12-01T07:41:26.000Z',
+			width: 300,
+			height: 200,
+			trashed_at: null,
+			thumbUrl: 'thumbs/1111222233334444.webp',
+			displayUrl: 'display/1111222233334444.webp',
+			metadata: {
+				cameraMake: null,
+				cameraModel: null,
+				lensModel: null,
+				fNumber: null,
+				exposureTime: '0/10000',
+				iso: null,
+				focalLength: null,
+				latitude: null,
+				longitude: null
+			}
+		}
+	],
+	trash: [
+		{
+			id: 'aaaaaaaabbbbbbbb',
+			original_filename: 'trashed-a.jpg',
+			mime_type: 'image/webp',
+			size_bytes: 4444,
+			created_at: '2026-11-01T07:41:26.000Z',
+			takenAt: '2026-11-01T07:41:26.000Z',
+			width: 400,
+			height: 300,
+			trashed_at: '2026-12-08T03:22:43.015Z',
+			thumbUrl: 'thumbs/aaaaaaaabbbbbbbb.webp',
+			displayUrl: 'display/aaaaaaaabbbbbbbb.webp',
+			metadata: {
+				cameraMake: 'Nothing',
+				cameraModel: 'A001',
+				lensModel: null,
+				fNumber: null,
+				exposureTime: '1/100',
+				iso: 50,
+				focalLength: 3.5,
+				latitude: null,
+				longitude: null
+			}
+		},
+		{
+			id: 'cccccccddddddddd',
+			original_filename: 'trashed-b.jpg',
+			mime_type: 'image/webp',
+			size_bytes: 5555,
+			created_at: '2026-10-01T07:41:26.000Z',
+			takenAt: '2026-10-01T07:41:26.000Z',
+			width: 500,
+			height: 400,
+			trashed_at: '2026-12-07T03:22:43.015Z',
+			thumbUrl: 'thumbs/cccccccddddddddd.webp',
+			displayUrl: 'display/cccccccddddddddd.webp',
+			metadata: {
+				cameraMake: 'Samsung',
+				cameraModel: 'Galaxy',
+				lensModel: null,
+				fNumber: 2.0,
+				exposureTime: '1/50',
+				iso: 200,
+				focalLength: 4.2,
+				latitude: null,
+				longitude: null
+			}
+		}
+	]
+};
+
+function stubManifestFetch() {
+	const fetchMock = vi.fn(async (input: unknown) => {
+		const url = String(input);
+		if (url.endsWith('/manifest.json')) {
+			return {
+				ok: true,
+				status: 200,
+				json: async () => MANIFEST_FIXTURE,
+				blob: async () => new Blob(['manifest'], { type: 'application/json' })
+			} as Response;
+		}
+		if (url.includes('demo-media') || url.startsWith('http')) {
+			return {
+				ok: true,
+				status: 200,
+				blob: async () => new Blob(['img'], { type: 'image/webp' }),
+				json: async () => ({})
+			} as Response;
+		}
+		throw new Error(`Unexpected fetch in demo test: ${url}`);
+	});
+	vi.stubGlobal('fetch', fetchMock);
+	return fetchMock;
+}
+
 beforeEach(async () => {
+	stubManifestFetch();
 	// jsdom lacks object URLs; grant the minimum the registry needs.
 	try {
 		if (typeof URL.createObjectURL !== 'function') {
@@ -76,14 +261,14 @@ afterEach(() => {
 });
 
 describe('seeded demo library', () => {
-	it('loads 18 active + 2 trashed photos with valid UUIDs', async () => {
+	it('loads 4 active + 2 trashed photos with valid UUIDs', async () => {
 		await ensureDemoReady();
 		const active = await handleRequestDetailed<AssetPage>(
 			'/api/v1/assets?limit=50'
 		);
 		expect(active.status).toBe(200);
-		expect(active.data.total).toBe(18);
-		expect(active.data.items).toHaveLength(18);
+		expect(active.data.total).toBe(4);
+		expect(active.data.items).toHaveLength(4);
 		for (const item of active.data.items) {
 			expect(item.id).toMatch(UUID_V4);
 			expect(item.lifecycle_version).toBe('1');
@@ -116,6 +301,74 @@ describe('seeded demo library', () => {
 		expect(detail.data.metadata?.status).toBe('completed');
 		expect(getDemoMediaUrl(first!.id, 'thumb')).toBeTruthy();
 		expect(getDemoMediaUrl(first!.id, 'original')).toBeTruthy();
+	});
+
+	it('maps 16-char hex ids deterministically to UUID v4 and registers R2 urls', async () => {
+		expect(hexToDemoUuid('eea52919b7bf40fc')).toBe(
+			'eea52919-b7bf-4000-8000-0000000040fc'
+		);
+		await ensureDemoReady();
+		const page = (
+			await handleRequestDetailed<AssetPage>('/api/v1/assets?limit=50')
+		).data;
+		const item = page.items.find(
+			(i) => i.id === 'eea52919-b7bf-4000-8000-0000000040fc'
+		);
+		expect(item).toBeDefined();
+		expect(item!.id).toMatch(UUID_V4);
+		expect(getDemoMediaUrl(item!.id, 'thumb')).toBe(
+			`${DEMO_MEDIA_BASE_URL.replace(/\/+$/, '')}/thumbs/eea52919b7bf40fc.webp`
+		);
+		expect(getDemoMediaUrl(item!.id, 'original')).toBe(
+			`${DEMO_MEDIA_BASE_URL.replace(/\/+$/, '')}/display/eea52919b7bf40fc.webp`
+		);
+		// Seeded download goes through the registered R2 originalUrl.
+		const blob = await handleRequestBlob(
+			`/api/v1/assets/${item!.id}/original`
+		);
+		expect(blob.size).toBeGreaterThan(0);
+	});
+
+	it('normalizes EXIF: zero-numerator exposures to null and focal noise to 2dp', async () => {
+		const normalized = normalizeManifest(MANIFEST_FIXTURE);
+		const byId = new Map(normalized.map((p) => [p.id, p]));
+		const noisy = byId.get('eea52919-b7bf-4000-8000-0000000040fc');
+		expect(noisy?.metadata.focalLength).toBe(5.96);
+		expect(noisy?.metadata.exposureTime).toBe('1/200');
+		expect(noisy?.metadata.status).toBe('completed');
+		expect(noisy?.metadata.timezoneOffset).toBeNull();
+		expect(noisy?.metadata.orientation).toBeNull();
+		expect(noisy?.metadata.flash).toBeNull();
+		expect(noisy?.metadata.altitude).toBeNull();
+		expect(noisy?.metadata.extractedAt).toBe(GENERATED_AT);
+		expect(byId.get(hexToDemoUuid('0123456789abcdef'))?.metadata.exposureTime).toBeNull();
+		expect(byId.get(hexToDemoUuid('fedcba9876543210'))?.metadata.exposureTime).toBeNull();
+		expect(byId.get(hexToDemoUuid('1111222233334444'))?.metadata.exposureTime).toBeNull();
+
+		// Also surfaced verbatim through the detail wire shape.
+		const detail = await handleRequestDetailed<AssetDetail>(
+			`/api/v1/assets/${hexToDemoUuid('0123456789abcdef')}`
+		);
+		expect(detail.data.metadata?.exposureTime).toBeNull();
+		expect(detail.data.metadata?.extractedAt).toBe(GENERATED_AT);
+	});
+
+	it('paginates with limit/cursor across the active library', async () => {
+		const first = (
+			await handleRequestDetailed<AssetPage>('/api/v1/assets?limit=2')
+		).data;
+		expect(first.total).toBe(4);
+		expect(first.items).toHaveLength(2);
+		expect(first.next_cursor).toBeTruthy();
+		const second = (
+			await handleRequestDetailed<AssetPage>(
+				`/api/v1/assets?limit=2&cursor=${encodeURIComponent(first.next_cursor!)}`
+			)
+		).data;
+		expect(second.items).toHaveLength(2);
+		expect(second.next_cursor).toBeNull();
+		const ids = [...first.items, ...second.items].map((i) => i.id);
+		expect(new Set(ids).size).toBe(4);
 	});
 
 	it('starts signed in as the demo admin and honours logout/login', async () => {
@@ -266,7 +519,7 @@ describe('upload', () => {
 		const page = (
 			await handleRequestDetailed<AssetPage>('/api/v1/assets?limit=50')
 		).data;
-		expect(page.total).toBe(19);
+		expect(page.total).toBe(5);
 		expect(page.items.some((i) => i.id === asset.id)).toBe(true);
 
 		const blob = await handleRequestBlob(
@@ -313,7 +566,7 @@ describe('resetDemoStore', () => {
 		const after = await handleRequestDetailed<AssetPage>(
 			'/api/v1/assets?limit=50'
 		);
-		expect(after.data.total).toBe(18);
+		expect(after.data.total).toBe(4);
 		expect(after.data.items.every((i) => i.lifecycle_version === '1')).toBe(
 			true
 		);

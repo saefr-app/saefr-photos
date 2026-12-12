@@ -19,7 +19,7 @@ import type {
 	TrashPage,
 	TrashPageItem
 } from '#lib/api/types';
-import { SEED_PHOTOS } from './seed';
+import { getDemoMediaEntry } from './media-registry';
 import {
 	DEMO_CSRF_TOKEN,
 	DEMO_OWNER_ID,
@@ -53,7 +53,6 @@ const UUID_RE =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const LIFECYCLE_RE = /^"asset-lifecycle:([^"]+):(0|[1-9][0-9]*)"$/;
 
-const seedByKeyForBlob = new Map(SEED_PHOTOS.map((p) => [p.seedKey, p]));
 let fallbackIdCounter = 900;
 
 function fail(status: number): never {
@@ -808,11 +807,11 @@ export async function handleRequestBlob(path: string): Promise<Blob> {
 		const kind = media[2];
 		const record = getDemoAsset(id);
 		if (!record) fail(404);
-		if (record.isSeeded && record.seedKey) {
-			const seed = seedByKeyForBlob.get(record.seedKey);
-			if (!seed) fail(404);
+		if (record.isSeeded) {
+			const entry = getDemoMediaEntry(id);
+			if (!entry) fail(404);
 			try {
-				return await fetchAsBlob(kind === 'thumbnail' ? seed.thumbUrl : seed.url);
+				return await fetchAsBlob(kind === 'thumbnail' ? entry.thumbUrl : entry.originalUrl);
 			} catch {
 				return fail(404);
 			}
