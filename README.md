@@ -131,9 +131,9 @@ npm test
 npm run build
 ```
 
-GitHub Actions runs backend worker checks in
-`.github/workflows/m13a-worker-ci.yml` and frontend checks in
-`.github/workflows/web-ci.yml`.
+GitHub Actions runs backend checks in `.github/workflows/ci-server.yml`,
+frontend checks in `.github/workflows/ci-web.yml`, and Docker/Compose
+verification in `.github/workflows/ci-docker.yml`.
 
 ## Repository layout
 

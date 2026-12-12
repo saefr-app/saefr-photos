@@ -1,10 +1,14 @@
-name: M12C native ext4 certification
+name: Native ext4 Storage Certification
 
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: native-ext4-storage-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   native-ext4:
@@ -17,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: "24"
+          node-version-file: ".nvmrc"
           cache: npm
           cache-dependency-path: server/package-lock.json
       - name: Build observer and run disposable ext4 checks

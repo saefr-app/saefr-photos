@@ -1,16 +1,14 @@
 name: Web CI
 
+# No top-level paths: filter. This workflow is intended to be a required
+# status check, and a paths filter would leave the check permanently
+# "Pending" on PRs that touch no web files (e.g. server-only or docs-only
+# PRs). The suite is fast enough to run unconditionally.
 on:
-  pull_request:
-    branches: [main, integration]
-    paths:
-      - "web/**"
-      - ".github/workflows/web-ci.yml"
   push:
     branches: [main, integration]
-    paths:
-      - "web/**"
-      - ".github/workflows/web-ci.yml"
+  pull_request:
+    branches: [main, integration]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +16,7 @@ permissions:
 
 concurrency:
   group: web-ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   web-verification:
