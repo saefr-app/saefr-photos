@@ -59,11 +59,23 @@ export function workerConfig(env: NodeJS.ProcessEnv): WorkerConfig {
   const password = env.SAEFR_REDIS_PASSWORD;
   if (password !== undefined && password.length === 0)
     throw new WorkerConfigError('SAEFR_REDIS_PASSWORD');
+
+  // Mirrors metadataRedisConfig(): plaintext is accepted off loopback only
+  // with password authentication plus the explicit internal-network opt-in
+  // (the Docker stack runs Redis on an internal-only network). TLS remains
+  // required for every other remote deployment.
+  const rawInternalPlaintext = env.SAEFR_REDIS_INTERNAL_PLAINTEXT;
   if (
-    !['127.0.0.1', 'localhost', '::1'].includes(host) &&
-    (!tls || !password)
+    rawInternalPlaintext !== undefined &&
+    !['true', 'false'].includes(rawInternalPlaintext)
   ) {
-    throw new WorkerConfigError('remote Redis requires TLS and a password');
+    throw new WorkerConfigError('SAEFR_REDIS_INTERNAL_PLAINTEXT');
+  }
+  const internalPlaintext = rawInternalPlaintext === 'true';
+  if (!['127.0.0.1', 'localhost', '::1'].includes(host)) {
+    if (!password) throw new WorkerConfigError('SAEFR_REDIS_PASSWORD');
+    if (!tls && !internalPlaintext)
+      throw new WorkerConfigError('SAEFR_REDIS_INTERNAL_PLAINTEXT');
   }
   const prefix = env.SAEFR_REDIS_PREFIX ?? 'saefr:m13a';
   if (!/^[a-zA-Z0-9_-]{1,64}(?::[a-zA-Z0-9_-]{1,64})*$/.test(prefix)) {
