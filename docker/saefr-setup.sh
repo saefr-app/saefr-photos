@@ -20,7 +20,7 @@ ADMIN_USERNAME="${SAEFR_ADMIN_USERNAME:-admin}"
 
 if [ ! -t 0 ] || [ ! -t 1 ]; then
   echo "saefr-setup needs an interactive terminal for hidden password prompts." >&2
-  echo "Run it as: docker compose -f docker/compose.yml --env-file docker/.env run --rm setup" >&2
+  echo "Run it as: docker compose run --rm setup" >&2
   exit 1
 fi
 
@@ -103,5 +103,7 @@ if ! node dist/users/operator-cli.js bootstrap \
   exit 1
 fi
 
-echo "==> Setup complete. Start the stack with:"
-echo "    docker compose -f docker/compose.yml --env-file docker/.env up -d"
+echo "==> Setup complete."
+echo "Next steps:"
+echo "  docker compose up -d"
+echo "Then open https://localhost:8443 (or your APP_ORIGIN) and sign in as '${ADMIN_USERNAME}'."

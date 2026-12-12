@@ -1,34 +1,32 @@
 # Self-hosting Saefr Photos with Docker Compose
 
-This is the single-host, Immich-style deployment: PostgreSQL, Redis, the API and
-a Caddy static/HTTPS front end. Only Caddy publishes host ports. PostgreSQL,
-Redis and the API stay on an internal Docker network.
+This is the single-host, Immich-style deployment: PostgreSQL, Redis, the API,
+the metadata worker, and a Caddy static/HTTPS front end. Only Caddy publishes
+host ports. PostgreSQL, Redis, and the API stay on an internal Docker network
+with no route to or from the host.
 
-The stack lives in `docker/` and does **not** touch the root developer
-`compose.yml`, `.env`, `storage/` or any running development containers.
+You only need two files in an empty directory — `docker-compose.yml` and
+`.env` — plus Docker. No `git clone` required.
 
-## Prerequisites
+## Step 0: Requirements
 
 - **Linux kernel 6.9 or newer.** The `linux-ext4-v1` storage profile uses
-  `FS_IOC_GETFSUUID`; available on the current Fedora and Ubuntu kernels.
+  `FS_IOC_GETFSUUID`, available on current Fedora and Ubuntu kernels.
 - **A local `ext4` filesystem** for the storage root. Bind mounts on `btrfs`,
-  `XFS`, `ZFS`, NFS or SMB are rejected by the storage identity observer.
-  Verify with:
-  ```sh
-  findmnt -T /srv/saefr-photos -o TARGET,FSTYPE
-  ```
-- **Docker Engine with Compose v2.20+** and permission to build images.
+  `XFS`, `ZFS`, NFS, or SMB are rejected by the storage identity observer.
+- **Docker Engine with Compose v2.20 or newer.**
 - **A writable storage directory** owned by the same UID/GID that runs the
-  containers. The default is `1000:1000`.
+  containers (default `1000:1000`, configurable via `SAEFR_UID`/`SAEFR_GID`).
+- **Hardware:** at least 2 vCPUs and 1–2 GB RAM for a modest personal setup;
+  2–4 vCPUs and 4+ GB RAM recommended for smoother concurrent thumbnailing
+  and metadata extraction. Allow roughly 5–15% extra space for thumbnails
+  and database indexes on top of your originals.
+- **Ports** `8080` and `8443` free on the host for the local HTTPS default,
+  or `80`/`443` for a public domain.
 - **Fedora/RHEL with SELinux:** relabel the bind mount by setting
-  `SAEFR_STORAGE_MOUNT_OPTS=rw,Z` in `docker/.env`.
-- **Ports** `8080` and `8443` free on the host for the local HTTPS default, or
-  `80`/`443` for a public domain.
-- **20 MiB or more of free space** per original upload plus thumbnails.
+  `SAEFR_STORAGE_MOUNT_OPTS=rw,Z` in `.env`.
 
-## Quickstart
-
-### 1. Prepare an ext4 storage folder
+## Step 1: Prepare the Storage Directory
 
 ```sh
 sudo mkdir -p /srv/saefr-photos
@@ -37,53 +35,58 @@ sudo chmod 700 /srv/saefr-photos
 findmnt -T /srv/saefr-photos -o TARGET,FSTYPE   # must report ext4
 ```
 
-The folder must be empty for a fresh installation. Do not point it at the
-repository's `storage/` directory or at an existing development database.
+The folder must be empty for a fresh installation. Do not point it at a
+development checkout's `storage/` directory.
 
-### 2. Create the environment file
+## Step 2: Download the Release Files
 
 ```sh
+mkdir saefr-photos
+cd saefr-photos
+wget -O docker-compose.yml https://github.com/saefr-app/saefr-photos/releases/download/v0.1.0-alpha/docker-compose.yml
+wget -O example.env https://github.com/saefr-app/saefr-photos/releases/download/v0.1.0-alpha/example.env
+cp example.env .env
+```
+
+> The `v0.1.0-alpha` release assets go live when the release is published.
+> Until then, use "Building locally from source" below.
+
+### Building locally from source
+
+Clone the repository instead, then layer the build override on top of the
+release Compose file so images are built from source rather than pulled
+from GHCR:
+
+```sh
+git clone https://github.com/saefr-app/saefr-photos.git
+cd saefr-photos
 cp docker/.env.example docker/.env
 $EDITOR docker/.env
+docker compose -f docker/compose.yml -f docker/compose.build.yml --env-file docker/.env build
 ```
 
-Replace both `change_me_...` passwords. Keep `APP_ORIGIN` exactly equal to the
-browser URL, including the published HTTPS port (`https://localhost:8443` by
-default). Never commit `docker/.env`.
+For the remaining steps in this mode, prefix Compose commands with
+`-f docker/compose.yml -f docker/compose.build.yml --env-file docker/.env`
+in place of plain `docker compose`.
 
-### 3. Run the one-command setup (interactive)
+## Step 3: Configure `.env`
 
-```sh
-docker compose -f docker/compose.yml --env-file docker/.env run --rm setup
-```
+Edit `.env` and replace every placeholder. The required settings are:
 
-The setup command:
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `SAEFR_STORAGE_ROOT` | Yes | Host `ext4` directory from Step 1, for example `/srv/saefr-photos`. |
+| `SAEFR_UID`, `SAEFR_GID` | Yes | UID/GID the containers run as. The storage root must be owned by this pair. |
+| `APP_ORIGIN` | Yes | Exact browser origin, including port, with no trailing slash. |
+| `POSTGRES_PASSWORD` | Yes | Long random secret for the database. |
+| `SAEFR_REDIS_PASSWORD` | Yes | Long random secret for the internal Redis instance. |
+| `SAEFR_VERSION` | No | Release to run (default `v0.1.0-alpha`). |
+| `SAEFR_HTTP_PORT`, `SAEFR_HTTPS_PORT` | No | Host ports published by Caddy (defaults `8080`, `8443`). |
+| `SAEFR_ADMIN_USERNAME` | No | First administrator username created by setup (default `admin`). |
+| `SAEFR_METADATA_ENABLED` | No | Set to `false` to disable background EXIF/metadata extraction. |
 
-1. Applies pending database migrations.
-2. Verifies the storage directory and creates `originals/` and `thumbnails/`.
-3. Provisions fresh ext4 storage bindings and writes `/config/storage.env`.
-4. Prompts twice for a hidden administrator password.
-
-It needs a real terminal. Do not pipe its input/output. Run it once for a fresh
-installation; the storage step is skipped when `/config/storage.env` already
-exists.
-
-### 4. Start the stack
-
-```sh
-docker compose -f docker/compose.yml --env-file docker/.env up -d
-```
-
-Open `https://localhost:8443` and sign in with `SAEFR_ADMIN_USERNAME`
-(`admin` by default).
-
-The first visit shows a certificate warning because Caddy uses its own internal
-CA. Trust Caddy's root certificate from the `caddy_data` volume if you want a
-clean browser experience, or use a public domain as described below.
-
-## HTTPS modes
-
-### Local self-signed HTTPS (default)
+For the default local setup, keep the self-signed HTTPS values and make
+`APP_ORIGIN` match the published HTTPS port exactly:
 
 ```dotenv
 SAEFR_SITE_ADDRESS=https://localhost
@@ -92,99 +95,165 @@ SAEFR_HTTPS_PORT=8443
 APP_ORIGIN=https://localhost:8443
 ```
 
-### Public domain with automatic Let's Encrypt HTTPS
+Never commit `.env`. The API also requires an exact HTTPS `APP_ORIGIN` in
+production, so plain-HTTP browser origins are rejected by design.
+
+## Step 4: First-Time Setup
+
+```sh
+docker compose run --rm setup
+```
+
+This interactive command (run it once, from a real terminal — do not pipe
+its input or output):
+
+1. Applies pending database migrations.
+2. Verifies the storage directory is on `ext4` and creates `originals/` and
+   `thumbnails/` inside it.
+3. Provisions fresh storage bindings and writes `/config/storage.env` in the
+   `config` volume. See [storage operations](../storage-operations.md) for
+   how binding verification works.
+4. Prompts twice for a hidden administrator password and creates the first
+   administrator account named by `SAEFR_ADMIN_USERNAME`.
+
+Storage provisioning is skipped on later runs when `/config/storage.env`
+already exists. Database migration history and recovery rules are covered in
+[database migrations](../database-migrations.md).
+
+## Step 5: Start Saefr Photos and Sign In
+
+```sh
+docker compose up -d
+docker compose ps
+```
+
+Open `https://localhost:8443` (or your exact `APP_ORIGIN`) and sign in with
+the administrator you created. The first visit shows a browser certificate
+warning because the default mode uses Caddy's internal CA (`tls internal`).
+That is expected for a trusted local setup: continue past the warning, or
+trust Caddy's root certificate from the `caddy_data` volume for a clean
+browser experience.
+
+Verify the API through the published edge:
+
+```sh
+curl -k https://localhost:8443/health
+curl -k https://localhost:8443/health/ready
+```
+
+`/health` proves the API process is up; `/health/ready` additionally
+requires PostgreSQL.
+
+## Step 6: Remote Access
+
+### Public domain with automatic HTTPS
 
 Point DNS at the host, open ports 80 and 443, then set:
 
 ```dotenv
 SAEFR_SITE_ADDRESS=photos.example.com
 SAEFR_TLS_DIRECTIVE=
-SAEFR_HTTPS_PORT=443
 SAEFR_HTTP_PORT=80
+SAEFR_HTTPS_PORT=443
 APP_ORIGIN=https://photos.example.com
 ```
 
-The blank `SAEFR_TLS_DIRECTIVE` disables `tls internal`, so Caddy performs ACME
-issuance automatically. `APP_ORIGIN` and `SAEFR_SITE_ADDRESS` must describe the
-same public HTTPS origin.
+The blank `SAEFR_TLS_DIRECTIVE` disables `tls internal`, so Caddy obtains
+and renews a Let's Encrypt certificate automatically. Restart with
+`docker compose up -d`. Keep the installation on HTTPS: production requires
+an exact HTTPS `APP_ORIGIN` and secure session cookies.
 
-## Verification
+### Private access with Tailscale or WireGuard
 
-```sh
-docker compose -f docker/compose.yml --env-file docker/.env ps
-curl -k https://localhost:8443/health
-curl -k https://localhost:8443/health/ready
-```
+Run the stack only on your tailnet or VPN interface and reach it at its
+private hostname or IP. Keep `APP_ORIGIN` exactly equal to the HTTPS URL you
+use in the browser. Plain-HTTP LAN access is not supported in `v0.1.0-alpha`;
+trusted reverse-proxy and LAN modes are tracked as deferred work.
 
-`/health` proves the API process is up. `/health/ready` requires PostgreSQL.
-
-After the stack is running, the alpha smoke test can create, read, trash and
-permanently delete one disposable 1×1 PNG:
+## Step 7: Updating
 
 ```sh
-SAEFR_API_URL=https://localhost:8443 \
-SAEFR_ORIGIN=https://localhost:8443 \
-SAEFR_ADMIN_USERNAME=admin \
-SAEFR_ADMIN_PASSWORD='<the password you entered>' \
-NODE_TLS_REJECT_UNAUTHORIZED=0 \
-node server/scripts/alpha-smoke.mjs
+docker compose pull
+docker compose run --rm migrate
+docker compose up -d
 ```
 
-`NODE_TLS_REJECT_UNAUTHORIZED=0` is only for the local self-signed certificate;
-never use it against a public deployment.
+`pull` fetches the images for the `SAEFR_VERSION` set in `.env`. The
+non-interactive `migrate` service then applies any pending database
+migrations (it exits cleanly when the database is already up to date and
+never touches accounts or storage). Finally `up -d` recreates the changed
+services. To move to a new release, bump `SAEFR_VERSION` in `.env` first.
 
-## Operations
+## Step 8: Backups and Useful Commands
 
 ```sh
 # Follow logs
-docker compose -f docker/compose.yml --env-file docker/.env logs -f
+docker compose logs -f
 
-# Rebuild after pulling code changes
-docker compose -f docker/compose.yml --env-file docker/.env build
-docker compose -f docker/compose.yml --env-file docker/.env up -d
+# Restart a single service
+docker compose restart server
 
 # Stop without deleting data
-docker compose -f docker/compose.yml --env-file docker/.env down
+docker compose down
+
+# Start again
+docker compose up -d
 ```
 
-Persistent data lives in the named volumes `db_data`, `redis_data`, `config`,
-`caddy_data` and `caddy_config`, plus the host storage directory
-`SAEFR_STORAGE_ROOT`. Back up all of them together; the database and the
-storage bindings in `config` describe the same installation and must be
-restored as a set.
+Persistent data lives in the named volumes `saefr-photos_db_data`,
+`saefr-photos_redis_data`, `saefr-photos_config`, `saefr-photos_caddy_data`,
+and `saefr-photos_caddy_config`, plus the host storage directory named by
+`SAEFR_STORAGE_ROOT`. Back up the storage root, the database, and the
+`/config` volume **together**: the database and the storage bindings in
+`config` describe the same installation and must be restored as a set. For
+operator primitives such as historical adoption and location
+re-establishment, see [storage operations](../storage-operations.md).
 
 ## Security invariants
 
-- `server` and `setup` run unprivileged as `SAEFR_UID:SAEFR_GID` with
-  `cap_drop: [ALL]`, `no-new-privileges:true` and a read-only root filesystem.
-- `server:3000`, `database:5432` and `redis:6379` are never published on the
-  host.
-- Only Caddy publishes ports. It terminates TLS, forwards the browser `Origin`
-  and proxies `/api/*` and `/health*` to the API.
-- The API requires `NODE_ENV=production` and an exact `https://` `APP_ORIGIN`.
+- `server`, `worker`, `setup`, and `migrate` run unprivileged as
+  `SAEFR_UID:SAEFR_GID` with `cap_drop: [ALL]`, `no-new-privileges:true`, a
+  read-only root filesystem, and a `/tmp` tmpfs.
+- `server:3000`, `database:5432`, and `redis:6379` are never published on
+  the host; only Caddy publishes ports. It terminates TLS and proxies
+  `/api/*` and `/health*` to the API.
+- The API requires `NODE_ENV=production` and an exact HTTPS `APP_ORIGIN`.
+  Session cookies are `__Host-` prefixed and `Secure`.
 - Redis requires a password and never evicts queue data.
 
-## Troubleshooting
+## Common Issues / Troubleshooting
+
+**Storage is not on ext4** — `setup` fails closed with a storage
+provisioning error. Point `SAEFR_STORAGE_ROOT` at a local `ext4` directory
+and confirm with `findmnt -T <path> -o FSTYPE`. Network shares and `btrfs`
+bind mounts are rejected by design.
 
 **Storage root not writable** — `setup` reports the container UID/GID. Chown
-the host folder to `${SAEFR_UID}:${SAEFR_GID}` and, on Fedora/RHEL, set
-`SAEFR_STORAGE_MOUNT_OPTS=rw,Z`.
+the host folder to match, for example
+`sudo chown -R 1000:1000 <host-storage-root>`, keeping the pair equal to
+`SAEFR_UID:SAEFR_GID`. On Fedora/RHEL also set
+`SAEFR_STORAGE_MOUNT_OPTS=rw,Z` so SELinux relabels the bind mount.
 
-**`Storage provisioning unavailable`** — most often the kernel is older than
-6.9, the folder is not on `ext4`, the role directories are not empty, or the
-database already contains assets or storage bindings. Fresh provisioning only
-works on a new installation.
+**Custom `SAEFR_UID`/`SAEFR_GID`** — the named `config` volume is
+initialized for `1000:1000`. If you run with another UID/GID, pre-create and
+chown it once:
 
-**Custom `SAEFR_UID`/`SAEFR_GID`** — the named `config` volume is initialized
-for `1000:1000`. If you run with another UID/GID, pre-create and chown it once:
 ```sh
-docker volume create saefr-photos-alpha_config
-docker run --rm -v saefr-photos-alpha_config:/config alpine \
+docker volume create saefr-photos_config
+docker run --rm -v saefr-photos_config:/config alpine \
   sh -c 'chown -R 1001:1001 /config && chmod 700 /config'
 ```
 
-**`An interactive terminal is required`** — run `setup` directly from a real
-terminal without redirecting stdin/stdout.
+(replace `1001:1001` with your `SAEFR_UID:SAEFR_GID`). Automating this is
+tracked in the post-alpha backlog.
 
-**Address already in use** — change `SAEFR_HTTP_PORT` / `SAEFR_HTTPS_PORT` and
-update `APP_ORIGIN` to match the new HTTPS port.
+**Address already in use** — change `SAEFR_HTTP_PORT` / `SAEFR_HTTPS_PORT`
+and update `APP_ORIGIN` to match the new HTTPS port exactly.
+
+**Self-signed certificate warning** — expected in the default local mode.
+Either continue past it on a trusted local setup, trust Caddy's root
+certificate, or switch to a public domain as in Step 6.
+
+**`An interactive terminal is required`** — run `setup` directly from a
+real terminal without redirecting stdin/stdout. The `migrate` service is
+the non-interactive alternative for migrations only.

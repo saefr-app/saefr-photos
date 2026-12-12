@@ -33,7 +33,6 @@ storage
 **/*.tar.gz
 *.py
 **/*.py
-docs/development/milestone-13-spec*.md
 
 # Test sources are not needed to compile or run the production images
 server/test
