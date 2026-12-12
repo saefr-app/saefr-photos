@@ -540,7 +540,9 @@ export async function handleRequestDetailed<T>(
 	if (pathname === '/api/v1/auth/login' && method === 'POST') {
 		const username = stringField(body, 'username').trim();
 		const password = stringField(body, 'password');
-		if (!username || !password) fail(401);
+		// Only the published demo credentials authenticate; everything else
+		// gets the same standard 401 as the real sign-in form.
+		if (username !== 'demo' || password !== 'demo') fail(401);
 		setDemoSignedIn(true);
 		const data: LoginResponse = {
 			user: userPayload(),

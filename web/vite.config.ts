@@ -12,7 +12,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 /**
  * Rewrites the demo flag module to a literal boolean for this build, so
  * Rolldown can prove every `if (DEMO_MODE)` branch dead in production and
- * drop the dynamically imported demo handler, banner, and sample images
+ * drop the dynamically imported demo handler, sidebar card, and sample images
  * entirely. The source module keeps the canonical `import.meta.env` check
  * (used by Vitest, which has its own config).
  */
@@ -32,7 +32,7 @@ function demoFlagPlugin(demoMode: boolean): Plugin {
 
 /**
  * Production builds only: replace the dynamically imported demo entry
- * points with inert stubs so the demo handler, banner, and sample images
+ * points with inert stubs so the demo handler, sidebar card, and sample images
  * never enter the module graph at all. (Rolldown otherwise emits orphan
  * chunks for dynamic imports whose guarding branch is folded away later.)
  */
@@ -43,8 +43,8 @@ function demoStubPlugin(demoMode: boolean): Plugin {
 		resolveId(id) {
 			if (demoMode) return null;
 			if (id === '#lib/demo/handler') return '\0saefr-demo-handler-stub';
-			if (id.endsWith('/demo/DemoBanner.svelte'))
-				return '\0saefr-demo-banner-stub';
+			if (id.endsWith('/demo/DemoSidebarCard.svelte'))
+				return '\0saefr-demo-card-stub';
 			return null;
 		},
 		load(id) {
@@ -59,8 +59,8 @@ function demoStubPlugin(demoMode: boolean): Plugin {
 					'export const parseImageDimensions = () => null;'
 				].join('\n');
 			}
-			if (id === '\0saefr-demo-banner-stub') {
-				return 'export default function DemoBannerStub() { return null; }\n';
+			if (id === '\0saefr-demo-card-stub') {
+				return 'export default function DemoSidebarCardStub() { return null; }\n';
 			}
 			return null;
 		}

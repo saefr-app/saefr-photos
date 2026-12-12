@@ -13,19 +13,19 @@
 
 	type FormState = 'idle' | 'invalid' | 'loading' | 'failure' | 'limited' | 'unavailable' | 'success';
 
-	let username = $state(DEMO_MODE ? 'demo' : '');
-	let password = $state(DEMO_MODE ? 'demo' : '');
+	let username = $state('');
+	let password = $state('');
 	let showPassword = $state(false);
 	let formState = $state<FormState>('idle');
 	let message = $state('');
+	let demoSigningIn = $state(false);
 
 	const changed = $derived(page.url.searchParams.get('changed') === '1');
 
-	// Kept as a plain string (not static template text) so production
-	// minification folds it away entirely when DEMO_MODE is false.
-	const demoHint = DEMO_MODE
-		? 'Demo credentials pre-filled — click Sign in to re-enter the sandbox'
-		: '';
+	// Kept as plain strings (not static template text) so production
+	// minification folds them away entirely when DEMO_MODE is false.
+	const demoDividerLabel = DEMO_MODE ? 'or' : '';
+	const demoButtonLabel = DEMO_MODE ? 'Sign in as Demo User' : '';
 
 	const fieldError = $derived(
 		formState === 'invalid'
@@ -80,6 +80,27 @@
 			? 'Choose a new password to continue.'
 			: 'Signing in…';
 	}
+
+	async function signInAsDemo() {
+		if (demoSigningIn || formState === 'loading' || formState === 'success')
+			return;
+		demoSigningIn = true;
+		formState = 'loading';
+		message = '';
+		const result = await session.signIn('demo', 'demo');
+		demoSigningIn = false;
+		if (!result.ok) {
+			const failure = failureFor(result.error);
+			formState = failure.state;
+			message = failure.message;
+			return;
+		}
+		// SessionGate owns the post-login destination (`next` or `/photos`).
+		formState = 'success';
+		message = result.user.passwordChangeRequired
+			? 'Choose a new password to continue.'
+			: 'Signing in…';
+	}
 </script>
 
 <svelte:head>
@@ -121,12 +142,6 @@
 			{#if changed}
 				<p class="m-0 text-xs text-muted-foreground" role="status">
 					Password changed. Sign in again.
-				</p>
-			{/if}
-
-			{#if demoHint}
-				<p class="m-0 text-xs text-muted-foreground" role="note">
-					{demoHint}
 				</p>
 			{/if}
 
@@ -201,7 +216,7 @@
 				type="submit"
 				disabled={formState === 'loading' || formState === 'success'}
 			>
-				{#if formState === 'loading'}
+				{#if formState === 'loading' && !demoSigningIn}
 					<IconLoader class="size-4 animate-spin" stroke={1.75} aria-hidden="true" />
 					<span>Checking…</span>
 				{:else}
@@ -209,6 +224,29 @@
 					<IconArrowRight size={16} stroke={1.75} aria-hidden="true" />
 				{/if}
 			</Button>
+
+			{#if demoButtonLabel}
+				<div class="grid gap-3">
+					<div class="flex items-center gap-3" aria-hidden="true">
+						<span class="h-px flex-1 bg-border"></span>
+						<span class="text-xs text-muted-foreground">{demoDividerLabel}</span>
+						<span class="h-px flex-1 bg-border"></span>
+					</div>
+					<Button
+						type="button"
+						class="mt-1 h-10 w-full gap-2 rounded-lg font-medium disabled:opacity-100"
+						disabled={demoSigningIn || formState === 'loading' || formState === 'success'}
+						onclick={() => void signInAsDemo()}
+					>
+						{#if demoSigningIn}
+							<IconLoader class="size-4 animate-spin" stroke={1.75} aria-hidden="true" />
+							<span>Signing in…</span>
+						{:else}
+							<span>{demoButtonLabel}</span>
+						{/if}
+					</Button>
+				</div>
+			{/if}
 		</form>
 	</section>
 </main>

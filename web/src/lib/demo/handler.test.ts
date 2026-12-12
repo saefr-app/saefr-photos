@@ -16,7 +16,7 @@ import {
 	handleRequestDetailed,
 	handleRequestForm
 } from './handler';
-import { ensureDemoReady, resetDemoData } from './store';
+import { ensureDemoReady, resetDemoStore } from './store';
 import { getDemoMediaUrl } from './media-registry';
 
 const UUID_V4 =
@@ -68,7 +68,7 @@ beforeEach(async () => {
 	} catch {
 		// If the environment refuses, uploads still persist via byte parsing.
 	}
-	await resetDemoData();
+	await resetDemoStore();
 });
 
 afterEach(() => {
@@ -130,12 +130,37 @@ describe('seeded demo library', () => {
 			await statusOf(handleRequestDetailed<MeResponse>('/api/v1/me'))
 		).toBe(401);
 
+		// Only demo/demo authenticates; other inputs get a standard 401 and
+		// the session stays signed out.
+		for (const body of [
+			{ username: 'demo', password: 'wrong' },
+			{ username: 'someone', password: 'demo' },
+			{ username: 'someone', password: 'whatever' },
+			{ username: '', password: '' }
+		]) {
+			expect(
+				await statusOf(
+					handleRequestDetailed('/api/v1/auth/login', {
+						method: 'POST',
+						body,
+						csrf: false
+					})
+				)
+			).toBe(401);
+			expect(
+				await statusOf(handleRequestDetailed<MeResponse>('/api/v1/me'))
+			).toBe(401);
+		}
+
 		const login = await handleRequestDetailed('/api/v1/auth/login', {
 			method: 'POST',
 			body: { username: 'demo', password: 'demo' },
 			csrf: false
 		});
 		expect(login.status).toBe(200);
+		expect(
+			await statusOf(handleRequestDetailed<MeResponse>('/api/v1/me'))
+		).toBe(200);
 	});
 });
 
@@ -263,7 +288,7 @@ describe('upload', () => {
 	});
 });
 
-describe('resetDemoData', () => {
+describe('resetDemoStore', () => {
 	it('restores the initial seeded state after mutations', async () => {
 		const page = (
 			await handleRequestDetailed<AssetPage>('/api/v1/assets?limit=1')
@@ -276,8 +301,14 @@ describe('resetDemoData', () => {
 		const form = new FormData();
 		form.append('file', pngFile());
 		await handleRequestForm('/api/v1/assets/upload', form);
+		await handleRequestDetailed('/api/v1/auth/logout', { method: 'POST' });
 
-		await resetDemoData();
+		await resetDemoStore();
+
+		// A fresh page session (simulated by the store reset) starts signed in.
+		expect(
+			await statusOf(handleRequestDetailed<MeResponse>('/api/v1/me'))
+		).toBe(200);
 
 		const after = await handleRequestDetailed<AssetPage>(
 			'/api/v1/assets?limit=50'
