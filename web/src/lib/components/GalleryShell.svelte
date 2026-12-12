@@ -8,7 +8,8 @@
 	import IconUserShield from '@tabler/icons-svelte/icons/user-shield';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import type { Snippet } from 'svelte';
+	import type { Component, Snippet } from 'svelte';
+	import { DEMO_MODE } from '#lib/demo/flag';
 	import { Avatar, AvatarFallback } from '#lib/components/ui/avatar';
 	import { Button } from '#lib/components/ui/button';
 	import { Separator } from '#lib/components/ui/separator';
@@ -62,6 +63,24 @@
 		overlay,
 		children
 	}: ShellProps = $props();
+
+	// Demo-only chrome (dynamically imported so production builds drop it):
+	// the sidebar card and the mobile pill. Both stay hidden during
+	// `?heroCapture=1` captures so screenshots show the exact product UI.
+	// Plain consts (not $derived) so production minification folds the pill
+	// label away entirely when DEMO_MODE is false.
+	const isHeroCapture = page.url.searchParams.get('heroCapture') === '1';
+	const showDemoChrome = DEMO_MODE && !isHeroCapture;
+	const demoPillLabel = showDemoChrome ? 'Demo' : '';
+
+	let DemoSidebarCard = $state<Component | null>(null);
+
+	$effect(() => {
+		if (!showDemoChrome || DemoSidebarCard) return;
+		void import('#lib/demo/DemoSidebarCard.svelte').then((m) => {
+			DemoSidebarCard = m.default as Component;
+		});
+	});
 
 	let accountOpen = $state(false);
 	let accountButton = $state<HTMLButtonElement | null>(null);
@@ -230,6 +249,9 @@
 				</nav>
 
 				<div class="sidebar-footer flex shrink-0 flex-col pt-2">
+					{#if showDemoChrome && DemoSidebarCard}
+						<DemoSidebarCard />
+					{/if}
 					<Button
 						type="button"
 						class="upload-btn relative h-[42px] w-full justify-center gap-2 overflow-hidden rounded-[10px] border-0 bg-(--upload-bg) text-(--upload-fg) transition-colors hover:bg-(--upload-hover-bg) hover:text-(--upload-fg) active:translate-y-0"
@@ -326,6 +348,13 @@
 					class="pointer-events-auto size-7 shrink-0 rounded-[7px] text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
 					aria-label="Open navigation"
 				/>
+				{#if demoPillLabel}
+					<span
+						class="inline-flex shrink-0 items-center rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground lg:hidden"
+					>
+						{demoPillLabel}
+					</span>
+				{/if}
 				<span class="strip-title min-w-0 truncate text-[15px] font-medium text-foreground">
 					{displayStripTitle}
 				</span>
