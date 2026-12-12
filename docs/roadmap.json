@@ -40,7 +40,7 @@
         },
         {
           "title": "Self-hosted stack & live demo",
-          "detail": "Docker Compose stack powered by TypeScript, PostgreSQL 18, Redis, and BullMQ, with a public preview planned at demo.saefr.app."
+          "detail": "Docker Compose stack powered by TypeScript, PostgreSQL 18, Redis, and BullMQ, with a live interactive preview available at demo.saefr.app."
         }
       ]
     },

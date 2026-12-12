@@ -112,15 +112,20 @@
 				: assetThumbnailPath(asset.id)
 			: ''
 	);
-	const stageSrc = $derived(
-		asset
-			? `${
-					mode === 'trash'
-						? assetTrashOriginalPath(asset.id)
-						: assetOriginalPath(asset.id)
-				}${originalNonce > 0 ? `?retry=${originalNonce}` : ''}`
-			: ''
-	);
+	const stageSrc = $derived.by(() => {
+		if (!asset) return '';
+		const base =
+			mode === 'trash'
+				? assetTrashOriginalPath(asset.id)
+				: assetOriginalPath(asset.id);
+		const retrySuffix =
+			originalNonce > 0 &&
+			!base.startsWith('blob:') &&
+			!base.startsWith('data:')
+				? `?retry=${originalNonce}`
+				: '';
+		return `${base}${retrySuffix}`;
+	});
 
 	function errorOf(caught: unknown): ApiError {
 		if (caught instanceof ApiRequestError) return caught.api;

@@ -1,4 +1,5 @@
 import { browser } from '$app/env';
+import { DEMO_MODE } from '#lib/demo/flag';
 import {
 	THEME_STORAGE_KEY,
 	applyTheme,
@@ -57,6 +58,29 @@ function initialize(): void {
 		typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null;
 	systemPrefersDark = media?.matches ?? false;
 	preference = readStoredPreference(storage());
+
+	// Demo handoff (tree-shaken out of production builds): `?theme=` wins
+	// during hero capture without touching localStorage, and on a normal
+	// demo visit only when nothing is stored yet.
+	if (DEMO_MODE) {
+		try {
+			const params = new URLSearchParams(window.location.search);
+			const themeParam = params.get('theme');
+			const hero = params.get('heroCapture') === '1';
+			if (themeParam === 'light' || themeParam === 'dark') {
+				let stored: string | null = null;
+				try {
+					stored = storage()?.getItem(THEME_STORAGE_KEY) ?? null;
+				} catch {
+					stored = null;
+				}
+				if (hero || stored === null) preference = themeParam;
+			}
+		} catch {
+			// Malformed query strings keep the stored/system preference.
+		}
+	}
+
 	resolved = resolveTheme(preference, systemPrefersDark);
 	sync();
 

@@ -1,4 +1,5 @@
 import { browser } from '$app/env';
+import { DEMO_MODE } from '#lib/demo/flag';
 import {
 	clampPhotosPerRow,
 	DEFAULT_PHOTOS_PER_ROW,
@@ -35,6 +36,20 @@ function initialize(): void {
 	if (!browser || started) return;
 	started = true;
 	photosPerRow = readStoredPhotosPerRow(storage());
+	// Demo hero capture: `?cols=<n>` applies in memory only.
+	if (DEMO_MODE) {
+		try {
+			const params = new URLSearchParams(window.location.search);
+			if (params.get('heroCapture') === '1') {
+				const cols = params.get('cols');
+				if (cols !== null && /^-?\d+$/.test(cols.trim())) {
+					photosPerRow = clampPhotosPerRow(Number(cols));
+				}
+			}
+		} catch {
+			// Keep the stored density.
+		}
+	}
 	window.addEventListener('storage', onStorage);
 }
 

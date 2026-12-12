@@ -1,3 +1,5 @@
+import { DEMO_MODE } from '#lib/demo/flag';
+import { getDemoMediaUrl } from '#lib/demo/media-registry';
 import { ApiRequestError, statusMessage } from './errors';
 import {
 	request,
@@ -145,11 +147,19 @@ export function listTrash(options: ListAssetsOptions = {}): Promise<TrashPage> {
 
 /** Owner-only Trash preview thumbnail. */
 export function assetTrashThumbnailPath(id: string): string {
+	if (DEMO_MODE) {
+		const url = getDemoMediaUrl(id, 'thumb');
+		if (url) return url;
+	}
 	return `${ASSETS_PATH}/trash/${encodeURIComponent(id)}/thumbnail`;
 }
 
 /** Same-origin private URL for a trashed asset's full-size original bytes. */
 export function assetTrashOriginalPath(id: string): string {
+	if (DEMO_MODE) {
+		const url = getDemoMediaUrl(id, 'original');
+		if (url) return url;
+	}
 	return `${ASSETS_PATH}/trash/${encodeURIComponent(id)}/original`;
 }
 
@@ -182,11 +192,19 @@ export async function getAssetWithEtag(
 
 /** Same-origin private URL for the generated JPEG thumbnail. */
 export function assetThumbnailPath(id: string): string {
+	if (DEMO_MODE) {
+		const url = getDemoMediaUrl(id, 'thumb');
+		if (url) return url;
+	}
 	return assetPath(id, '/thumbnail');
 }
 
 /** Same-origin private URL for the original bytes. */
 export function assetOriginalPath(id: string): string {
+	if (DEMO_MODE) {
+		const url = getDemoMediaUrl(id, 'original');
+		if (url) return url;
+	}
 	return assetPath(id, '/original');
 }
 
