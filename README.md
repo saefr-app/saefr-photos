@@ -18,11 +18,7 @@
 > irreplaceable photos. See the [Roadmap & Post-Alpha Backlog](https://docs.saefr.app/06-roadmap-and-faq/roadmap/).
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://saefr.app/landing/hero-laptop-dark.webp">
-    <source media="(prefers-color-scheme: light)" srcset="https://saefr.app/landing/hero-laptop-light.webp">
-    <img alt="Saefr Photos web interface" src="https://saefr.app/landing/hero-laptop-light.webp" width="100%">
-  </picture>
+  <a href="https://demo.saefr.app"><img alt="Saefr Photos web interface — photo timeline from the live demo" src="assets/readme-preview.webp" width="100%"></a>
 </p>
 
 ## What's shipped in `v0.1.0-alpha`
