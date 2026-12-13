@@ -1,172 +1,95 @@
+<div align="center">
+
 # Saefr Photos
 
-Saefr Photos is a privacy-first, self-hosted photo vault for Linux. It runs on
-your own machine or server, keeps original image bytes on your own ext4 storage,
-and does not upload media to a third party.
+**Self-hosted, privacy-first photo management — on your own hardware.**
 
-> **Alpha software.** This is `v0.1.0-alpha`. There is no stable upgrade,
-> backup/restore certification, or production deployment guarantee yet. Do not
-> point it at irreplaceable photos, and do not run the alpha setup against an
-> existing database or media directory.
+[Website](https://saefr.app) · [Live Demo](https://demo.saefr.app) · [Documentation](https://docs.saefr.app) · [Roadmap](https://docs.saefr.app/06-roadmap-and-faq/roadmap/)
 
-## Why it exists
+[![Latest release](https://img.shields.io/github/v/release/saefr-app/saefr-photos?include_prereleases&sort=semver)](https://github.com/saefr-app/saefr-photos/releases/tag/v0.1.0-alpha)
+[![Server CI](https://img.shields.io/github/actions/workflow/status/saefr-app/saefr-photos/ci-server.yml?branch=main)](https://github.com/saefr-app/saefr-photos/actions/workflows/ci-server.yml)
+[![GHCR](https://img.shields.io/badge/GHCR-saefr--photos--server-2496ED)](https://github.com/saefr-app/saefr-photos/pkgs/container/saefr-photos-server)
+[![License](https://img.shields.io/github/license/saefr-app/saefr-photos)](LICENSE)
 
-- **Self-hosted and private by default.** The API binds to `127.0.0.1` and the
-  browser talks to it through the local Vite proxy, or through Caddy in the
-  self-host stack.
-- **Fail-closed storage safety.** Media routes require a verified binding to a
-  supported `linux-ext4-v1` storage profile. If storage is unavailable,
-  unmounted, or on another filesystem, uploads are rejected rather than written
-  somewhere unsafe.
-- **Cookie-based sessions with CSRF and Origin checks.** Unsafe requests require
-  an exact configured `APP_ORIGIN` and a per-session CSRF token; browser
-  credentials are HttpOnly cookies and only their hashes are stored.
-- **Multi-user isolation.** Asset reads, writes, Trash and deletion are
-  owner-scoped. Administrators do not get a media bypass, and legacy ownerless
-  records stay quarantined.
+</div>
 
-## Alpha capabilities
+> **Status: `v0.1.0-alpha`** — current release, not stable. No production
+> deployment, upgrade, or backup/restore certification yet. Don't point it at
+> irreplaceable photos. See the [Roadmap & Post-Alpha Backlog](https://docs.saefr.app/06-roadmap-and-faq/roadmap/).
 
-| Area | Implemented |
+<p align="center">
+  <a href="https://demo.saefr.app"><img alt="Saefr Photos web interface — photo timeline from the live demo" src="assets/readme-preview.webp" width="100%"></a>
+</p>
+
+## What's shipped in `v0.1.0-alpha`
+
+- **Owner-scoped assets** — gallery, upload, Trash, and deletion are isolated per account in SQL; administrators get no media bypass, and legacy ownerless records stay quarantined.
+- **Session & CSRF protection** — HttpOnly session cookies (only SHA-256 hashes stored), exact `APP_ORIGIN` + per-session CSRF token required on unsafe requests.
+- **Strong ETag concurrency** — lifecycle mutations require strong `If-Match` preconditions with deletion receipts and explicit retry.
+- **Background metadata & thumbnails** — synchronous Sharp 300 px JPEG thumbnails (JPEG/PNG/WebP, ≤20 MiB) plus a BullMQ worker for async EXIF extraction (`SAEFR_METADATA_ENABLED=true`).
+- **Trash & recovery lifecycle** — single-item Trash, Undo/Restore, and journal-gated Permanent Delete verified against the storage binding before files are removed.
+- **Single-host Docker Compose** — GHCR images for API, worker, and web; only Caddy publishes ports, PostgreSQL/Redis/API stay internal. Storage fails closed unless the root is a verified `linux-ext4-v1` filesystem.
+
+Alpha limitations: Linux ext4 only (`linux/amd64`, kernel 6.9+), images only — no video, HEIC/HEIF, or RAW; no albums, search, deduplication, face recognition, ML, or mobile app yet. Full list in the [architecture docs](https://docs.saefr.app/05-architecture-and-contributions/architecture/).
+
+## Quick Start (Docker Compose)
+
+Requirements: `linux/amd64` host, Linux kernel 6.9+, local ext4 storage directory, Docker Compose v2.20+. Full guide: [Docker Compose Install](https://docs.saefr.app/02-install/docker-compose/).
+
+**1. Download the release files and configure `.env`**
+
+```sh
+mkdir saefr-photos && cd saefr-photos
+wget -O docker-compose.yml https://github.com/saefr-app/saefr-photos/releases/download/v0.1.0-alpha/docker-compose.yml
+wget -O example.env https://github.com/saefr-app/saefr-photos/releases/download/v0.1.0-alpha/example.env
+cp example.env .env   # set SAEFR_STORAGE_ROOT (empty ext4 dir), SAEFR_UID/SAEFR_GID,
+                      # APP_ORIGIN, POSTGRES_PASSWORD, SAEFR_REDIS_PASSWORD
+```
+
+For the default local HTTPS setup, `APP_ORIGIN=https://localhost:8443` must match the published HTTPS port exactly.
+
+**2. First-time setup** (migrations, ext4 storage provisioning, first administrator — interactive, run from a real terminal)
+
+```sh
+docker compose run --rm setup
+```
+
+**3. Start and sign in**
+
+```sh
+docker compose up -d
+```
+
+Open `https://localhost:8443` (accept the expected self-signed certificate warning, or use your exact `APP_ORIGIN`) and sign in with the administrator created in step 2.
+
+## Architecture & Tech Stack
+
+| Layer | Implementation |
 | --- | --- |
-| **Auth and sessions** | Administrator login/logout, `/api/v1/me`, session resolution on every request, CSRF rejection for unsafe requests, password change and session revocation. |
-| **Gallery and viewer** | Owner-only asset gallery with pagination, full-size viewer, original and thumbnail streaming. |
-| **Upload** | Streamed multipart upload for JPEG, PNG and WebP up to 20 MiB, real image validation, and a synchronous Sharp 300 px bounding-box JPEG thumbnail. |
-| **Metadata** | A BullMQ worker (enabled with `SAEFR_METADATA_ENABLED=true`) asynchronously extracts EXIF metadata and stored dimensions. |
-| **Trash and deletion** | Single-item Trash, Undo/Restore, and journal-gated Permanent Delete with strong `If-Match` preconditions, deletion receipts and explicit retry. |
-| **Administration** | `/settings/users` administrator controls to create, list and disable ordinary user accounts, with disabled-login rejection. |
+| Frontend | SvelteKit (static adapter) + Svelte 5, Tailwind CSS, shadcn-svelte (`web/`) |
+| Backend | NestJS 12 on Fastify, Node.js 24, TypeScript ESM/NodeNext (`server/`) |
+| Database | PostgreSQL 18 via Kysely + `pg` |
+| Queue / Worker | Redis 7.4 + BullMQ metadata worker (separate process) |
+| Images | Sharp/libvips — validation and 300 px JPEG thumbnails |
+| Deployment | Docker Compose — Caddy edge proxy, API, worker, PostgreSQL, Redis (GHCR images) |
 
-The frontend lives in `web/` (SvelteKit + Vite). The API and worker live in
-`server/` (NestJS 12 on Fastify, Node.js 24, PostgreSQL 18, Redis 7.4).
-
-## Alpha limitations
-
-- **Linux ext4 only.** The storage profile is `linux-ext4-v1`; btrfs, tmpfs,
-  overlayfs and other filesystems are rejected for the storage root.
-- **Images only.** No video, HEIC/HEIF or camera RAW support.
-- **Limited library intelligence.** No albums, search, deduplication, face
-  recognition or ML features yet.
-- **No mobile app.** The browser UI is the only client at this stage.
-- **Prototype data warning.** The alpha setup creates database rows and storage
-  markers. Use a fresh database and an empty storage root; never run it against
-  existing photos or the development database.
-- **No automatic maintenance.** Automatic Trash expiry and retry scheduling are
-  off by default; backup/recovery certification and upgrade guarantees are
-  future work.
-
-## Quick start
-
-The full runbook is [`docs/local-setup.md`](docs/local-setup.md). It covers
-prerequisites, `.env`, an empty PostgreSQL database, fresh ext4 storage
-provisioning, the first administrator, and API/web startup.
-
-At a high level:
-
-```bash
-cp .env.example .env
-chmod 600 .env
-# Edit .env: database credentials, APP_ORIGIN, STORAGE_ROOT, Redis password.
-
-docker compose up -d          # PostgreSQL and Redis
-cd server
-npm ci
-npm run db:migrate -- --confirm-database=<fresh-db>
-npm run storage:provision-fresh -- --confirm-database=<fresh-db> --confirm-root=<ext4-root>
-npm run auth:bootstrap -- --confirm-database=<fresh-db> --username=admin
-npm run start:dev             # API on http://127.0.0.1:3000
-```
-
-In a second terminal:
-
-```bash
-cd web
-npm ci
-npm run dev                   # browser UI on http://localhost:5173
-```
-
-`APP_ORIGIN` must exactly match the browser origin (default
-`http://localhost:5173`). The dev server proxies `/api` to the local API.
-
-To run the metadata worker, set `SAEFR_METADATA_ENABLED=true` and start it from
-`server/` with `npm run start:worker`.
-
-### Verify the backend end to end
-
-With the API running and a disposable alpha database, use the repeatable smoke
-script:
-
-```bash
-cd server
-export SAEFR_API_URL=http://127.0.0.1:3000
-export SAEFR_ORIGIN=http://localhost:5173
-export SAEFR_ADMIN_USERNAME=admin
-read -rsp 'Administrator password: ' SAEFR_ADMIN_PASSWORD; echo
-export SAEFR_ADMIN_PASSWORD
-
-npm run smoke:alpha
-# Omit the W6 administrator-user checks:
-# npm run smoke:alpha -- --skip-w6
-unset SAEFR_ADMIN_PASSWORD
-```
-
-The script checks readiness, login, CSRF rejection, upload, gallery listing,
-thumbnail/original download, Trash/Restore/Permanent Delete with `If-Match`
-receipts, administrator user create/disable, and logout. It prints no passwords,
-cookies, CSRF tokens or storage binding identifiers. See the runbook for
-`--skip-w6` and timeout details.
-
-## Verification
-
-```bash
-# Backend, from server/
-npm run build
-npm run typecheck
-npm test
-npm run test:e2e
-npm run lint
-
-# Frontend, from web/
-npm run check
-npm test
-npm run build
-```
-
-GitHub Actions runs backend checks in `.github/workflows/ci-server.yml`,
-frontend checks in `.github/workflows/ci-web.yml`, and Docker/Compose
-verification in `.github/workflows/ci-docker.yml`.
-
-## Repository layout
-
-```text
-server/          NestJS/Fastify API, worker, migrations, storage and operator CLIs
-web/             SvelteKit browser client
-docker/          Self-host Compose stack (Caddy, API, worker, PostgreSQL, Redis)
-docs/            Architecture, roadmap, decisions, deployment and operations notes
-compose.yml      Local PostgreSQL and Redis services
-storage/         Local media roots (not for real data during alpha)
-```
-
-See [`docker/README.md`](docker/README.md) for the self-host stack files.
+Browser → Caddy → NestJS API (`/api/v1`) → PostgreSQL + bound ext4 storage; the BullMQ worker shares the database and storage via Redis. Details: [Architecture](https://docs.saefr.app/05-architecture-and-contributions/architecture/) · [Local Setup](https://docs.saefr.app/05-architecture-and-contributions/local-setup/).
 
 ## Documentation
 
-- [Architecture (implemented state)](docs/architecture.md)
-- [Roadmap and milestone status](docs/roadmap.md)
-- [Post-alpha backlog](docs/post-alpha-backlog.md)
-- [Local setup runbook](docs/local-setup.md)
-- [Database migrations](docs/database-migrations.md)
-- [Storage operations](docs/storage-operations.md)
-- [Self-host Docker Compose](docs/deployment/docker-compose.md)
-- [Design decisions](docs/decisions/)
-- [Contributing](CONTRIBUTING.md)
-- [Security policy](SECURITY.md)
+| Topic | Link |
+| --- | --- |
+| Docker Compose Install | https://docs.saefr.app/02-install/docker-compose/ |
+| Environment & Storage | https://docs.saefr.app/02-install/environment-and-storage/ |
+| Storage Operations | https://docs.saefr.app/04-administration/storage-operations/ |
+| Database Migrations | https://docs.saefr.app/04-administration/database-migrations/ |
+| Architecture | https://docs.saefr.app/05-architecture-and-contributions/architecture/ |
+| Local Setup | https://docs.saefr.app/05-architecture-and-contributions/local-setup/ |
+| Roadmap | https://docs.saefr.app/06-roadmap-and-faq/roadmap/ |
+| Contributing | https://docs.saefr.app/05-architecture-and-contributions/contributing/ |
 
-## License and status
+## Contributing & License
 
-This project is under active development and has not received a production
-security certification or deployment approval. Report issues through the
-repository's issue tracker, and report security problems privately as described
-in [`SECURITY.md`](SECURITY.md). Do not deploy publicly or expose media routes
-without a separate security and recovery review.
+Contributions welcome — start with the [Contributing guide](https://docs.saefr.app/05-architecture-and-contributions/contributing/). Report security problems privately per [`SECURITY.md`](SECURITY.md); don't expose media routes publicly without a separate review.
 
-Licensed under the GNU Affero General Public License v3.0. See [`LICENSE`](LICENSE).
+Licensed under the **GNU Affero General Public License v3.0** (AGPL-3.0-only) — see [`LICENSE`](LICENSE).
