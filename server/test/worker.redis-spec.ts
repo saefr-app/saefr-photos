@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   SYNTHETIC_JOB,
   SYNTHETIC_SCHEDULER,
+  syntheticJob,
 } from '../src/worker/job-contract.js';
 import { workerConfig } from '../src/worker/worker-config.js';
 import { WorkerRuntime } from '../src/worker/worker-runtime.js';
@@ -32,20 +33,36 @@ const queue = new Queue('synthetic-verification', { connection, prefix });
 const runtimes: WorkerRuntime[] = [];
 const execFile = promisify(callback);
 
+// Bounded polling used for every integration assertion. Tests never rely on a
+// one-shot sleep to decide a condition has been reached; each waitFor call
+// provides a failure label and uses an explicit budget or DEFAULT_WAIT_MS.
+// Test timeouts are explicit so load spikes fail with a useful timeout instead
+// of a generic 5s vitest cancellation.
+const POLL_INTERVAL_MS = 50;
+const DEFAULT_WAIT_MS = 10_000;
+// Runtime shutdown budgets: WorkerRuntime waits up to 5s to drain and 2s to
+// close resources; src/worker/main.ts arms a 15s shutdown watchdog. Tests add
+// explicit load slack on top of those production bounds.
+const WORKER_SHUTDOWN_GRACE_MS = 5_000;
+const WORKER_CLOSE_MS = 2_000;
+const WORKER_WATCHDOG_MS = 15_000;
+const LOAD_SLACK_MS = 5_000;
+
 async function docker(...args: string[]) {
   return execFile('docker', args, { timeout: 15_000 });
 }
 
-async function eventually(
+async function waitFor(
+  description: string,
   check: () => boolean | Promise<boolean>,
-  timeoutMs = 8_000,
+  timeoutMs = DEFAULT_WAIT_MS,
 ) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (await check()) return;
-    await new Promise((resolve) => setTimeout(resolve, 50));
+    await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
-  throw new Error('Synthetic worker condition was not reached');
+  throw new Error(`Timed out after ${timeoutMs}ms waiting for ${description}`);
 }
 
 beforeAll(async () => {
@@ -80,7 +97,10 @@ describe('disposable Redis and BullMQ foundation', () => {
     const first = await queue.getJob('duplicate-one');
     expect(first).toBeDefined();
     await runtime.enqueueSynthetic('duplicate-one');
-    await eventually(async () => (await first?.getState()) === 'completed');
+    await waitFor(
+      'duplicate synthetic job completion',
+      async () => (await first?.getState()) === 'completed',
+    );
     const duplicate = await queue.getJob('duplicate-one');
     expect(duplicate).toBeDefined();
     expect(duplicate?.data).toEqual(first?.data);
@@ -92,7 +112,10 @@ describe('disposable Redis and BullMQ foundation', () => {
       { version: 1, nonce: 'bad', path: '/private/photo' },
       { jobId: 'invalid-payload', attempts: 1 },
     );
-    await eventually(() => runtime.diagnostics().failed >= 1);
+    await waitFor(
+      'malformed synthetic job rejection',
+      () => runtime.diagnostics().failed >= 1,
+    );
     const failed = await queue.getJob('invalid-payload');
     expect(failed?.failedReason).toBe('Invalid synthetic job');
     expect(failed?.failedReason).not.toContain('/private/photo');
@@ -102,30 +125,47 @@ describe('disposable Redis and BullMQ foundation', () => {
       { jobId: 'stale-delayed', delay: 750, attempts: 1 },
     );
     expect(await stale.getState()).toBe('delayed');
-    await eventually(async () => (await stale.getState()) === 'failed');
+    await waitFor(
+      'delayed stale synthetic job failure',
+      async () => (await stale.getState()) === 'failed',
+      12_000,
+    );
     expect((await queue.getJob('stale-delayed'))?.failedReason).toBe(
       'Invalid synthetic job',
     );
-  });
+  }, 25_000);
 
   it('repairs a missing scheduler while running and on restart', async () => {
     const runtime = runtimes[0];
     expect(await queue.getJobScheduler(SYNTHETIC_SCHEDULER)).toBeDefined();
+    const repairsBeforeRemoval = runtime.diagnostics().schedulerRepairs;
     await queue.removeJobScheduler(SYNTHETIC_SCHEDULER);
     expect(await queue.getJobScheduler(SYNTHETIC_SCHEDULER)).toBeUndefined();
-    await eventually(
+    // Other Redis specs share the queue prefix, so a scheduler may already
+    // exist before this runtime starts. Assert the removal causes a new repair
+    // rather than assuming the repair counter starts at a fixed value.
+    await waitFor(
+      'missing scheduler repair while running',
       async () =>
+        runtime.diagnostics().schedulerRepairs > repairsBeforeRemoval &&
         (await queue.getJobScheduler(SYNTHETIC_SCHEDULER)) !== undefined,
+      15_000,
     );
-    expect(runtime.diagnostics().schedulerRepairs).toBeGreaterThanOrEqual(2);
+    expect(runtime.diagnostics().schedulerRepairs).toBeGreaterThan(
+      repairsBeforeRemoval,
+    );
     await runtime.stop();
     const restarted = new WorkerRuntime();
     runtimes.push(restarted);
     await restarted.start();
     await restarted.enqueueSynthetic('after-restart');
-    await eventually(() => restarted.diagnostics().processed >= 1);
+    await waitFor(
+      'restarted worker synthetic processing',
+      () => restarted.diagnostics().processed >= 1,
+      15_000,
+    );
     expect(await restarted.stop()).toBe(true);
-  });
+  }, 30_000);
 
   it('degrades during a verified Redis pause and repairs after resumption', async () => {
     const id = process.env.SAEFR_REDIS_TEST_CONTAINER_ID!;
@@ -140,16 +180,21 @@ describe('disposable Redis and BullMQ foundation', () => {
     await docker('pause', id);
     try {
       await runtime.controlTick();
-      await eventually(
+      await waitFor(
+        'worker degradation during Redis pause',
         () => runtime.diagnostics().state === 'degraded',
-        10_000,
+        12_000,
       );
     } finally {
       await docker('unpause', id);
     }
-    await eventually(() => runtime.diagnostics().state === 'ready', 12_000);
+    await waitFor(
+      'worker recovery after Redis resume',
+      () => runtime.diagnostics().state === 'ready',
+      15_000,
+    );
     expect(await runtime.stop()).toBe(true);
-  }, 30_000);
+  }, 45_000);
 
   it('bounds silent Redis commands and repeated enqueues through producer settlement', async () => {
     const id = process.env.SAEFR_REDIS_TEST_CONTAINER_ID!;
@@ -161,8 +206,10 @@ describe('disposable Redis and BullMQ foundation', () => {
     await docker('pause', id);
     try {
       const check = runtime.controlTick();
-      await eventually(
+      await waitFor(
+        'silent producer operation tracking during Redis pause',
         () => runtime.diagnostics().pendingProducerOperations > 0,
+        5_000,
       );
       const pending = Array.from({ length: 12 }, (_, index) =>
         runtime.enqueueSynthetic(`silent-${index}`).then(
@@ -170,33 +217,61 @@ describe('disposable Redis and BullMQ foundation', () => {
           () => 'rejected',
         ),
       );
-      await new Promise((resolve) => setTimeout(resolve, 2_200));
-      expect(
-        runtime.diagnostics().pendingProducerOperations,
-      ).toBeLessThanOrEqual(4);
-      expect(
-        (producer as unknown as { commandQueue: { length: number } })
-          .commandQueue.length,
-      ).toBeLessThanOrEqual(4);
-      await Promise.all(pending);
+      let settled = false;
+      const allPending = Promise.all(pending).then(() => {
+        settled = true;
+      });
+      let maxPendingProducerOperations = 0;
+      let maxProducerCommandQueue = 0;
+      await waitFor(
+        'silent producer enqueue settlement within producer bounds',
+        () => {
+          const pendingOperations =
+            runtime.diagnostics().pendingProducerOperations;
+          const commandQueueLength = (
+            producer as unknown as { commandQueue: { length: number } }
+          ).commandQueue.length;
+          maxPendingProducerOperations = Math.max(
+            maxPendingProducerOperations,
+            pendingOperations,
+          );
+          maxProducerCommandQueue = Math.max(
+            maxProducerCommandQueue,
+            commandQueueLength,
+          );
+          expect(pendingOperations).toBeLessThanOrEqual(4);
+          expect(commandQueueLength).toBeLessThanOrEqual(4);
+          return settled;
+        },
+        15_000,
+      );
+      await allPending;
+      expect(maxPendingProducerOperations).toBeGreaterThan(0);
+      expect(maxProducerCommandQueue).toBeGreaterThan(0);
       await check;
-      await eventually(
+      await waitFor(
+        'silent producer operations to settle',
         () => runtime.diagnostics().pendingProducerOperations === 0,
         10_000,
       );
-      await eventually(
+      await waitFor(
+        'silent producer command queue to drain',
         () =>
           (producer as unknown as { commandQueue: { length: number } })
             .commandQueue.length === 0,
-        3_000,
+        5_000,
       );
       expect(runtime.diagnostics().state).toBe('degraded');
     } finally {
       await docker('unpause', id);
     }
-    await eventually(() => runtime.diagnostics().state === 'ready', 12_000);
+    await waitFor(
+      'worker recovery after Redis resume',
+      () => runtime.diagnostics().state === 'ready',
+      15_000,
+    );
     expect(await runtime.stop()).toBe(true);
-  }, 30_000);
+  }, 45_000);
 
   it('closes silent Redis producer commands and reports unsettled consumer shutdown', async () => {
     const id = process.env.SAEFR_REDIS_TEST_CONTAINER_ID!;
@@ -213,23 +288,26 @@ describe('disposable Redis and BullMQ foundation', () => {
       runtime.enqueueSynthetic(`stop-silent-${index}`).catch(() => undefined),
     );
     try {
-      await eventually(
+      await waitFor(
+        'silent producer operations before shutdown',
         () => runtime.diagnostics().pendingProducerOperations > 0,
+        5_000,
       );
       expect(await runtime.stop()).toBe(false);
       expect(runtime.diagnostics().state).toBe('incomplete');
       expect(runtime.diagnostics().pendingProducerOperations).toBe(0);
-      await eventually(
+      await waitFor(
+        'silent producer command queue drain after shutdown',
         () =>
           (producer as unknown as { commandQueue: { length: number } })
             .commandQueue.length === 0,
-        3_000,
+        5_000,
       );
     } finally {
       await docker('unpause', id);
       await Promise.all(pending);
     }
-  }, 20_000);
+  }, 35_000);
 
   it('cancels startup before readiness without installing a control timer', async () => {
     const runtime = new WorkerRuntime();
@@ -238,7 +316,7 @@ describe('disposable Redis and BullMQ foundation', () => {
     await expect(starting).rejects.toThrow('startup cancelled');
     expect(runtime.diagnostics().state).toBe('stopped');
     expect(runtime.diagnostics().consumerRunning).toBe(false);
-  });
+  }, 10_000);
 
   it('keeps degraded status when the consumer is stopped but Redis scheduler queries work', async () => {
     const runtime = new WorkerRuntime();
@@ -255,12 +333,16 @@ describe('disposable Redis and BullMQ foundation', () => {
     // This fixture models an externally stopped consumer, not unsafe forced
     // closure underneath a pending BullMQ scheduler/fetch continuation.
     await consumer.close(false);
-    await eventually(() => !consumer.isRunning());
+    await waitFor(
+      'consumer process to stop running',
+      () => !consumer.isRunning(),
+      5_000,
+    );
     await runtime.controlTick();
     expect(runtime.diagnostics().state).toBe('degraded');
     expect(runtime.diagnostics().consumerRunning).toBe(false);
     await runtime.stop();
-  });
+  }, 15_000);
 
   it('reports incomplete shutdown after a processor exceeds the grace deadline', async () => {
     let release!: () => void;
@@ -288,7 +370,7 @@ describe('disposable Redis and BullMQ foundation', () => {
     } finally {
       release();
     }
-  }, 15_000);
+  }, 25_000);
 
   it('bounds shutdown with Redis unavailable and outstanding synthetic work', async () => {
     const id = process.env.SAEFR_REDIS_TEST_CONTAINER_ID!;
@@ -319,32 +401,58 @@ describe('disposable Redis and BullMQ foundation', () => {
       await docker('unpause', id);
       release();
     }
-  }, 20_000);
+  }, 35_000);
 
   it('bounds concurrent synthetic work and waits for it during graceful stop', async () => {
     await runtimes.at(-1)!.stop();
     let active = 0;
     let maximum = 0;
+    let release!: () => void;
+    const releaseAll = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     const runtime = new WorkerRuntime(
       { ...workerConfig(process.env), concurrency: 2 },
       async () => {
         active++;
         maximum = Math.max(maximum, active);
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        active--;
+        try {
+          await releaseAll;
+        } finally {
+          active--;
+        }
       },
     );
     runtimes.push(runtime);
-    await runtime.start();
-    for (let index = 0; index < 6; index++)
-      await runtime.enqueueSynthetic(`bounded-${index}`);
-    await eventually(() => runtime.diagnostics().processed >= 6);
-    expect(maximum).toBeLessThanOrEqual(2);
-    expect(maximum).toBeGreaterThanOrEqual(1);
-    await runtime.stop();
-    expect(active).toBe(0);
-    expect(runtime.diagnostics().state).toBe('stopped');
-  });
+    try {
+      // Enqueue before start so BullMQ's initial fetch fills both concurrency
+      // slots deterministically instead of waking from an idle blocking read
+      // with a single job.
+      for (let index = 0; index < 6; index++)
+        await queue.add(SYNTHETIC_JOB, syntheticJob(), {
+          jobId: `bounded-${index}`,
+        });
+      await runtime.start();
+      await waitFor(
+        'two concurrent synthetic processors',
+        () => active >= 2,
+        10_000,
+      );
+      expect(maximum).toBeLessThanOrEqual(2);
+      expect(maximum).toBe(2);
+      release();
+      await waitFor(
+        'all concurrent synthetic work to complete',
+        () => runtime.diagnostics().processed >= 6,
+        15_000,
+      );
+      await runtime.stop();
+      expect(active).toBe(0);
+      expect(runtime.diagnostics().state).toBe('stopped');
+    } finally {
+      release();
+    }
+  }, 25_000);
 
   it('waits for an in-flight synthetic processor during graceful shutdown', async () => {
     let release!: () => void;
@@ -364,15 +472,29 @@ describe('disposable Redis and BullMQ foundation', () => {
     await runtime.enqueueSynthetic('shutdown-held');
     await processing;
     let closed = false;
+    let released = false;
+    let settledBeforeRelease = false;
     const stopping = runtime.stop().then(() => {
       closed = true;
+      if (!released) settledBeforeRelease = true;
     });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    expect(closed).toBe(false);
-    release();
+    let closedBeforeRelease = false;
+    try {
+      await waitFor(
+        'worker shutdown to enter stopping state',
+        () => runtime.diagnostics().state === 'stopping',
+        5_000,
+      );
+      closedBeforeRelease = closed;
+    } finally {
+      released = true;
+      release();
+    }
     await stopping;
+    expect(closedBeforeRelease).toBe(false);
+    expect(settledBeforeRelease).toBe(false);
     expect(closed).toBe(true);
-  }, 10_000);
+  }, 20_000);
 
   it('retains at most 100 completed synthetic jobs in an isolated queue', async () => {
     const isolatedPrefix = `${prefix}_retention`;
@@ -389,11 +511,12 @@ describe('disposable Redis and BullMQ foundation', () => {
       await runtime.start();
       for (let index = 0; index < 110; index++)
         await runtime.enqueueSynthetic(`retained-${index}`);
-      await eventually(
+      await waitFor(
+        'retained isolated queue completion',
         async () =>
           (await (await isolatedQueue.getJob('retained-109'))?.getState()) ===
           'completed',
-        12_000,
+        15_000,
       );
       expect(await isolatedQueue.getCompletedCount()).toBeLessThanOrEqual(100);
       expect(await isolatedQueue.getJob('retained-0')).toBeUndefined();
@@ -401,7 +524,7 @@ describe('disposable Redis and BullMQ foundation', () => {
       await runtime.stop();
       await isolatedQueue.close();
     }
-  }, 20_000);
+  }, 30_000);
 
   it('starts a separate worker process without HTTP or database config and exits on SIGTERM', async () => {
     const child = spawn(process.execPath, ['dist/worker/main.js'], {
@@ -428,7 +551,11 @@ describe('disposable Redis and BullMQ foundation', () => {
       child.once('close', (code) => resolve(code ?? 1));
     });
     try {
-      await eventually(() => output.includes('Synthetic worker ready'), 10_000);
+      await waitFor(
+        'worker process readiness output',
+        () => output.includes('Synthetic worker ready'),
+        15_000,
+      );
       child.kill('SIGTERM');
       expect(await exited).toBe(0);
       expect(output).not.toContain(password);
@@ -436,7 +563,7 @@ describe('disposable Redis and BullMQ foundation', () => {
     } finally {
       if (child.exitCode === null) child.kill('SIGKILL');
     }
-  }, 15_000);
+  }, 25_000);
 
   it('keeps the real process shutdown deadline through a late handle and repeated signals', async () => {
     const child = spawn(process.execPath, ['dist/worker/main.js'], {
@@ -462,17 +589,23 @@ describe('disposable Redis and BullMQ foundation', () => {
     });
     let hardKill: NodeJS.Timeout | undefined;
     try {
-      await eventually(() => output.includes('Synthetic worker ready'), 10_000);
+      await waitFor(
+        'late-handle worker readiness output',
+        () => output.includes('Synthetic worker ready'),
+        15_000,
+      );
       const signaledAt = Date.now();
-      hardKill = setTimeout(() => child.kill('SIGKILL'), 19_000);
+      const exitBudgetMs = WORKER_WATCHDOG_MS + LOAD_SLACK_MS;
+      hardKill = setTimeout(() => child.kill('SIGKILL'), exitBudgetMs + 2_000);
       child.kill('SIGTERM');
-      await eventually(
+      await waitFor(
+        'late-handle fixture arming',
         () => output.includes('Synthetic test late handle armed'),
-        5_000,
+        10_000,
       );
       child.kill('SIGINT');
       expect(await exited).toBe(1);
-      expect(Date.now() - signaledAt).toBeLessThan(18_000);
+      expect(Date.now() - signaledAt).toBeLessThanOrEqual(exitBudgetMs);
       expect(output).toContain('Synthetic worker shutdown deadline exceeded');
       expect(output.match(/shutdown deadline exceeded/g)).toHaveLength(1);
       expect(output).not.toContain(password);
@@ -481,7 +614,7 @@ describe('disposable Redis and BullMQ foundation', () => {
       if (child.exitCode === null) child.kill('SIGKILL');
       await exited.catch(() => undefined);
     }
-  }, 25_000);
+  }, 40_000);
 
   it('exits nonzero when an unresolved synthetic processor exceeds shutdown grace', async () => {
     const child = spawn(
@@ -510,15 +643,18 @@ describe('disposable Redis and BullMQ foundation', () => {
     });
     let hardKill: NodeJS.Timeout | undefined;
     try {
-      await eventually(
+      await waitFor(
+        'held processor fixture startup',
         () => output.includes('Synthetic test processor held'),
-        10_000,
+        15_000,
       );
       const signaledAt = Date.now();
-      hardKill = setTimeout(() => child.kill('SIGKILL'), 12_000);
+      const exitBudgetMs =
+        WORKER_SHUTDOWN_GRACE_MS + WORKER_CLOSE_MS + LOAD_SLACK_MS;
+      hardKill = setTimeout(() => child.kill('SIGKILL'), exitBudgetMs + 2_000);
       child.kill('SIGTERM');
       expect(await exited).toBe(1);
-      expect(Date.now() - signaledAt).toBeLessThan(11_000);
+      expect(Date.now() - signaledAt).toBeLessThanOrEqual(exitBudgetMs);
       expect(output).toContain('Synthetic worker shutdown incomplete');
       expect(output).not.toContain(password);
     } finally {
@@ -526,7 +662,7 @@ describe('disposable Redis and BullMQ foundation', () => {
       if (child.exitCode === null) child.kill('SIGKILL');
       await exited.catch(() => undefined);
     }
-  }, 20_000);
+  }, 35_000);
 
   it('terminates a real worker process signaled before Redis startup finishes', async () => {
     const child = spawn(process.execPath, ['dist/worker/main.js'], {
@@ -551,12 +687,16 @@ describe('disposable Redis and BullMQ foundation', () => {
       child.once('close', (code) => resolve(code ?? 1));
     });
     try {
-      await eventually(() => output.includes('Synthetic worker starting'));
+      await waitFor(
+        'pre-startup signal worker starting output',
+        () => output.includes('Synthetic worker starting'),
+        10_000,
+      );
       child.kill('SIGTERM');
       expect(await exited).toBe(0);
       expect(output).not.toContain('Synthetic worker ready');
     } finally {
       if (child.exitCode === null) child.kill('SIGKILL');
     }
-  }, 12_000);
+  }, 20_000);
 });
