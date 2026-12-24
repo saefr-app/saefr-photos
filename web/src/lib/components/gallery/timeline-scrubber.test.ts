@@ -67,7 +67,10 @@ vi.mock('#lib/gallery/gallery.svelte', () => ({
 		removeItem: vi.fn(),
 		recordScroll: vi.fn(),
 		markOpenedFromGallery: vi.fn(),
-		consumeReturnedFromGallery: () => null
+		consumeReturnedFromGallery: () => null,
+		enterPhotosRoute: vi.fn(),
+		leavePhotosRoute: vi.fn(),
+		resumeDeferredRefreshes: vi.fn()
 	}
 }));
 

@@ -155,7 +155,10 @@
 	}
 
 	onMount(() => {
-		if (!assetsAvailable) return;
+		gallery.enterPhotosRoute();
+		if (!assetsAvailable) {
+			return () => gallery.leavePhotosRoute();
+		}
 
 		let disposed = false;
 
@@ -171,6 +174,7 @@
 		let suppressScroll = restoring;
 
 		if (!restoring) void gallery.reload();
+		else gallery.resumeDeferredRefreshes();
 
 		const main = document.querySelector<HTMLElement>('main');
 		const mainStyle = main ? getComputedStyle(main) : null;
@@ -227,6 +231,7 @@
 			}
 			observer?.disconnect();
 			observer = null;
+			gallery.leavePhotosRoute();
 		};
 	});
 

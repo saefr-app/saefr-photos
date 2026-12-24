@@ -9,7 +9,13 @@ import { timelineGrouping } from '#lib/gallery/timeline-grouping.svelte';
 
 const mocks = vi.hoisted(() => ({
 	items: [] as AssetPageItem[],
-	markOpened: vi.fn()
+	markOpened: vi.fn(),
+	enterPhotosRoute: vi.fn(),
+	leavePhotosRoute: vi.fn(),
+	resumeDeferredRefreshes: vi.fn(),
+	reload: vi.fn(),
+	returnedId: null as string | null,
+	assetsAvailable: true
 }));
 
 vi.mock('#lib/gallery/gallery.svelte', () => ({
@@ -47,13 +53,20 @@ vi.mock('#lib/gallery/gallery.svelte', () => ({
 		get fromGallery() {
 			return false;
 		},
-		reload: vi.fn().mockResolvedValue(undefined),
+		reload: (...args: unknown[]) => {
+			mocks.reload(...args);
+			return Promise.resolve();
+		},
 		loadMore: vi.fn().mockResolvedValue(undefined),
 		refreshAfterUpload: vi.fn().mockResolvedValue(undefined),
 		removeItem: vi.fn(),
 		recordScroll: vi.fn(),
 		markOpenedFromGallery: (...args: unknown[]) => mocks.markOpened(...args),
-		consumeReturnedFromGallery: () => null
+		consumeReturnedFromGallery: () => mocks.returnedId,
+		enterPhotosRoute: (...args: unknown[]) => mocks.enterPhotosRoute(...args),
+		leavePhotosRoute: (...args: unknown[]) => mocks.leavePhotosRoute(...args),
+		resumeDeferredRefreshes: (...args: unknown[]) =>
+			mocks.resumeDeferredRefreshes(...args)
 	}
 }));
 
@@ -65,7 +78,14 @@ vi.mock('#lib/session', () => ({
 			role: 'user',
 			passwordChangeRequired: false
 		},
-		state: { status: 'authenticated', assetsAvailable: true },
+		state: {
+			get status() {
+				return 'authenticated';
+			},
+			get assetsAvailable() {
+				return mocks.assetsAvailable;
+			}
+		},
 		isAdmin: false,
 		expire: vi.fn(),
 		signOut: vi.fn()
@@ -128,6 +148,12 @@ beforeEach(() => {
 	gridDensity.set(7);
 	timelineGrouping.set('day');
 	mocks.markOpened.mockReset();
+	mocks.enterPhotosRoute.mockReset();
+	mocks.leavePhotosRoute.mockReset();
+	mocks.resumeDeferredRefreshes.mockReset();
+	mocks.reload.mockReset();
+	mocks.returnedId = null;
+	mocks.assetsAvailable = true;
 	mocks.items = [
 		item('sep-2024-a', '2024-09-14T10:00:00.000Z'),
 		item('sep-2024-b', '2024-09-14T08:00:00.000Z'),
@@ -261,5 +287,53 @@ describe('Photos timeline layout', () => {
 		} finally {
 			rectSpy.mockRestore();
 		}
+	});
+
+	it('enters the photos route on mount and leaves it on unmount', async () => {
+		const mounted = mount(PhotosPage, { target: document.body });
+		component = mounted;
+		await settle();
+
+		expect(mocks.enterPhotosRoute).toHaveBeenCalledTimes(1);
+		expect(mocks.leavePhotosRoute).not.toHaveBeenCalled();
+
+		unmount(mounted);
+		component = null;
+		await settle();
+
+		expect(mocks.leavePhotosRoute).toHaveBeenCalledTimes(1);
+	});
+
+	it('still enters and leaves the photos route when the library is unavailable', async () => {
+		mocks.assetsAvailable = false;
+		const mounted = mount(PhotosPage, { target: document.body });
+		component = mounted;
+		await settle();
+
+		expect(mocks.enterPhotosRoute).toHaveBeenCalledTimes(1);
+		expect(document.body.textContent).toContain('Photos unavailable');
+
+		unmount(mounted);
+		component = null;
+		await settle();
+
+		expect(mocks.leavePhotosRoute).toHaveBeenCalledTimes(1);
+	});
+
+	it('resumes deferred upload refreshes when returning from the viewer', async () => {
+		mocks.returnedId = 'sep-2024-a';
+		component = mount(PhotosPage, { target: document.body });
+		await settle();
+
+		expect(mocks.resumeDeferredRefreshes).toHaveBeenCalledTimes(1);
+		expect(mocks.reload).not.toHaveBeenCalled();
+	});
+
+	it('reloads a fresh mount without replaying deferred refreshes', async () => {
+		component = mount(PhotosPage, { target: document.body });
+		await settle();
+
+		expect(mocks.reload).toHaveBeenCalledTimes(1);
+		expect(mocks.resumeDeferredRefreshes).not.toHaveBeenCalled();
 	});
 });
