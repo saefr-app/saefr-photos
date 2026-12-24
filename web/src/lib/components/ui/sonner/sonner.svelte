@@ -40,3 +40,41 @@
 		<TriangleAlertIcon class="size-4" />
 	{/snippet}
 </Sonner>
+
+<style>
+	:global([data-sonner-toast]) {
+		display: flex !important;
+		align-items: center !important;
+		gap: 10px !important;
+		padding: 12px 14px !important;
+	}
+
+	:global([data-sonner-toast] [data-icon]) {
+		display: inline-flex !important;
+		align-items: center !important;
+		justify-content: center !important;
+		width: 16px !important;
+		height: 16px !important;
+		margin: 0 !important;
+		flex-shrink: 0 !important;
+		align-self: center !important;
+	}
+
+	:global([data-sonner-toast] [data-icon] svg) {
+		display: block !important;
+		width: 16px !important;
+		height: 16px !important;
+	}
+
+	:global([data-sonner-toast] [data-content]) {
+		display: flex !important;
+		flex-direction: column !important;
+		justify-content: center !important;
+		gap: 2px !important;
+	}
+
+	:global([data-sonner-toast] [data-title]) {
+		margin: 0 !important;
+		line-height: 1.25 !important;
+	}
+</style>

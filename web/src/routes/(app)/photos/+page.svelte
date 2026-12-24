@@ -4,14 +4,26 @@
 	import IconRefresh from '@tabler/icons-svelte/icons/refresh';
 	import IconUpload from '@tabler/icons-svelte/icons/upload';
 	import { onMount, tick } from 'svelte';
-	import type { AssetPageItem } from '#lib/api';
+	import {
+		ApiRequestError,
+		bulkRestoreAssets,
+		bulkTrashAssets,
+		type ApiError,
+		type AssetPageItem
+	} from '#lib/api';
+	import BulkActionBar from '#lib/components/bulk/BulkActionBar.svelte';
+	import BulkConfirmDialog from '#lib/components/bulk/BulkConfirmDialog.svelte';
 	import GalleryShell from '#lib/components/GalleryShell.svelte';
 	import GalleryGrid from '#lib/components/gallery/GalleryGrid.svelte';
 	import PhotoTile from '#lib/components/gallery/PhotoTile.svelte';
 	import TimelineScrubber from '#lib/components/gallery/TimelineScrubber.svelte';
+	import SelectionCheckbox from '#lib/components/selection/SelectionCheckbox.svelte';
+	import { toast } from '#lib/feedback/toast.svelte';
+	import { isBulkChunkError, runBulkInChunks } from '#lib/gallery/bulk-actions';
 	import { gallery } from '#lib/gallery/gallery.svelte';
 	import { gridDensity } from '#lib/gallery/grid-density.svelte';
 	import { layout } from '#lib/gallery/layout.svelte';
+	import { createAssetSelection } from '#lib/gallery/selection.svelte';
 	import { timelineGrouping } from '#lib/gallery/timeline-grouping.svelte';
 	import { groupAssetsByTimeline } from '#lib/gallery/timeline-groups';
 	import { session } from '#lib/session';
@@ -20,11 +32,29 @@
 	const groups = $derived(
 		groupAssetsByTimeline(gallery.items, timelineGrouping.preference)
 	);
-	let pinnedLabel = $state<string | null>(null);
+	const selection = createAssetSelection();
+	const orderedIds = $derived(
+		groups.flatMap((group) => group.items.map((item) => item.id))
+	);
+	const selectionActive = $derived(selection.count > 0);
+	const allSelected = $derived(
+		orderedIds.length > 0 && selection.hasAll(orderedIds)
+	);
 	const assetsAvailable = $derived.by(() => {
 		const state = session.state;
 		return state.status !== 'authenticated' || state.assetsAvailable;
 	});
+	const showSelectionBar = $derived(selectionActive && assetsAvailable);
+	let pinnedLabel = $state<string | null>(null);
+	let pinnedGroupKey = $state<string | null>(null);
+	const pinnedGroup = $derived(
+		pinnedGroupKey ? (groups.find((group) => group.key === pinnedGroupKey) ?? null) : null
+	);
+	let trashConfirmOpen = $state(false);
+	let bulkBusy = $state(false);
+	let bulkError = $state('');
+	let shownShiftHint = false;
+	let prevSelectionCount = 0;
 	const stripTitle = $derived.by(() => {
 		if (
 			!assetsAvailable ||
@@ -108,6 +138,210 @@
 		if (files && files.length > 0) upload.addFiles(files);
 	}
 
+	// Selection must stay honest when pagination, refreshes, or removals change
+	// the loaded items on screen.
+	$effect(() => {
+		selection.retain(gallery.items.map((item) => item.id));
+	});
+
+	// Teach the Shift-click range gesture once, on the first tile selection.
+	$effect(() => {
+		const count = selection.count;
+		if (count === 1 && prevSelectionCount === 0 && !shownShiftHint) {
+			shownShiftHint = true;
+			toast.show({
+				title: 'Hold Shift and click to select many items at once',
+				variant: 'info',
+				duration: 3200
+			});
+		}
+		prevSelectionCount = count;
+	});
+
+	function apiErrorOf(caught: unknown): ApiError | null {
+		return caught instanceof ApiRequestError ? caught.api : null;
+	}
+
+	function openBulkTrash(): void {
+		if (bulkBusy || selection.count === 0) return;
+		bulkError = '';
+		trashConfirmOpen = true;
+	}
+
+	function cancelBulkTrash(): void {
+		if (bulkBusy) return;
+		trashConfirmOpen = false;
+		bulkError = '';
+	}
+
+	async function confirmBulkTrash(): Promise<void> {
+		if (bulkBusy || selection.count === 0) return;
+		const requestedIds = [...selection.ids];
+		bulkBusy = true;
+		bulkError = '';
+
+		try {
+			const result = await runBulkInChunks(requestedIds, (chunk) =>
+				bulkTrashAssets(chunk)
+			);
+			gallery.removeItems(result.affectedIds);
+			selection.clear();
+			trashConfirmOpen = false;
+
+			if (result.affectedCount === 0) {
+				toast.show({
+					title: 'No photos moved to Trash',
+					description: 'Refresh and try again.',
+					variant: 'info'
+				});
+				void gallery.reload();
+				return;
+			}
+
+			const affectedIds = result.affectedIds;
+			const count = result.affectedCount;
+			toast.show({
+				title:
+					count === result.requestedCount
+						? `${count} moved to Trash`
+						: `Moved ${count} of ${result.requestedCount} to Trash`,
+				description:
+					count === 1
+						? 'You can restore it from Trash if you change your mind.'
+						: 'You can restore them from Trash if you change your mind.',
+				actionLabel: 'Undo',
+				variant: 'success',
+				onAction: () => undoBulkTrash(affectedIds)
+			});
+		} catch (caught) {
+			if (isBulkChunkError(caught)) {
+				// Keep the UI honest about the IDs the server already moved, and
+				// leave the remaining selection ready for a retry.
+				gallery.removeItems(caught.partial.affectedIds);
+				selection.retain(caught.remainingIds);
+				const api = apiErrorOf(caught.cause);
+				if (api?.status === 401) {
+					session.expire();
+					return;
+				}
+				const message =
+					api?.message ??
+					'Some photos could not be moved to Trash. Try again in a moment.';
+				if (trashConfirmOpen) bulkError = message;
+				else
+					toast.show({
+						title: 'Could not move photos to Trash',
+						description: message,
+						variant: 'error'
+					});
+				return;
+			}
+			const api = apiErrorOf(caught);
+			if (api?.status === 401) {
+				session.expire();
+				return;
+			}
+			const message =
+				api?.message ?? 'Something went wrong. Try again in a moment.';
+			if (trashConfirmOpen) bulkError = message;
+			else
+				toast.show({
+					title: 'Could not move photos to Trash',
+					description: message,
+					variant: 'error'
+				});
+		} finally {
+			bulkBusy = false;
+		}
+	}
+
+	async function undoBulkTrash(ids: readonly string[]): Promise<void> {
+		try {
+			const result = await runBulkInChunks(ids, (chunk) =>
+				bulkRestoreAssets(chunk)
+			);
+			await gallery.reload();
+			if (result.affectedCount === 0) {
+				toast.show({
+					title: 'No photos restored',
+					description: 'Refresh and try again.',
+					variant: 'info'
+				});
+				return;
+			}
+			toast.show({
+				title:
+					result.affectedCount === result.requestedCount
+						? `${result.affectedCount} restored`
+						: `Restored ${result.affectedCount} of ${result.requestedCount}`,
+				variant: 'success'
+			});
+		} catch (caught) {
+			const partial = isBulkChunkError(caught) ? caught.partial : null;
+			if (partial && partial.affectedCount > 0) void gallery.reload();
+			const api = apiErrorOf(isBulkChunkError(caught) ? caught.cause : caught);
+			if (api?.status === 401) {
+				session.expire();
+				return;
+			}
+			toast.show({
+				title: 'Could not undo',
+				description:
+					api?.message ??
+					'Some photos may still be in Trash. Refresh to check.',
+				variant: 'error'
+			});
+		}
+	}
+
+	function isEditableTarget(target: EventTarget | null): boolean {
+		if (!(target instanceof HTMLElement)) return false;
+		const tag = target.tagName;
+		if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+		return target.isContentEditable;
+	}
+
+	function onWindowKeydown(event: KeyboardEvent): void {
+		if (isEditableTarget(event.target)) return;
+		if (event.defaultPrevented) return;
+
+		if (event.key === 'Escape') {
+			// The Trash confirmation dialog handles its own Escape first. If it is
+			// open, Escape must never clear the selection underneath it.
+			if (trashConfirmOpen) return;
+			if (selectionActive && !bulkBusy) {
+				event.preventDefault();
+				selection.clear();
+			}
+			return;
+		}
+
+		if (
+			(event.metaKey || event.ctrlKey) &&
+			event.key.toLowerCase() === 'a' &&
+			!trashConfirmOpen &&
+			assetsAvailable &&
+			orderedIds.length > 0
+		) {
+			event.preventDefault();
+			selection.selectAll(orderedIds);
+		}
+	}
+
+	function onGridBackgroundClick(event: MouseEvent): void {
+		if (!selectionActive || bulkBusy || trashConfirmOpen) return;
+		const target = event.target as HTMLElement | null;
+		if (!target) return;
+		if (
+			target.closest(
+				'.tile-frame, .group-header, button, a, input, [role="checkbox"], [role="menu"], [role="dialog"]'
+			)
+		) {
+			return;
+		}
+		selection.clear();
+	}
+
 	function nextFrame(): Promise<void> {
 		return new Promise((resolve) => requestAnimationFrame(() => resolve()));
 	}
@@ -120,17 +354,20 @@
 		const container = mainEl ?? document.querySelector<HTMLElement>('main');
 		if (!container || groups.length === 0) {
 			pinnedLabel = null;
+			pinnedGroupKey = null;
 			return;
 		}
 		const sections = container.querySelectorAll<HTMLElement>('section.photo-group');
 		if (sections.length === 0) {
 			pinnedLabel = null;
+			pinnedGroupKey = null;
 			return;
 		}
 		const stripHeight =
-			container.querySelector<HTMLElement>('.panel-strip')?.getBoundingClientRect().height || 56;
+			container.querySelector<HTMLElement>('.panel-strip')?.getBoundingClientRect().height || 42;
 		const stripBottom = container.getBoundingClientRect().top + stripHeight;
 		let current: string | null = null;
+		let currentKey: string | null = null;
 		for (const section of sections) {
 			const headingRect = section.querySelector('h2')?.getBoundingClientRect();
 			const triggerY =
@@ -139,11 +376,13 @@
 					: section.getBoundingClientRect().top;
 			if (triggerY <= stripBottom + 4) {
 				current = section.dataset.groupLabel ?? current;
+				currentKey = section.dataset.groupKey ?? currentKey;
 			} else {
 				break;
 			}
 		}
 		pinnedLabel = current;
+		pinnedGroupKey = currentKey;
 	}
 
 	function focusOpenedTile(assetId: string | null): void {
@@ -260,6 +499,7 @@
 <svelte:head><title>Photos · Saefr</title></svelte:head>
 
 <svelte:window
+	onkeydown={onWindowKeydown}
 	ondragstart={onDragStart}
 	ondragend={onDragEnd}
 	ondragenter={onDragEnter}
@@ -267,6 +507,54 @@
 	ondragleave={onDragLeave}
 	ondrop={onDrop}
 />
+
+{#snippet selectionBar()}
+	{#if showSelectionBar}
+		<BulkActionBar
+			mode="photos"
+			count={selection.count}
+			totalLoaded={orderedIds.length}
+			{allSelected}
+			busy={bulkBusy}
+			busyAction={bulkBusy ? 'trash' : null}
+			onClear={() => {
+				if (!bulkBusy) selection.clear();
+			}}
+			onToggleSelectAll={() => {
+				if (allSelected) selection.clear();
+				else selection.selectAll(orderedIds);
+			}}
+			onTrash={openBulkTrash}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet stripTitlePrefix()}
+	{#if pinnedGroup}
+		{@const pinnedIds = pinnedGroup.items.map((item) => item.id)}
+		{@const pinnedAll = selection.groupState(pinnedIds) === 'all'}
+		<div class="group-header strip-group-header" class:all-selected={pinnedAll}>
+			<span class="group-check">
+				<SelectionCheckbox
+					tone="heading"
+					size="md"
+					checked={pinnedAll}
+					label={pinnedAll
+						? `Deselect all in ${pinnedGroup.label}`
+						: `Select all in ${pinnedGroup.label}`}
+					onclick={() => selection.toggleGroup(pinnedIds)}
+				/>
+			</span>
+			<span class="strip-title min-w-0 truncate text-[15px] font-medium text-foreground">
+				{stripTitle}
+			</span>
+		</div>
+	{:else}
+		<span class="strip-title min-w-0 truncate text-[15px] font-medium text-foreground">
+			{stripTitle}
+		</span>
+	{/if}
+{/snippet}
 
 <GalleryShell
 	title="Photos"
@@ -277,6 +565,8 @@
 	{scrubberActive}
 	bind:mainEl
 	onscroll={updatePinnedGroup}
+	{stripTitlePrefix}
+	selectionBar={showSelectionBar ? selectionBar : undefined}
 >
 	{#snippet overlay()}
 		{#if assetsAvailable && gallery.status === 'ready'}
@@ -332,21 +622,45 @@
 			<p>Photos in this library will appear here.</p>
 		</div>
 	{:else}
-		{#each groups as group (`${timelineGrouping.preference}:${group.key}`)}
-			<section
-				class="photo-group"
-				data-group-key={group.key}
-				data-group-label={group.label}
-				aria-labelledby={`group-${group.key}`}
-			>
-				<h2 id={`group-${group.key}`}>{group.label}</h2>
-				<GalleryGrid items={group.items} mode={layout.preference}>
-					{#snippet children(item: AssetPageItem)}
-						<PhotoTile {item} />
-					{/snippet}
-				</GalleryGrid>
-			</section>
-		{/each}
+		<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+		<div class="gallery-grid-region" onclick={onGridBackgroundClick}>
+			{#each groups as group (`${timelineGrouping.preference}:${group.key}`)}
+				{@const groupIds = group.items.map((item) => item.id)}
+				{@const groupState = selection.groupState(groupIds)}
+				<section
+					class="photo-group"
+					data-group-key={group.key}
+					data-group-label={group.label}
+					aria-labelledby={`group-${group.key}`}
+				>
+					<div class="group-header" class:all-selected={groupState === 'all'}>
+						<span class="group-check">
+							<SelectionCheckbox
+								tone="heading"
+								size="md"
+								checked={groupState === 'all'}
+								label={groupState === 'all'
+									? `Deselect all in ${group.label}`
+									: `Select all in ${group.label}`}
+								onclick={() => selection.toggleGroup(groupIds)}
+							/>
+						</span>
+						<h2 id={`group-${group.key}`}>{group.label}</h2>
+					</div>
+					<GalleryGrid items={group.items} mode={layout.preference}>
+						{#snippet children(item: AssetPageItem)}
+							<PhotoTile
+								{item}
+								{selectionActive}
+								selected={selection.has(item.id)}
+								onToggleSelect={(id, shiftKey) =>
+									selection.toggle(id, shiftKey, orderedIds)}
+							/>
+						{/snippet}
+					</GalleryGrid>
+				</section>
+			{/each}
+		</div>
 	{/if}
 
 	<div bind:this={sentinel} class="sentinel" aria-hidden="true"></div>
@@ -390,6 +704,17 @@
 	{/if}
 </GalleryShell>
 
+{#if trashConfirmOpen}
+	<BulkConfirmDialog
+		mode="trash"
+		count={selection.count}
+		busy={bulkBusy}
+		error={bulkError}
+		onCancel={cancelBulkTrash}
+		onConfirm={() => void confirmBulkTrash()}
+	/>
+{/if}
+
 <style>
 	.skeleton-grid {
 		display: grid;
@@ -399,6 +724,61 @@
 
 	.photo-group {
 		margin: 0;
+	}
+
+	.group-header {
+		position: relative;
+		display: inline-flex;
+		width: fit-content;
+		max-width: 100%;
+		height: 40px;
+		align-items: center;
+		padding-right: 12px;
+	}
+
+	/* Align the 22px group circle on the exact same vertical X-axis (left: 6px)
+	   as the 22px photo tile checkbox directly beneath it (top-1.5 left-1.5). */
+	.group-check {
+		position: absolute;
+		top: 50%;
+		left: 6px;
+		z-index: 2;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		opacity: 0;
+		pointer-events: none;
+		transform: translateY(-50%) scale(0.85);
+		transition:
+			opacity 150ms var(--ease-out),
+			transform 180ms var(--ease-out);
+	}
+
+	.group-header:hover .group-check,
+	.group-header:has(:focus-visible) .group-check,
+	.group-header.all-selected .group-check {
+		opacity: 1;
+		pointer-events: auto;
+		transform: translateY(-50%) scale(1);
+	}
+
+	.group-header h2,
+	.strip-group-header .strip-title {
+		transition: transform 180ms var(--ease-out);
+	}
+
+	.group-header:hover h2,
+	.group-header:has(:focus-visible) h2,
+	.group-header.all-selected h2,
+	.strip-group-header:hover .strip-title,
+	.strip-group-header:has(:focus-visible) .strip-title,
+	.strip-group-header.all-selected .strip-title {
+		transform: translateX(36px);
+	}
+
+	.strip-group-header {
+		height: 36px;
+		padding-right: 12px;
 	}
 
 	h2 {
@@ -583,6 +963,13 @@
 	@media (max-width: 360px) {
 		.skeleton-grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.group-check,
+		.group-header h2 {
+			transition: none;
 		}
 	}
 </style>
