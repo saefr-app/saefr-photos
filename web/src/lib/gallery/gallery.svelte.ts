@@ -9,6 +9,7 @@ import { nextCursorAfterPage } from './cursor';
 import { mergeAssetPage } from './groups';
 
 const PAGE_SIZE = 50;
+const SETTLED_REFRESH_DELAYS = [1200, 3500, 8000] as const;
 const GENERIC_MESSAGE = 'Something went wrong. Try again in a moment.';
 
 export type GalleryStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -32,10 +33,24 @@ let openedId = $state<string | null>(null);
 let refreshQueued = false;
 // A quiet refresh never clears visible pages, so an upload cannot flash the
 // loading skeleton over a library the user is already reading.
-let refreshing = false;
+let activeRefreshId = 0;
+let refreshSequence = 0;
 // Bounded post-upload refreshes catch EXIF dimensions that the worker writes
 // after the upload response (a photo must not stay stuck at a 1:1 tile).
-let settledTimers: ReturnType<typeof setTimeout>[] = [];
+type SettledRefresh = { dueAt: number; timer: ReturnType<typeof setTimeout> };
+let settledRefreshes: SettledRefresh[] = [];
+// Deadlines cancelled by route exit are kept so a later visit only runs the
+// remaining part of the bounded refresh window.
+let deferredSettledDeadlines: number[] = [];
+// Number of mounted /photos route instances. Post-upload timers and refreshes
+// stop firing once the user leaves the gallery.
+let photosRouteMounts = 0;
+// Changes whenever /photos becomes active or inactive so an in-flight quiet
+// refresh from a previous visit cannot resume or overwrite the cache.
+let photosRouteGeneration = 0;
+// Immediate upload refreshes requested while /photos is hidden are replayed on
+// return instead of issuing background GETs off-route.
+let deferredUploadRefresh = false;
 
 // Invalidates in-flight responses after a reset or a fresh reload.
 let epoch = 0;
@@ -49,8 +64,42 @@ function owned(): boolean {
 	return ownerId !== null && ownerId === (session.user?.id ?? null);
 }
 
+function clearSettledRefreshes(): void {
+	for (const entry of settledRefreshes) clearTimeout(entry.timer);
+	settledRefreshes = [];
+}
+
+function dropSettledRefreshes(): void {
+	clearSettledRefreshes();
+	deferredSettledDeadlines = [];
+}
+
+function takeSettledDeadlines(): number[] {
+	const deadlines = [
+		...deferredSettledDeadlines,
+		...settledRefreshes.map((entry) => entry.dueAt)
+	].sort((left, right) => left - right);
+	deferredSettledDeadlines = [];
+	clearSettledRefreshes();
+	return deadlines;
+}
+
+function drainQueuedRefresh(): void {
+	if (
+		!refreshQueued ||
+		activeRefreshId !== 0 ||
+		photosRouteMounts === 0 ||
+		!owned()
+	) {
+		return;
+	}
+	refreshQueued = false;
+	void refreshQuietly();
+}
+
 function clearState(): void {
 	epoch += 1;
+	refreshSequence += 1;
 	items = [];
 	nextCursor = null;
 	total = 0;
@@ -62,9 +111,9 @@ function clearState(): void {
 	scrollY = 0;
 	openedId = null;
 	refreshQueued = false;
-	refreshing = false;
-	for (const timer of settledTimers) clearTimeout(timer);
-	settledTimers = [];
+	activeRefreshId = 0;
+	deferredUploadRefresh = false;
+	dropSettledRefreshes();
 }
 
 /** Clears every cached page when the signed-in owner changes. */
@@ -100,10 +149,7 @@ async function loadFirstPage(): Promise<void> {
 		total = page.total;
 		hasLoadedPages = true;
 		status = 'ready';
-		if (refreshQueued) {
-			refreshQueued = false;
-			void refreshQuietly();
-		}
+		drainQueuedRefresh();
 	} catch (caught) {
 		if (epoch !== requestEpoch) return;
 		const api = errorOf(caught);
@@ -146,20 +192,27 @@ async function loadMore(): Promise<void> {
 		// Keep the pages already on screen; only the next page failed.
 		loadMoreError = api;
 	} finally {
-		if (epoch === requestEpoch) loadingMore = false;
+		if (epoch === requestEpoch) {
+			loadingMore = false;
+			drainQueuedRefresh();
+		}
 	}
 }
 
 /** Fresh, non-return mount: forget cached pages and load from the top. */
 async function reload(): Promise<void> {
 	ensureOwner();
-	if (status === 'loading') return;
-
+	const reloadOwner = ownerId;
+	const pendingSettledDeadlines = takeSettledDeadlines();
 	refreshQueued = false;
+	deferredUploadRefresh = false;
 
-	// Invalidate any in-flight pagination so its result cannot append to the
-	// clean state we are about to request.
+	// Invalidate any in-flight load, pagination or quiet refresh so its result
+	// cannot overwrite the clean state we are about to request.
 	epoch += 1;
+	const reloadEpoch = epoch;
+	refreshSequence += 1;
+	activeRefreshId = 0;
 	items = [];
 	nextCursor = null;
 	total = 0;
@@ -169,10 +222,26 @@ async function reload(): Promise<void> {
 	hasLoadedPages = false;
 	status = 'idle';
 	openedId = null;
-	// An abandoned quiet refresh must not leave its guard set forever.
-	refreshing = false;
 
 	await loadFirstPage();
+
+	// A newer settle during the reload owns the refresh window now.
+	const hasNewerSettledState =
+		settledRefreshes.length > 0 || deferredSettledDeadlines.length > 0;
+	if (
+		epoch === reloadEpoch &&
+		owned() &&
+		ownerId === reloadOwner &&
+		!hasNewerSettledState &&
+		pendingSettledDeadlines.length > 0
+	) {
+		const now = Date.now();
+		const future = pendingSettledDeadlines.filter((dueAt) => dueAt > now);
+		if (future.length > 0) {
+			if (photosRouteMounts > 0) armSettledRefreshes(future);
+			else deferredSettledDeadlines.push(...future);
+		}
+	}
 }
 
 /**
@@ -184,14 +253,22 @@ async function reload(): Promise<void> {
 async function refreshQuietly(): Promise<void> {
 	ensureOwner();
 	if (ownerId === null) return;
-	if (status === 'loading' || loadingMore || refreshing) {
+	if (photosRouteMounts === 0) {
+		deferredUploadRefresh = true;
+		return;
+	}
+	if (status === 'loading' || loadingMore || activeRefreshId !== 0) {
 		refreshQueued = true;
 		return;
 	}
 
 	const requestEpoch = epoch;
+	const requestRouteGeneration = photosRouteGeneration;
 	const pagesWanted = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
-	refreshing = true;
+	const routeIsCurrent = () =>
+		photosRouteMounts > 0 && photosRouteGeneration === requestRouteGeneration;
+	const refreshId = ++refreshSequence;
+	activeRefreshId = refreshId;
 
 	try {
 		const collected: AssetPageItem[] = [];
@@ -199,11 +276,12 @@ async function refreshQuietly(): Promise<void> {
 		let freshTotal: number | null = null;
 
 		for (let index = 0; index < pagesWanted; index += 1) {
+			if (!routeIsCurrent()) return;
 			const page = await listAssets({
 				limit: PAGE_SIZE,
 				...(cursor === null ? {} : { cursor })
 			});
-			if (epoch !== requestEpoch) return;
+			if (epoch !== requestEpoch || !routeIsCurrent()) return;
 			if (index === 0) freshTotal = page.total;
 			collected.push(...page.items);
 			const next = nextCursorAfterPage(cursor, page.next_cursor);
@@ -214,6 +292,7 @@ async function refreshQuietly(): Promise<void> {
 			cursor = next;
 		}
 
+		if (!routeIsCurrent()) return;
 		items = mergeAssetPage([], collected);
 		nextCursor = cursor;
 		total = freshTotal ?? collected.length;
@@ -228,12 +307,11 @@ async function refreshQuietly(): Promise<void> {
 			return;
 		}
 	} finally {
-		// Always release the guard: `reload()` and owner changes bump the epoch
-		// mid-refresh, and the abandoned request must not block future ones.
-		refreshing = false;
-		if (epoch === requestEpoch && refreshQueued) {
-			refreshQueued = false;
-			void refreshQuietly();
+		// Only the current refresh may release the guard; an abandoned refresh
+		// from before a reload or owner change must not clear a newer one.
+		if (activeRefreshId === refreshId) {
+			activeRefreshId = 0;
+			if (epoch === requestEpoch) drainQueuedRefresh();
 		}
 	}
 }
@@ -245,7 +323,43 @@ async function refreshQuietly(): Promise<void> {
  */
 async function refreshAfterUpload(): Promise<void> {
 	ensureOwner();
+	if (ownerId === null) return;
+	if (photosRouteMounts === 0) {
+		deferredUploadRefresh = true;
+		return;
+	}
 	await refreshQuietly();
+}
+
+function armSettledRefreshes(deadlines: number[]): void {
+	if (deadlines.length === 0 || ownerId === null) return;
+	if (photosRouteMounts === 0) {
+		deferredSettledDeadlines.push(...deadlines);
+		return;
+	}
+	const routeGeneration = photosRouteGeneration;
+	const now = Date.now();
+	for (const dueAt of deadlines) {
+		let entry!: SettledRefresh;
+		const timer = setTimeout(
+			() => {
+				settledRefreshes = settledRefreshes.filter(
+					(candidate) => candidate !== entry
+				);
+				if (
+					!owned() ||
+					photosRouteMounts === 0 ||
+					photosRouteGeneration !== routeGeneration
+				) {
+					return;
+				}
+				void refreshQuietly();
+			},
+			Math.max(0, dueAt - now)
+		);
+		entry = { dueAt, timer };
+		settledRefreshes.push(entry);
+	}
 }
 
 /**
@@ -255,17 +369,66 @@ async function refreshAfterUpload(): Promise<void> {
  */
 function refreshAfterUploadsSettled(): void {
 	ensureOwner();
-	for (const timer of settledTimers) clearTimeout(timer);
-	settledTimers = [];
+	dropSettledRefreshes();
 	if (ownerId === null) return;
-
-	for (const delay of [1200, 3500, 8000]) {
-		const timer = setTimeout(() => {
-			settledTimers = settledTimers.filter((entry) => entry !== timer);
-			void refreshQuietly();
-		}, delay);
-		settledTimers.push(timer);
+	const now = Date.now();
+	const deadlines = SETTLED_REFRESH_DELAYS.map((delay) => now + delay);
+	if (photosRouteMounts === 0) {
+		deferredSettledDeadlines = deadlines;
+		return;
 	}
+	armSettledRefreshes(deadlines);
+}
+
+/** Marks a `/photos` mount so scheduled refreshes only run while it is visible. */
+function enterPhotosRoute(): void {
+	photosRouteMounts += 1;
+	photosRouteGeneration += 1;
+}
+
+/** Marks a `/photos` unmount and cancels pending refreshes once none remain. */
+function leavePhotosRoute(): void {
+	if (photosRouteMounts === 0) return;
+	photosRouteMounts -= 1;
+	if (photosRouteMounts > 0) return;
+
+	const remainingDeadlines = takeSettledDeadlines();
+	const hadRefreshInFlight = activeRefreshId !== 0 || refreshQueued;
+	refreshQueued = false;
+	photosRouteGeneration += 1;
+	if (ownerId !== null) {
+		if (remainingDeadlines.length > 0) {
+			deferredSettledDeadlines = remainingDeadlines;
+		} else if (hadRefreshInFlight) {
+			deferredUploadRefresh = true;
+		}
+	}
+}
+
+/** Replays upload refreshes that were deferred while `/photos` was hidden. */
+function resumeDeferredRefreshes(): void {
+	ensureOwner();
+	if (ownerId === null || photosRouteMounts === 0) return;
+	const shouldRefresh = deferredUploadRefresh;
+	const deadlines = deferredSettledDeadlines;
+	deferredUploadRefresh = false;
+	deferredSettledDeadlines = [];
+
+	const now = Date.now();
+	const future: number[] = [];
+	let overdue = false;
+	for (const dueAt of deadlines) {
+		if (dueAt > now) future.push(dueAt);
+		else overdue = true;
+	}
+
+	let refreshStarted = false;
+	if (shouldRefresh) {
+		void refreshQuietly();
+		refreshStarted = true;
+	}
+	if (overdue && !refreshStarted) void refreshQuietly();
+	if (future.length > 0) armSettledRefreshes(future);
 }
 
 /** Drops a photo that the viewer learned is no longer owner-visible. */
@@ -369,6 +532,9 @@ export const gallery = {
 	reload,
 	refreshAfterUpload,
 	refreshAfterUploadsSettled,
+	enterPhotosRoute,
+	leavePhotosRoute,
+	resumeDeferredRefreshes,
 	removeItem,
 	removeItems,
 	recordScroll,
