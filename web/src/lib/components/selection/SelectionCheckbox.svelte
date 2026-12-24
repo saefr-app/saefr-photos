@@ -27,12 +27,6 @@
 
 	const stateClasses = $derived.by(() => {
 		if (isActive) {
-			// Heading (date/group) checks use a filled foreground disc with an
-            // inverted tick, matching Google Photos' date-selection affordance
-            // in both themes instead of a competing blue fill.
-			if (tone === 'heading') {
-				return 'border-foreground bg-foreground text-background shadow-[0_1px_3px_oklch(0_0_0/0.25)]';
-			}
 			if (tone === 'overlay') {
 				return [
 					'border-primary bg-primary text-primary-foreground',
@@ -44,31 +38,22 @@
 
 		if (tone === 'overlay') {
 			if (selectionActive) {
-				// Selection mode: a quiet, translucent greyish hollow ring.
-				// Hovering anywhere on the tile (ancestor `.group`) previews the
-				// click result: a solid white disc with a dark tick.
+				// Selection mode: calm hollow circles across the grid so unselected
+				// photos stay quiet; the tick preview appears only on hover.
 				return [
-					'border-white/55 bg-black/25 text-transparent',
-					'shadow-[0_1px_4px_oklch(0_0_0/0.3)]',
-					'group-hover:border-white group-hover:bg-white group-hover:text-black'
+					'border-white/90 bg-black/20 text-transparent',
+					'hover:bg-white/25 hover:text-white/90',
+					'shadow-[0_1px_4px_oklch(0_0_0/0.35)]'
 				].join(' ');
 			}
-			// Normal browsing: semi-transparent while the tile is hovered;
-			// hovering the check itself makes it fully opaque white.
+			// Normal browsing: frosted white glass with a faint dark tick preview.
 			return [
-				'border-white/45 bg-white/35 text-black/55',
-				'shadow-[0_1px_4px_oklch(0_0_0/0.25)]',
-				'hover:border-white hover:bg-white hover:text-black'
+				'border-white/70 bg-white/55 text-black/65 hover:bg-white/80',
+				'shadow-[0_1px_4px_oklch(0_0_0/0.35)]'
 			].join(' ');
 		}
 
-		if (tone === 'heading') {
-			// Unchecked date ring: truly empty (no visible tick) until the
-			// check itself is hovered, when a faint tick previews selection.
-			return 'border-muted-foreground/50 bg-transparent text-transparent hover:border-foreground/80 hover:text-foreground/45';
-		}
-
-		// Neutral surfaces keep the calm passive ring.
+		// Heading and neutral surfaces share the same calm passive ring.
 		return 'border-muted-foreground/55 bg-background/80 text-muted-foreground hover:border-foreground hover:text-foreground';
 	});
 
