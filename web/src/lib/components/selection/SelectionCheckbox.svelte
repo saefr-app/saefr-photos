@@ -27,6 +27,14 @@
 
 	const stateClasses = $derived.by(() => {
 		if (isActive) {
+			if (tone === 'heading') {
+				// Date/group headings use a filled foreground disc with an inverted
+				// tick, so the active mark inverts correctly in both themes.
+				return [
+					'border-foreground bg-foreground text-background',
+					'shadow-[0_1px_4px_oklch(0_0_0/0.3)]'
+				].join(' ');
+			}
 			if (tone === 'overlay') {
 				return [
 					'border-primary bg-primary text-primary-foreground',
@@ -38,22 +46,35 @@
 
 		if (tone === 'overlay') {
 			if (selectionActive) {
-				// Selection mode: calm hollow circles across the grid so unselected
-				// photos stay quiet; the tick preview appears only on hover.
+				// Selection mode: a quiet, translucent hollow ring across unselected
+				// photos. Hovering anywhere on the tile (the ancestor `group`) previews
+				// what a click will do: a solid white disc with a dark tick.
 				return [
-					'border-white/90 bg-black/20 text-transparent',
-					'hover:bg-white/25 hover:text-white/90',
-					'shadow-[0_1px_4px_oklch(0_0_0/0.35)]'
+					'border-white/55 bg-black/25 text-transparent',
+					'shadow-[0_1px_4px_oklch(0_0_0/0.3)]',
+					'group-hover:border-white group-hover:bg-white group-hover:text-black'
 				].join(' ');
 			}
-			// Normal browsing: frosted white glass with a faint dark tick preview.
+			// Normal browsing: a semi-transparent greyish disc while the tile is
+			// hovered; hovering the check itself makes it opaque white with a dark tick.
 			return [
-				'border-white/70 bg-white/55 text-black/65 hover:bg-white/80',
-				'shadow-[0_1px_4px_oklch(0_0_0/0.35)]'
+				'border-white/45 bg-white/40 text-black/60',
+				'shadow-[0_1px_4px_oklch(0_0_0/0.3)]',
+				'hover:border-white hover:bg-white hover:text-black',
+				'hover:shadow-[0_2px_8px_oklch(0_0_0/0.35)]'
 			].join(' ');
 		}
 
-		// Heading and neutral surfaces share the same calm passive ring.
+		if (tone === 'heading') {
+			// Unchecked date/group heading: an empty hollow ring with no visible
+			// tick until the check itself is hovered (then a faint preview).
+			return [
+				'border-muted-foreground/50 bg-transparent text-transparent',
+				'hover:border-foreground hover:text-foreground/45'
+			].join(' ');
+		}
+
+		// Neutral surfaces keep the calm passive ring.
 		return 'border-muted-foreground/55 bg-background/80 text-muted-foreground hover:border-foreground hover:text-foreground';
 	});
 

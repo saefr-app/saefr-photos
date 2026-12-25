@@ -532,13 +532,19 @@
 {#snippet stripTitlePrefix()}
 	{#if pinnedGroup}
 		{@const pinnedIds = pinnedGroup.items.map((item) => item.id)}
-		{@const pinnedAll = selection.groupState(pinnedIds) === 'all'}
-		<div class="group-header strip-group-header" class:all-selected={pinnedAll}>
+		{@const pinnedState = selection.groupState(pinnedIds)}
+		{@const pinnedAll = pinnedState === 'all'}
+		<div
+			class="group-header strip-group-header"
+			class:all-selected={pinnedAll}
+			class:some-selected={pinnedState === 'some'}
+		>
 			<span class="group-check">
 				<SelectionCheckbox
 					tone="heading"
 					size="md"
 					checked={pinnedAll}
+					indeterminate={pinnedState === 'some'}
 					label={pinnedAll
 						? `Deselect all in ${pinnedGroup.label}`
 						: `Select all in ${pinnedGroup.label}`}
@@ -633,12 +639,17 @@
 					data-group-label={group.label}
 					aria-labelledby={`group-${group.key}`}
 				>
-					<div class="group-header" class:all-selected={groupState === 'all'}>
+					<div
+						class="group-header"
+						class:all-selected={groupState === 'all'}
+						class:some-selected={groupState === 'some'}
+					>
 						<span class="group-check">
 							<SelectionCheckbox
 								tone="heading"
 								size="md"
 								checked={groupState === 'all'}
+								indeterminate={groupState === 'some'}
 								label={groupState === 'all'
 									? `Deselect all in ${group.label}`
 									: `Select all in ${group.label}`}
@@ -756,7 +767,8 @@
 
 	.group-header:hover .group-check,
 	.group-header:has(:focus-visible) .group-check,
-	.group-header.all-selected .group-check {
+	.group-header.all-selected .group-check,
+	.group-header.some-selected .group-check {
 		opacity: 1;
 		pointer-events: auto;
 		transform: translateY(-50%) scale(1);
@@ -770,9 +782,11 @@
 	.group-header:hover h2,
 	.group-header:has(:focus-visible) h2,
 	.group-header.all-selected h2,
+	.group-header.some-selected h2,
 	.strip-group-header:hover .strip-title,
 	.strip-group-header:has(:focus-visible) .strip-title,
-	.strip-group-header.all-selected .strip-title {
+	.strip-group-header.all-selected .strip-title,
+	.strip-group-header.some-selected .strip-title {
 		transform: translateX(36px);
 	}
 

@@ -109,6 +109,17 @@ async function settle(): Promise<void> {
 	await tick();
 }
 
+/** Selection-mode Open affordance: clean white glyph, no circular black disc. */
+function expectCleanOpenButton(button: HTMLButtonElement): void {
+	expect(button.hasAttribute('data-selection-open')).toBe(true);
+	expect(button.getAttribute('aria-label')).toMatch(/^Open /);
+	for (const cls of ['bg-black/55', 'hover:bg-black/75', 'rounded-full']) {
+		expect(button.classList.contains(cls)).toBe(false);
+	}
+	expect(button.classList.contains('bg-transparent')).toBe(true);
+	expect(button.classList.contains('text-white')).toBe(true);
+}
+
 let component: ReturnType<typeof mount> | null = null;
 
 beforeEach(() => {
@@ -199,6 +210,32 @@ describe('Photos bulk selection, confirmation modal, and undo flow', () => {
 		expect(document.querySelector('[data-bulk-action-bar]')).not.toBeNull();
 		expect(document.querySelector('[data-bulk-count]')?.textContent).toBe('1 selected');
 
+		// Tile roots carry the hover group used by the selection-mode preview.
+		const tileFrames = Array.from(document.querySelectorAll<HTMLElement>('.tile-frame'));
+		expect(tileFrames).toHaveLength(3);
+		expect(tileFrames.every((frame) => frame.classList.contains('group'))).toBe(true);
+
+		// Partial first-day group heading shows the filled indeterminate dash ring.
+		const partialHeader = document.querySelector<HTMLElement>(
+			'section.photo-group .group-header'
+		)!;
+		expect(partialHeader.classList.contains('some-selected')).toBe(true);
+		expect(partialHeader.classList.contains('all-selected')).toBe(false);
+		const partialHeadingCheck = partialHeader.querySelector<HTMLButtonElement>(
+			'[data-selection-checkbox]'
+		)!;
+		expect(partialHeadingCheck.dataset.state).toBe('indeterminate');
+		expect(partialHeadingCheck.getAttribute('aria-checked')).toBe('mixed');
+		expect(partialHeadingCheck.classList.contains('bg-foreground')).toBe(true);
+		expect(partialHeadingCheck.classList.contains('text-background')).toBe(true);
+
+		// Selection-mode Open buttons are clean glyphs with no black disc.
+		const openButtons = Array.from(
+			document.querySelectorAll<HTMLButtonElement>('[data-selection-open]')
+		);
+		expect(openButtons).toHaveLength(3);
+		for (const button of openButtons) expectCleanOpenButton(button);
+
 		// Shift+Click third tile -> selects range [A1, A2, A3]
 		const tiles = document.querySelectorAll<HTMLAnchorElement>('a.tile');
 		tiles[2].dispatchEvent(
@@ -206,6 +243,20 @@ describe('Photos bulk selection, confirmation modal, and undo flow', () => {
 		);
 		await settle();
 		expect(document.querySelector('[data-bulk-count]')?.textContent).toBe('3 selected');
+
+		// The first group is now fully selected: filled check, not the dash ring.
+		const allHeader = document.querySelector<HTMLElement>(
+			'section.photo-group .group-header'
+		)!;
+		expect(allHeader.classList.contains('all-selected')).toBe(true);
+		expect(allHeader.classList.contains('some-selected')).toBe(false);
+		const allHeadingCheck = allHeader.querySelector<HTMLButtonElement>(
+			'[data-selection-checkbox]'
+		)!;
+		expect(allHeadingCheck.dataset.state).toBe('checked');
+		expect(allHeadingCheck.getAttribute('aria-checked')).toBe('true');
+		expect(allHeadingCheck.classList.contains('bg-foreground')).toBe(true);
+		expect(allHeadingCheck.classList.contains('bg-primary')).toBe(false);
 
 		// Clear selection via button
 		document.querySelector<HTMLButtonElement>('button[aria-label="Clear selection"]')!.click();
@@ -220,6 +271,18 @@ describe('Photos bulk selection, confirmation modal, and undo flow', () => {
 		groupChecks[0].click();
 		await settle();
 		expect(document.querySelector('[data-bulk-count]')?.textContent).toBe('2 selected');
+
+		// Clicking the heading check keeps it in the filled all-selected state.
+		const selectedHeader = document.querySelector<HTMLElement>(
+			'section.photo-group .group-header'
+		)!;
+		expect(selectedHeader.classList.contains('all-selected')).toBe(true);
+		expect(selectedHeader.classList.contains('some-selected')).toBe(false);
+		const selectedHeadingCheck = selectedHeader.querySelector<HTMLButtonElement>(
+			'[data-selection-checkbox]'
+		)!;
+		expect(selectedHeadingCheck.dataset.state).toBe('checked');
+		expect(selectedHeadingCheck.getAttribute('aria-checked')).toBe('true');
 
 		// Open Move to Trash confirmation modal
 		document.querySelector<HTMLButtonElement>('[data-bulk-trash]')!.click();
@@ -281,6 +344,16 @@ describe('Trash bulk selection, restore, and permanent delete flows', () => {
 		await settle();
 		expect(document.querySelector('.viewer')).toBeNull();
 		expect(document.querySelector('[data-bulk-count]')?.textContent).toBe('1 selected');
+
+		// Trash tiles use the same hover group and clean transparent Open glyph.
+		const trashFrames = Array.from(document.querySelectorAll<HTMLElement>('.tile-frame'));
+		expect(trashFrames).toHaveLength(3);
+		expect(trashFrames.every((frame) => frame.classList.contains('group'))).toBe(true);
+		const trashOpenButtons = Array.from(
+			document.querySelectorAll<HTMLButtonElement>('[data-selection-open]')
+		);
+		expect(trashOpenButtons).toHaveLength(3);
+		for (const button of trashOpenButtons) expectCleanOpenButton(button);
 
 		// Restore single selected item
 		document.querySelector<HTMLButtonElement>('[data-bulk-restore]')!.click();

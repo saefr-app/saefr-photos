@@ -93,7 +93,7 @@
 </script>
 
 <div
-	class="tile-frame relative size-full overflow-hidden rounded-sm bg-muted"
+	class="tile-frame group relative size-full overflow-hidden rounded-sm bg-muted"
 	class:selected
 	class:selection-active={selectionActive}
 	data-selected={selected ? 'true' : undefined}
@@ -167,13 +167,13 @@
 	{#if selectionActive && selectable}
 		<button
 			type="button"
-			class="selection-open absolute right-1.5 bottom-1.5 z-10 grid size-7 cursor-pointer place-items-center rounded-full border-0 bg-black/55 p-0 text-white hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			class="selection-open absolute right-1.5 bottom-1.5 z-10 grid size-7 cursor-pointer place-items-center border-0 bg-transparent p-0 text-white [filter:drop-shadow(0_1px_3px_oklch(0_0_0/0.65))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 			data-selection-open
 			title="Open photo"
 			aria-label={`Open ${item.filename}`}
 			onclick={openFromSelection}
 		>
-			<IconMaximize size={14} stroke={2} aria-hidden="true" />
+			<IconMaximize size={15} stroke={2} aria-hidden="true" />
 		</button>
 	{/if}
 </div>
@@ -257,8 +257,7 @@
 		pointer-events: none;
 		transition:
 			opacity 150ms var(--ease-out),
-			transform 180ms var(--ease-out),
-			background-color var(--duration-fast) var(--ease-out);
+			transform 180ms var(--ease-out);
 	}
 
 	.tile-frame:hover .selection-open,
