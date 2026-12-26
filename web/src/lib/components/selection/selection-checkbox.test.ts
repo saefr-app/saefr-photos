@@ -116,7 +116,14 @@ describe('SelectionCheckbox state affordances', () => {
 
 		expect(button.dataset.state).toBe('unchecked');
 		expect(button.getAttribute('aria-checked')).toBe('false');
-		for (const cls of ['border-neutral-700', 'bg-neutral-700', 'text-white']) {
+		for (const cls of [
+			'border-neutral-700',
+			'bg-neutral-700',
+			'text-white',
+			'dark:border-neutral-400',
+			'dark:bg-neutral-400',
+			'dark:text-neutral-900'
+		]) {
 			expect(button.classList.contains(cls)).toBe(true);
 		}
 		expect(button.classList.contains('bg-foreground')).toBe(false);
