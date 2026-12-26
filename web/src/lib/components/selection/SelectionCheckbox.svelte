@@ -30,28 +30,22 @@
 			if (tone === 'heading') {
 				// Date/group headings use a filled foreground disc with an inverted
 				// tick, so the active mark inverts correctly in both themes.
-				return [
-					'border-foreground bg-foreground text-background',
-					'shadow-[0_1px_4px_oklch(0_0_0/0.3)]'
-				].join(' ');
+				return 'border-foreground bg-foreground text-background';
 			}
 			if (tone === 'overlay') {
-				return [
-					'border-primary bg-primary text-primary-foreground',
-					'shadow-[0_1px_4px_oklch(0_0_0/0.3)]'
-				].join(' ');
+				return 'border-primary bg-primary text-primary-foreground';
 			}
 			return 'border-primary bg-primary text-primary-foreground';
 		}
 
 		if (tone === 'overlay') {
 			if (selectionActive) {
-				// Selection mode: a quiet, translucent hollow ring across unselected
-				// photos. Hovering anywhere on the tile (the ancestor `group`) previews
-				// what a click will do: a solid white disc with a dark tick.
+				// Selection mode: a quiet hollow ring across unselected photos —
+				// white border only, completely transparent inside. Hovering
+				// anywhere on the tile (the ancestor `group`) previews what a
+				// click will do: a solid white disc with a dark tick.
 				return [
-					'border-white/55 bg-black/25 text-transparent',
-					'shadow-[0_1px_4px_oklch(0_0_0/0.3)]',
+					'border-white/70 bg-transparent text-transparent',
 					'group-hover:border-white group-hover:bg-white group-hover:text-black'
 				].join(' ');
 			}
@@ -61,9 +55,7 @@
 			// The 2px border stays but transparent, so the disc fills edge to edge.
 			return [
 				'border-transparent bg-white/45 text-black/55',
-				'shadow-[0_1px_4px_oklch(0_0_0/0.3)]',
-				'hover:border-transparent hover:bg-white hover:text-black',
-				'hover:shadow-[0_2px_8px_oklch(0_0_0/0.35)]'
+				'hover:border-transparent hover:bg-white hover:text-black'
 			].join(' ');
 		}
 

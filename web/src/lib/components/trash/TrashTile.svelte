@@ -123,7 +123,7 @@
 	{#if selectionActive && selectable}
 		<button
 			type="button"
-			class="selection-open absolute right-1.5 bottom-1.5 z-10 grid size-7 cursor-pointer place-items-center border-0 bg-transparent p-0 text-white [filter:drop-shadow(0_1px_3px_oklch(0_0_0/0.65))] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+			class="selection-open absolute right-1.5 bottom-1.5 z-10 grid size-7 cursor-pointer place-items-center border-0 bg-transparent p-0 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 			data-selection-open
 			title="Open photo"
 			aria-label={`Open ${item.filename}`}
@@ -136,11 +136,19 @@
 
 <style>
 	.tile-frame {
+		/* Short fixed-height scrims (like Google Photos): only the strip
+		   behind the corner icons is shaded, never halfway down the photo. */
 		--tile-top-scrim: linear-gradient(
 			to bottom,
-			oklch(0 0 0 / 0.42) 0%,
-			oklch(0 0 0 / 0.14) 38%,
-			transparent 72%
+			oklch(0 0 0 / 0.45) 0%,
+			oklch(0 0 0 / 0.16) 36px,
+			transparent 72px
+		);
+		--tile-bottom-scrim: linear-gradient(
+			to top,
+			oklch(0 0 0 / 0.45) 0%,
+			oklch(0 0 0 / 0.16) 36px,
+			transparent 72px
 		);
 	}
 
@@ -202,6 +210,23 @@
 		filter: saturate(0.95);
 	}
 
+	/* Bottom scrim appears with the selection-mode Open icon (bottom-right),
+	   fading in only over the strip behind that icon. */
+	.tile::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: var(--tile-bottom-scrim);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--duration-fast) var(--ease-out);
+	}
+
+	.tile-frame.selection-active:hover .tile::before,
+	.tile-frame.selection-active:has(:focus-visible) .tile::before {
+		opacity: 1;
+	}
+
 	/* Selection affordances appear instantly: no fade/scale/pop motion. */
 	.selection-control {
 		opacity: 0;
@@ -231,6 +256,7 @@
 		img,
 		.tile,
 		.tile::after,
+		.tile::before,
 		.selection-control,
 		.selection-open {
 			transition: none;

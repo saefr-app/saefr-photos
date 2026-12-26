@@ -40,11 +40,9 @@ describe('SelectionCheckbox state affordances', () => {
 			'border-transparent',
 			'bg-white/45',
 			'text-black/55',
-			'shadow-[0_1px_4px_oklch(0_0_0/0.3)]',
 			'hover:border-transparent',
 			'hover:bg-white',
-			'hover:text-black',
-			'hover:shadow-[0_2px_8px_oklch(0_0_0/0.35)]'
+			'hover:text-black'
 		]) {
 			expect(button.classList.contains(cls)).toBe(true);
 		}
@@ -61,8 +59,8 @@ describe('SelectionCheckbox state affordances', () => {
 		expect(button.dataset.state).toBe('unchecked');
 		expect(button.getAttribute('aria-checked')).toBe('false');
 		for (const cls of [
-			'border-white/55',
-			'bg-black/25',
+			'border-white/70',
+			'bg-transparent',
 			'text-transparent',
 			'group-hover:border-white',
 			'group-hover:bg-white',
@@ -71,6 +69,7 @@ describe('SelectionCheckbox state affordances', () => {
 			expect(button.classList.contains(cls)).toBe(true);
 		}
 		expect(button.classList.contains('bg-white')).toBe(false);
+		expect(button.classList.contains('bg-black/25')).toBe(false);
 		expect(button.classList.contains('border-white/90')).toBe(false);
 
 		const wrap = button.querySelector<HTMLElement>('.check-icon-wrap')!;
