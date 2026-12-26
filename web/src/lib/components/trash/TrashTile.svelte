@@ -164,14 +164,15 @@
 			border-radius 180ms var(--ease-out);
 	}
 
-	/* Uniform fixed-width inset for the selected mat: 12px on every side,
-	   regardless of the tile's size or orientation (unlike a scale). The
-	   22px check circle anchored at the frame corner (0,0) then sits
-	   centered on the inner photo corner, like Google Photos. */
+	/* Uniform fixed-width inset for the selected mat on every side,
+	   regardless of tile size/orientation (unlike a scale). Width is
+	   keyed to the check circle: the circle sits at top/left 6px in
+	   every state (22px disc, center at 17px), and the inner photo
+	   corner lands exactly under that center. */
 	.tile-frame.selected .tile {
-		width: calc(100% - 24px);
-		height: calc(100% - 24px);
-		margin: 12px;
+		width: calc(100% - 34px);
+		height: calc(100% - 34px);
+		margin: 17px;
 		border-radius: var(--r-sm);
 	}
 
@@ -249,19 +250,15 @@
 		pointer-events: auto;
 	}
 
-	/* In selection mode the check circle sits on the corner of the inner
-	   (selected) photo area — the same spot whether this tile is selected
-	   or showing an unfilled circle. */
-	.tile-frame.selection-active .selection-control {
-		top: 0;
-		left: 0;
-	}
+	/* The check circle keeps one position in every state (hover reveal,
+	   selected, unfilled ring in selection mode): the markup's
+	   top-1.5/left-1.5. The selected inset above is keyed to it. */
 
 	/* Keep the Open icon inside the photo area, clear of the selected mat
-	   (12px inset + 6px margin from the frame edge). */
+	   (17px inset + 6px margin from the frame edge). */
 	.tile-frame.selected .selection-open {
-		right: 18px;
-		bottom: 18px;
+		right: 23px;
+		bottom: 23px;
 	}
 
 	.selection-open {
