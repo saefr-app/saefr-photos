@@ -232,14 +232,10 @@
 		opacity: 1;
 	}
 
+	/* Selection affordances appear instantly: no fade/scale/pop motion. */
 	.selection-control {
 		opacity: 0;
-		transform: scale(0.85);
-		transform-origin: top left;
 		pointer-events: none;
-		transition:
-			opacity 150ms var(--ease-out),
-			transform 180ms var(--ease-out);
 	}
 
 	.tile-frame:hover .selection-control,
@@ -247,23 +243,17 @@
 	.tile-frame.selection-active .selection-control,
 	.tile-frame.selected .selection-control {
 		opacity: 1;
-		transform: scale(1);
 		pointer-events: auto;
 	}
 
 	.selection-open {
 		opacity: 0;
-		transform: scale(0.88);
 		pointer-events: none;
-		transition:
-			opacity 150ms var(--ease-out),
-			transform 180ms var(--ease-out);
 	}
 
 	.tile-frame:hover .selection-open,
 	.tile-frame:has(:focus-visible) .selection-open {
 		opacity: 1;
-		transform: scale(1);
 		pointer-events: auto;
 	}
 

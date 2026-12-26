@@ -102,9 +102,8 @@
 	class={cn(
 		'check-button group relative inline-flex shrink-0 cursor-pointer touch-manipulation items-center justify-center rounded-full border-2 p-0 align-middle select-none',
 		size === 'sm' ? 'size-5' : 'size-[22px]',
-		'transition-[background-color,border-color,color,box-shadow,transform] duration-[160ms] ease-(--ease-out)',
 		'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-		'enabled:active:scale-90 disabled:cursor-not-allowed disabled:opacity-45',
+		'disabled:cursor-not-allowed disabled:opacity-45',
 		stateClasses,
 		className
 	)}
@@ -112,7 +111,7 @@
 	<span
 		class={cn(
 			'check-icon-wrap pointer-events-none inline-flex items-center justify-center',
-			tone === 'overlay' && !isActive && selectionActive && 'opacity-0 transition-opacity duration-100 group-hover:opacity-100'
+			tone === 'overlay' && !isActive && selectionActive && 'opacity-0 group-hover:opacity-100'
 		)}
 		aria-hidden="true"
 	>
@@ -168,57 +167,6 @@
 		stroke-dasharray: 14;
 	}
 
-	/* Draw the mark in crisply when the box becomes checked or mixed. */
-	.check-button.is-active .check-mark {
-		animation: check-draw 220ms var(--ease-out) both;
-	}
-
-	.check-button.is-active .check-mark.check-dash {
-		animation-name: check-dash-draw;
-	}
-
-	.check-button.is-active .check-icon-wrap {
-		animation: check-pop 260ms cubic-bezier(0.22, 1, 0.36, 1);
-	}
-
-	@keyframes check-draw {
-		from {
-			stroke-dashoffset: 21;
-		}
-		to {
-			stroke-dashoffset: 0;
-		}
-	}
-
-	@keyframes check-dash-draw {
-		from {
-			stroke-dashoffset: 14;
-		}
-		to {
-			stroke-dashoffset: 0;
-		}
-	}
-
-	@keyframes check-pop {
-		0% {
-			transform: scale(0.82);
-		}
-		55% {
-			transform: scale(1.06);
-		}
-		100% {
-			transform: scale(1);
-		}
-	}
-
-	@media (prefers-reduced-motion: reduce) {
-		.check-button {
-			transition: none !important;
-		}
-
-		.check-button.is-active .check-mark,
-		.check-button.is-active .check-icon-wrap {
-			animation: none !important;
-		}
-	}
+	/* The tick/dash renders fully drawn immediately: no draw-in or pop
+	   animation when the box becomes checked or mixed. */
 </style>

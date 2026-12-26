@@ -765,10 +765,7 @@
 		justify-content: center;
 		opacity: 0;
 		pointer-events: none;
-		transform: translateY(-50%) scale(0.85);
-		transition:
-			opacity 150ms var(--ease-out),
-			transform 180ms var(--ease-out);
+		transform: translateY(-50%);
 	}
 
 	.group-header:hover .group-check,
@@ -777,13 +774,10 @@
 	.group-header.some-selected .group-check {
 		opacity: 1;
 		pointer-events: auto;
-		transform: translateY(-50%) scale(1);
+		transform: translateY(-50%);
 	}
 
-	.group-header h2,
-	.strip-group-header .strip-title {
-		transition: transform 180ms var(--ease-out);
-	}
+	/* The title shift is instant too: selection affordances just appear. */
 
 	.group-header:hover h2,
 	.group-header:has(:focus-visible) h2,
