@@ -173,7 +173,7 @@
 			aria-label={`Open ${item.filename}`}
 			onclick={openFromSelection}
 		>
-			<IconMaximize size={15} stroke={2} aria-hidden="true" />
+			<IconMaximize size={17} stroke={2.25} class="relative" aria-hidden="true" />
 		</button>
 	{/if}
 </div>
@@ -184,12 +184,6 @@
 		   behind the corner icons is shaded, never halfway down the photo. */
 		--tile-top-scrim: linear-gradient(
 			to bottom,
-			oklch(0 0 0 / 0.45) 0%,
-			oklch(0 0 0 / 0.16) 36px,
-			transparent 72px
-		);
-		--tile-bottom-scrim: linear-gradient(
-			to top,
 			oklch(0 0 0 / 0.45) 0%,
 			oklch(0 0 0 / 0.16) 36px,
 			transparent 72px
@@ -250,23 +244,6 @@
 		opacity: 1;
 	}
 
-	/* Bottom scrim appears with the selection-mode Open icon (bottom-right),
-	   fading in only over the strip behind that icon. */
-	.tile::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: var(--tile-bottom-scrim);
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity var(--duration-fast) var(--ease-out);
-	}
-
-	.tile-frame.selection-active:hover .tile::before,
-	.tile-frame.selection-active:has(:focus-visible) .tile::before {
-		opacity: 1;
-	}
-
 	/* Selection affordances appear instantly: no fade/scale/pop motion. */
 	.selection-control {
 		opacity: 0;
@@ -297,6 +274,23 @@
 		pointer-events: none;
 	}
 
+	/* Localized shade directly behind the Open glyph only (no full-width
+	   bottom overlay): a soft radial dark disc keeps the white icon
+	   legible on bright photos without darkening the whole strip. */
+	.selection-open::before {
+		content: '';
+		position: absolute;
+		inset: -9px;
+		border-radius: 9999px;
+		background: radial-gradient(
+			circle,
+			oklch(0 0 0 / 0.5) 0%,
+			oklch(0 0 0 / 0.28) 55%,
+			transparent 75%
+		);
+		pointer-events: none;
+	}
+
 	.tile-frame:hover .selection-open,
 	.tile-frame:has(:focus-visible) .selection-open {
 		opacity: 1;
@@ -306,7 +300,6 @@
 	@media (prefers-reduced-motion: reduce) {
 		.tile,
 		.tile::after,
-		.tile::before,
 		.selection-control,
 		.selection-open {
 			transition: none;
