@@ -753,12 +753,12 @@
 		padding-right: 12px;
 	}
 
-	/* Align the 22px group circle on the exact same vertical X-axis (left: 6px)
-	   as the 22px photo tile checkbox directly beneath it (top-1.5 left-1.5). */
+	/* Align the 22px group circle on the exact same vertical X-axis (left: 10px)
+	   as the 22px photo tile checkbox directly beneath it (top-2.5 left-2.5). */
 	.group-check {
 		position: absolute;
 		top: 50%;
-		left: 6px;
+		left: 10px;
 		z-index: 2;
 		display: inline-flex;
 		align-items: center;
@@ -787,7 +787,7 @@
 	.strip-group-header:has(:focus-visible) .strip-title,
 	.strip-group-header.all-selected .strip-title,
 	.strip-group-header.some-selected .strip-title {
-		transform: translateX(36px);
+		transform: translateX(40px);
 	}
 
 	.strip-group-header {

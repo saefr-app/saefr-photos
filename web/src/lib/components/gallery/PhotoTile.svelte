@@ -153,7 +153,7 @@
 	</ContextMenu.Root>
 
 	{#if selectable}
-		<div class="selection-control absolute top-1.5 left-1.5 z-10">
+		<div class="selection-control absolute top-2.5 left-2.5 z-10">
 			<SelectionCheckbox
 				{selectionActive}
 				checked={selected}
@@ -210,13 +210,14 @@
 
 	/* Uniform fixed-width inset for the selected mat on every side,
 	   regardless of tile size/orientation (unlike a scale). Width is
-	   keyed to the check circle: the circle sits at top/left 6px in
-	   every state (22px disc, center at 17px), and the inner photo
-	   corner lands exactly under that center. */
+	   keyed to the check circle: the circle sits at top/left 10px in
+	   every state (22px disc, center at 21px), and the inner photo
+	   corner lands exactly under that center — the icon never moves,
+	   the photo shrinks around it, like Google Photos. */
 	.tile-frame.selected .tile {
-		width: calc(100% - 34px);
-		height: calc(100% - 34px);
-		margin: 17px;
+		width: calc(100% - 42px);
+		height: calc(100% - 42px);
+		margin: 21px;
 		border-radius: var(--r-sm);
 	}
 
@@ -282,13 +283,13 @@
 
 	/* The check circle keeps one position in every state (hover reveal,
 	   selected, unfilled ring in selection mode): the markup's
-	   top-1.5/left-1.5. The selected inset above is keyed to it. */
+	   top-2.5/left-2.5. The selected inset above is keyed to it. */
 
 	/* Keep the Open icon inside the photo area, clear of the selected mat
-	   (17px inset + 6px margin from the frame edge). */
+	   (21px inset + 6px margin from the frame edge). */
 	.tile-frame.selected .selection-open {
-		right: 23px;
-		bottom: 23px;
+		right: 27px;
+		bottom: 27px;
 	}
 
 	.selection-open {
