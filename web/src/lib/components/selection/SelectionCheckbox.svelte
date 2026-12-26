@@ -58,12 +58,12 @@
 		}
 
 		if (tone === 'heading') {
-			// Unchecked date/group heading: a filled disc with a white tick,
-			// revealed by the heading/group hover (page CSS). Charcoal in
-			// light theme; slightly lighter mid-grey in dark theme so the
-			// disc stays distinguishable from the black background while
-			// the tick remains white. Distinct from the blue selected state.
-			return 'border-neutral-700 bg-neutral-700 text-white dark:border-neutral-600 dark:bg-neutral-600 dark:text-white';
+			// Unchecked date/group heading: a filled disc whose tick is a
+			// cutout in the background color — dark disc with a light tick
+			// in light theme, white disc with a dark (background-colored)
+			// tick in dark theme, like Google Photos. The heading/group
+			// hover reveal (page CSS) controls visibility.
+			return 'border-foreground bg-foreground text-background';
 		}
 
 		// Neutral surfaces keep the calm passive ring.

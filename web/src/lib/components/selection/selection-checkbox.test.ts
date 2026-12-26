@@ -111,22 +111,15 @@ describe('SelectionCheckbox state affordances', () => {
 		}
 	});
 
-	it('unchecked heading is a black filled disc revealed by heading hover', () => {
+	it('unchecked heading is a filled disc with a background-colored tick cutout', () => {
 		const button = render({ label: 'Select all', tone: 'heading' });
 
 		expect(button.dataset.state).toBe('unchecked');
 		expect(button.getAttribute('aria-checked')).toBe('false');
-		for (const cls of [
-			'border-neutral-700',
-			'bg-neutral-700',
-			'text-white',
-			'dark:border-neutral-600',
-			'dark:bg-neutral-600',
-			'dark:text-white'
-		]) {
+		for (const cls of ['border-foreground', 'bg-foreground', 'text-background']) {
 			expect(button.classList.contains(cls)).toBe(true);
 		}
-		expect(button.classList.contains('bg-foreground')).toBe(false);
+		expect(button.classList.contains('bg-neutral-700')).toBe(false);
 		expect(button.classList.contains('bg-transparent')).toBe(false);
 		expect(button.classList.contains('bg-primary')).toBe(false);
 		expect(button.querySelector('.check-path')).not.toBeNull();
