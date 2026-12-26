@@ -37,17 +37,18 @@ describe('SelectionCheckbox state affordances', () => {
 		expect(button.dataset.state).toBe('unchecked');
 		expect(button.getAttribute('aria-checked')).toBe('false');
 		for (const cls of [
-			'border-white/45',
-			'bg-white/40',
-			'text-black/60',
+			'border-transparent',
+			'bg-white/45',
+			'text-black/55',
 			'shadow-[0_1px_4px_oklch(0_0_0/0.3)]',
-			'hover:border-white',
+			'hover:border-transparent',
 			'hover:bg-white',
 			'hover:text-black',
 			'hover:shadow-[0_2px_8px_oklch(0_0_0/0.35)]'
 		]) {
 			expect(button.classList.contains(cls)).toBe(true);
 		}
+		expect(button.classList.contains('border-white/45')).toBe(false);
 		expect(button.classList.contains('bg-white/55')).toBe(false);
 
 		button.click();

@@ -114,3 +114,15 @@ export function createAssetSelection(): AssetSelection {
 		}
 	};
 }
+
+/**
+ * Photos grid selection lives at module scope so it survives the
+ * `/photos` <-> `/photos/[id]` viewer round-trip: opening a photo
+ * unmounts the grid page while the viewer route is active, and a
+ * page-local instance would silently drop the user's selection.
+ * The photos page clears this on every fresh (non-viewer-return)
+ * mount, so it can never leak into a later visit or collection.
+ * Trash keeps its own page-local instance because its viewer is an
+ * in-page overlay that never unmounts the grid.
+ */
+export const photosSelection = createAssetSelection();

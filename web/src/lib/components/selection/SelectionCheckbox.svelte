@@ -55,12 +55,14 @@
 					'group-hover:border-white group-hover:bg-white group-hover:text-black'
 				].join(' ');
 			}
-			// Normal browsing: a semi-transparent greyish disc while the tile is
-			// hovered; hovering the check itself makes it opaque white with a dark tick.
+			// Normal browsing: a borderless, glassy filled disc (translucent
+			// white, dark tick showing as a cutout) while the tile is hovered;
+			// hovering the check itself makes it completely opaque white.
+			// The 2px border stays but transparent, so the disc fills edge to edge.
 			return [
-				'border-white/45 bg-white/40 text-black/60',
+				'border-transparent bg-white/45 text-black/55',
 				'shadow-[0_1px_4px_oklch(0_0_0/0.3)]',
-				'hover:border-white hover:bg-white hover:text-black',
+				'hover:border-transparent hover:bg-white hover:text-black',
 				'hover:shadow-[0_2px_8px_oklch(0_0_0/0.35)]'
 			].join(' ');
 		}

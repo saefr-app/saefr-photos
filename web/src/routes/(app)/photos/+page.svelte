@@ -23,7 +23,7 @@
 	import { gallery } from '#lib/gallery/gallery.svelte';
 	import { gridDensity } from '#lib/gallery/grid-density.svelte';
 	import { layout } from '#lib/gallery/layout.svelte';
-	import { createAssetSelection } from '#lib/gallery/selection.svelte';
+	import { photosSelection } from '#lib/gallery/selection.svelte';
 	import { timelineGrouping } from '#lib/gallery/timeline-grouping.svelte';
 	import { groupAssetsByTimeline } from '#lib/gallery/timeline-groups';
 	import { session } from '#lib/session';
@@ -32,7 +32,9 @@
 	const groups = $derived(
 		groupAssetsByTimeline(gallery.items, timelineGrouping.preference)
 	);
-	const selection = createAssetSelection();
+	// Module-scoped so the selection survives opening a photo in the
+	// viewer route and coming back; cleared on fresh mounts in onMount.
+	const selection = photosSelection;
 	const orderedIds = $derived(
 		groups.flatMap((group) => group.items.map((item) => item.id))
 	);
@@ -411,6 +413,10 @@
 		// SvelteKit may scroll the outgoing page to the top while mounting. Keep
 		// that transient position out of the remembered gallery offset.
 		let suppressScroll = restoring;
+
+		// A fresh mount is a new visit: drop any selection left over from a
+		// previous one. A viewer return (restoring) keeps it intact.
+		if (!restoring) selection.clear();
 
 		if (!restoring) void gallery.reload();
 		else gallery.resumeDeferredRefreshes();

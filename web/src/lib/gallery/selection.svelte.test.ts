@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createAssetSelection } from './selection.svelte';
+import { createAssetSelection, photosSelection } from './selection.svelte';
 
 const order = ['a', 'b', 'c', 'd', 'e'];
 
@@ -68,6 +68,17 @@ describe('createAssetSelection', () => {
 		selection.selectAll(order);
 		selection.retain(['b', 'd', 'z']);
 		expect([...selection.ids]).toEqual(['b', 'd']);
+	});
+
+	it('photosSelection singleton keeps state across remounts until cleared', () => {
+		photosSelection.clear();
+		photosSelection.toggle('b', false, order);
+		photosSelection.toggle('c', true, order);
+		// Simulates the grid remounting on viewer return: the same
+		// module-scoped instance still holds the selection.
+		expect([...photosSelection.ids]).toEqual(['b', 'c']);
+		photosSelection.clear();
+		expect(photosSelection.count).toBe(0);
 	});
 
 	it('clears the selection and its anchor', () => {
