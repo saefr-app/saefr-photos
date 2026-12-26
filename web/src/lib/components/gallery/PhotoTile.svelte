@@ -201,14 +201,19 @@
 	}
 
 	.tile {
-		transform-origin: center;
 		transition:
-			transform 180ms var(--ease-out),
+			width 180ms var(--ease-out),
+			height 180ms var(--ease-out),
+			margin 180ms var(--ease-out),
 			border-radius 180ms var(--ease-out);
 	}
 
+	/* Uniform fixed-width inset for the selected mat: 6px on every side,
+	   regardless of the tile's size or orientation (unlike a scale). */
 	.tile-frame.selected .tile {
-		transform: scale(0.86);
+		width: calc(100% - 12px);
+		height: calc(100% - 12px);
+		margin: 6px;
 		border-radius: var(--r-sm);
 	}
 
@@ -227,8 +232,13 @@
 		opacity: 1;
 	}
 
-	/* In selection mode a softer persistent top scrim keeps checkmarks legible on bright photos. */
-	.tile-frame.selection-active .tile::after,
+	/* In selection mode unselected photos keep the full hover top scrim so
+	   their hollow check circles stay legible; selected ones use a softer
+	   persistent scrim (their filled check needs less help). */
+	.tile-frame.selection-active:not(.selected) .tile::after {
+		opacity: 1;
+	}
+
 	.tile-frame.selected .tile::after {
 		opacity: 0.6;
 	}
@@ -269,6 +279,20 @@
 	.tile-frame.selected .selection-control {
 		opacity: 1;
 		pointer-events: auto;
+	}
+
+	/* In selection mode the check circle sits on the corner of the inner
+	   (selected) photo area — the same spot whether this tile is selected
+	   or showing an unfilled circle. */
+	.tile-frame.selection-active .selection-control {
+		top: 0;
+		left: 0;
+	}
+
+	/* Keep the Open icon inside the photo area, clear of the selected mat. */
+	.tile-frame.selected .selection-open {
+		right: 12px;
+		bottom: 12px;
 	}
 
 	.selection-open {
