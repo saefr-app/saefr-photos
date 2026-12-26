@@ -99,16 +99,17 @@ describe('SelectionCheckbox state affordances', () => {
 		expect(button.querySelector('.check-path')).not.toBeNull();
 	});
 
-	it('indeterminate heading shows a dash with the primary fill and mixed ARIA', () => {
+	it('indeterminate heading shows the normal tick disc (not blue, no dash)', () => {
 		const button = render({ label: 'Select all', tone: 'heading', indeterminate: true });
 
 		expect(button.dataset.state).toBe('indeterminate');
 		expect(button.getAttribute('aria-checked')).toBe('mixed');
-		expect(button.querySelector('.check-dash')).not.toBeNull();
-		expect(button.querySelector('.check-path')).toBeNull();
-		for (const cls of ['border-primary', 'bg-primary', 'text-primary-foreground']) {
+		expect(button.querySelector('.check-path')).not.toBeNull();
+		expect(button.querySelector('.check-dash')).toBeNull();
+		for (const cls of ['border-foreground', 'bg-foreground', 'text-background']) {
 			expect(button.classList.contains(cls)).toBe(true);
 		}
+		expect(button.classList.contains('bg-primary')).toBe(false);
 	});
 
 	it('unchecked heading is a filled disc with a background-colored tick cutout', () => {

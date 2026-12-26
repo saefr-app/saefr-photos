@@ -549,7 +549,8 @@
 				<SelectionCheckbox
 					tone="heading"
 					size="md"
-					checked={pinnedState !== 'none'}
+					checked={pinnedAll}
+					indeterminate={pinnedState === 'some'}
 					label={pinnedAll
 						? `Deselect all in ${pinnedGroup.label}`
 						: `Select all in ${pinnedGroup.label}`}
@@ -653,7 +654,8 @@
 							<SelectionCheckbox
 								tone="heading"
 								size="md"
-								checked={groupState !== 'none'}
+								checked={groupState === 'all'}
+								indeterminate={groupState === 'some'}
 								label={groupState === 'all'
 									? `Deselect all in ${group.label}`
 									: `Select all in ${group.label}`}

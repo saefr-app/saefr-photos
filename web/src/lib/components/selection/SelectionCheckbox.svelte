@@ -26,6 +26,12 @@
 	const isActive = $derived(checked || indeterminate);
 
 	const stateClasses = $derived.by(() => {
+		// Partially selected heading: same normal disc/tick as unchecked
+		// (only a fully selected group turns blue).
+		if (tone === 'heading' && indeterminate && !checked) {
+			return 'border-foreground bg-foreground text-background';
+		}
+
 		if (isActive) {
 			// Active checks (tile and date/group heading alike) are primary
 			// blue discs with a white tick/dash — Google Photos' selected
@@ -112,7 +118,7 @@
 			aria-hidden="true"
 			focusable="false"
 		>
-			{#if indeterminate}
+			{#if indeterminate && tone !== 'heading'}
 				<line class="check-mark check-dash" x1="6" y1="12" x2="18" y2="12" />
 			{:else}
 				<path class="check-mark check-path" d="M5 12.5l4.2 4.2L19 7" />
