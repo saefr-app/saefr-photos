@@ -208,12 +208,14 @@
 			border-radius 180ms var(--ease-out);
 	}
 
-	/* Uniform fixed-width inset for the selected mat: 6px on every side,
-	   regardless of the tile's size or orientation (unlike a scale). */
+	/* Uniform fixed-width inset for the selected mat: 12px on every side,
+	   regardless of the tile's size or orientation (unlike a scale). The
+	   22px check circle anchored at the frame corner (0,0) then sits
+	   centered on the inner photo corner, like Google Photos. */
 	.tile-frame.selected .tile {
-		width: calc(100% - 12px);
-		height: calc(100% - 12px);
-		margin: 6px;
+		width: calc(100% - 24px);
+		height: calc(100% - 24px);
+		margin: 12px;
 		border-radius: var(--r-sm);
 	}
 
@@ -232,15 +234,11 @@
 		opacity: 1;
 	}
 
-	/* In selection mode unselected photos keep the full hover top scrim so
-	   their hollow check circles stay legible; selected ones use a softer
-	   persistent scrim (their filled check needs less help). */
-	.tile-frame.selection-active:not(.selected) .tile::after {
+	/* In selection mode the full hover top scrim stays present on every
+	   tile — selected (with border) and unselected alike — so the check
+	   circles at the top corner stay legible on bright photos. */
+	.tile-frame.selection-active .tile::after {
 		opacity: 1;
-	}
-
-	.tile-frame.selected .tile::after {
-		opacity: 0.6;
 	}
 
 	.tile-frame.selection-active:hover .tile::after,
@@ -289,10 +287,11 @@
 		left: 0;
 	}
 
-	/* Keep the Open icon inside the photo area, clear of the selected mat. */
+	/* Keep the Open icon inside the photo area, clear of the selected mat
+	   (12px inset + 6px margin from the frame edge). */
 	.tile-frame.selected .selection-open {
-		right: 12px;
-		bottom: 12px;
+		right: 18px;
+		bottom: 18px;
 	}
 
 	.selection-open {
