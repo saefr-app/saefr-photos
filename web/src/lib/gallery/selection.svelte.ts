@@ -10,6 +10,11 @@ export interface AssetSelection {
 	has(id: string): boolean;
 	/** True when the list is non-empty and every supplied ID is selected. */
 	hasAll(ids: readonly string[]): boolean;
+	/**
+	 * Tri-state summary of a group: `'none'` when empty or nothing in it is
+	 * selected, `'all'` when every ID is selected, `'some'` otherwise.
+	 */
+	groupState(ids: readonly string[]): 'none' | 'some' | 'all';
 	/** Toggle one tile; Shift extends from the last anchor over `order`. */
 	toggle(id: string, shiftKey: boolean, order: readonly string[]): void;
 	/** Select a whole group, or deselect it when every ID is already selected. */
@@ -44,23 +49,31 @@ export function createAssetSelection(): AssetSelection {
 			for (const id of ids) if (!selected.has(id)) return false;
 			return true;
 		},
+		groupState(ids: readonly string[]): 'none' | 'some' | 'all' {
+			if (ids.length === 0) return 'none';
+			let matches = 0;
+			for (const id of ids) if (selected.has(id)) matches += 1;
+			if (matches === 0) return 'none';
+			return matches === ids.length ? 'all' : 'some';
+		},
 		toggleGroup(ids: readonly string[]): void {
-			if (ids.length === 0) return;
+			const unique = [...new Set(ids)];
+			if (unique.length === 0) return;
 			const next = new Set(selected);
-			const all = ids.every((id) => next.has(id));
-			for (const id of ids) {
+			const all = unique.every((id) => next.has(id));
+			for (const id of unique) {
 				if (all) next.delete(id);
 				else next.add(id);
 			}
 			commit(next);
 			if (next.size === 0) anchorId = null;
 			else if (anchorId === null || !next.has(anchorId))
-				anchorId = ids.find((id) => next.has(id)) ?? null;
+				anchorId = unique.find((id) => next.has(id)) ?? null;
 		},
 		toggle(id: string, shiftKey: boolean, order: readonly string[]): void {
 			const next = new Set(selected);
 
-			if (shiftKey && anchorId && anchorId !== id) {
+			if (shiftKey && anchorId !== null && anchorId !== id) {
 				const anchorIndex = order.indexOf(anchorId);
 				const targetIndex = order.indexOf(id);
 				if (anchorIndex >= 0 && targetIndex >= 0) {
@@ -72,6 +85,9 @@ export function createAssetSelection(): AssetSelection {
 					commit(next);
 					return;
 				}
+				// The anchor is no longer part of the current order (for example
+				// after a refresh replaced the list): fall back to a single toggle
+				// and re-anchor on the clicked tile.
 			}
 
 			if (next.has(id)) next.delete(id);
@@ -89,7 +105,7 @@ export function createAssetSelection(): AssetSelection {
 			const next = new Set([...selected].filter((id) => keep.has(id)));
 			if (next.size === selected.size) return;
 			commit(next);
-			if (anchorId !== null && !keep.has(anchorId)) anchorId = null;
+			if (anchorId !== null && !next.has(anchorId)) anchorId = null;
 		},
 		clear(): void {
 			if (selected.size === 0) return;
@@ -98,3 +114,15 @@ export function createAssetSelection(): AssetSelection {
 		}
 	};
 }
+
+/**
+ * Photos grid selection lives at module scope so it survives the
+ * `/photos` <-> `/photos/[id]` viewer round-trip: opening a photo
+ * unmounts the grid page while the viewer route is active, and a
+ * page-local instance would silently drop the user's selection.
+ * The photos page clears this on every fresh (non-viewer-return)
+ * mount, so it can never leak into a later visit or collection.
+ * Trash keeps its own page-local instance because its viewer is an
+ * in-page overlay that never unmounts the grid.
+ */
+export const photosSelection = createAssetSelection();

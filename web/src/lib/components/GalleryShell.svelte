@@ -36,6 +36,8 @@
 		onscroll?: (mainEl: HTMLElement) => void;
 		pageActions?: Snippet;
 		overlay?: Snippet;
+		stripTitlePrefix?: Snippet;
+		selectionBar?: Snippet;
 		children: Snippet;
 	};
 
@@ -61,6 +63,8 @@
 		onscroll,
 		pageActions,
 		overlay,
+		stripTitlePrefix,
+		selectionBar,
 		children
 	}: ShellProps = $props();
 
@@ -339,11 +343,13 @@
 	>
 		<header
 			class={cn(
-				'panel-strip sticky top-0 z-20 flex h-[42px] shrink-0 items-center justify-between gap-3 pr-4 pl-6',
-				displayStripTitle ? 'bg-background' : 'pointer-events-none bg-transparent'
+				'panel-strip sticky top-0 z-30 flex h-[42px] shrink-0 items-center justify-between gap-3 pr-4 pl-6',
+				displayStripTitle
+					? 'bg-background'
+					: 'pointer-events-none bg-transparent'
 			)}
 		>
-			<div class="flex min-w-0 items-center gap-2">
+			<div class="strip-title-group flex min-w-0 items-center gap-2">
 				<Sidebar.Trigger
 					class="pointer-events-auto size-7 shrink-0 rounded-[7px] text-muted-foreground hover:bg-accent hover:text-foreground lg:hidden"
 					aria-label="Open navigation"
@@ -355,11 +361,21 @@
 						{demoPillLabel}
 					</span>
 				{/if}
-				<span class="strip-title min-w-0 truncate text-[15px] font-medium text-foreground">
-					{displayStripTitle}
-				</span>
+				{#if stripTitlePrefix && displayStripTitle}
+					<div class="pointer-events-auto flex min-w-0 items-center">
+						{@render stripTitlePrefix()}
+					</div>
+				{:else}
+					<span class="strip-title min-w-0 truncate text-[15px] font-medium text-foreground">
+						{displayStripTitle}
+					</span>
+				{/if}
 			</div>
-			{#if showLayoutToggle}
+			{#if selectionBar}
+				<div class="strip-actions pointer-events-auto relative flex shrink-0 items-center gap-1.5">
+					{@render selectionBar()}
+				</div>
+			{:else if showLayoutToggle}
 				<div class="strip-actions pointer-events-auto relative flex shrink-0 items-center gap-1.5">
 					<ViewOptionsMenu {showGroupBy} />
 				</div>
