@@ -120,9 +120,9 @@ describe('SelectionCheckbox state affordances', () => {
 			'border-neutral-700',
 			'bg-neutral-700',
 			'text-white',
-			'dark:border-neutral-400',
-			'dark:bg-neutral-400',
-			'dark:text-neutral-900'
+			'dark:border-neutral-600',
+			'dark:bg-neutral-600',
+			'dark:text-white'
 		]) {
 			expect(button.classList.contains(cls)).toBe(true);
 		}

@@ -764,6 +764,9 @@
 		opacity: 0;
 		pointer-events: none;
 		transform: translateY(-50%);
+		/* Fade in sync with the title slide (same duration/easing below),
+		   so the tick is fully appeared exactly as the text shift ends. */
+		transition: opacity 180ms var(--ease-out);
 	}
 
 	.group-header:hover .group-check,
@@ -776,7 +779,14 @@
 		transform: translateY(-50%);
 	}
 
-	/* The title shift is instant too: selection affordances just appear. */
+	/* When the heading tick appears, the date title slides right to make
+	   room for it (and slides back when the tick hides) — like Google
+	   Photos. The tick itself still appears instantly; only the title
+	   text animates. */
+	.group-header h2,
+	.strip-group-header .strip-title {
+		transition: transform 180ms var(--ease-out);
+	}
 
 	.group-header:hover h2,
 	.group-header:has(:focus-visible) h2,
