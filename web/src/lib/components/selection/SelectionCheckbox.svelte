@@ -27,11 +27,9 @@
 
 	const stateClasses = $derived.by(() => {
 		if (isActive) {
-			if (tone === 'heading') {
-				// Date/group headings use a filled foreground disc with an inverted
-				// tick, so the active mark inverts correctly in both themes.
-				return 'border-foreground bg-foreground text-background';
-			}
+			// Active checks (tile and date/group heading alike) are primary
+			// blue discs with a white tick/dash — Google Photos' selected
+			// state in both themes.
 			if (tone === 'overlay') {
 				return 'border-primary bg-primary text-primary-foreground';
 			}
@@ -60,12 +58,11 @@
 		}
 
 		if (tone === 'heading') {
-			// Unchecked date/group heading: an empty hollow ring with no visible
-			// tick until the check itself is hovered (then a faint preview).
-			return [
-				'border-muted-foreground/50 bg-transparent text-transparent',
-				'hover:border-foreground hover:text-foreground/45'
-			].join(' ');
+			// Unchecked date/group heading: a black filled disc with a white
+			// tick. The heading row's hover/focus reveal (page CSS) controls
+			// visibility — the disc is already filled the moment it appears,
+			// matching Google Photos, distinct from the blue selected state.
+			return 'border-foreground bg-foreground text-background';
 		}
 
 		// Neutral surfaces keep the calm passive ring.

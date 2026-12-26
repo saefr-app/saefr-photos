@@ -87,47 +87,40 @@ describe('SelectionCheckbox state affordances', () => {
 		expect(button.classList.contains('text-primary-foreground')).toBe(true);
 	});
 
-	it('checked heading uses inverted foreground/background tokens', () => {
+	it('checked heading uses the primary blue fill like selected tiles', () => {
 		const button = render({ label: 'Deselect all', tone: 'heading', checked: true });
 
 		expect(button.dataset.state).toBe('checked');
 		expect(button.getAttribute('aria-checked')).toBe('true');
-		for (const cls of ['border-foreground', 'bg-foreground', 'text-background']) {
+		for (const cls of ['border-primary', 'bg-primary', 'text-primary-foreground']) {
 			expect(button.classList.contains(cls)).toBe(true);
 		}
-		expect(button.classList.contains('bg-primary')).toBe(false);
-		expect(button.classList.contains('text-primary-foreground')).toBe(false);
+		expect(button.classList.contains('bg-foreground')).toBe(false);
 		expect(button.querySelector('.check-path')).not.toBeNull();
 	});
 
-	it('indeterminate heading shows a dash with the same inverted fill and mixed ARIA', () => {
+	it('indeterminate heading shows a dash with the primary fill and mixed ARIA', () => {
 		const button = render({ label: 'Select all', tone: 'heading', indeterminate: true });
 
 		expect(button.dataset.state).toBe('indeterminate');
 		expect(button.getAttribute('aria-checked')).toBe('mixed');
 		expect(button.querySelector('.check-dash')).not.toBeNull();
 		expect(button.querySelector('.check-path')).toBeNull();
-		for (const cls of ['border-foreground', 'bg-foreground', 'text-background']) {
+		for (const cls of ['border-primary', 'bg-primary', 'text-primary-foreground']) {
 			expect(button.classList.contains(cls)).toBe(true);
 		}
-		expect(button.classList.contains('bg-primary')).toBe(false);
 	});
 
-	it('unchecked heading is an empty hollow ring with no resting tick', () => {
+	it('unchecked heading is a black filled disc revealed by heading hover', () => {
 		const button = render({ label: 'Select all', tone: 'heading' });
 
 		expect(button.dataset.state).toBe('unchecked');
 		expect(button.getAttribute('aria-checked')).toBe('false');
-		for (const cls of [
-			'border-muted-foreground/50',
-			'bg-transparent',
-			'text-transparent',
-			'hover:border-foreground',
-			'hover:text-foreground/45'
-		]) {
+		for (const cls of ['border-foreground', 'bg-foreground', 'text-background']) {
 			expect(button.classList.contains(cls)).toBe(true);
 		}
-		expect(button.classList.contains('bg-background/80')).toBe(false);
-		expect(button.classList.contains('text-muted-foreground')).toBe(false);
+		expect(button.classList.contains('bg-transparent')).toBe(false);
+		expect(button.classList.contains('bg-primary')).toBe(false);
+		expect(button.querySelector('.check-path')).not.toBeNull();
 	});
 });

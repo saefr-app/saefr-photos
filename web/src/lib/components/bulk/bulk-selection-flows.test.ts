@@ -226,8 +226,8 @@ describe('Photos bulk selection, confirmation modal, and undo flow', () => {
 		)!;
 		expect(partialHeadingCheck.dataset.state).toBe('indeterminate');
 		expect(partialHeadingCheck.getAttribute('aria-checked')).toBe('mixed');
-		expect(partialHeadingCheck.classList.contains('bg-foreground')).toBe(true);
-		expect(partialHeadingCheck.classList.contains('text-background')).toBe(true);
+		expect(partialHeadingCheck.classList.contains('bg-primary')).toBe(true);
+		expect(partialHeadingCheck.classList.contains('text-primary-foreground')).toBe(true);
 
 		// Selection-mode Open buttons are clean glyphs with no black disc.
 		const openButtons = Array.from(
@@ -255,8 +255,8 @@ describe('Photos bulk selection, confirmation modal, and undo flow', () => {
 		)!;
 		expect(allHeadingCheck.dataset.state).toBe('checked');
 		expect(allHeadingCheck.getAttribute('aria-checked')).toBe('true');
-		expect(allHeadingCheck.classList.contains('bg-foreground')).toBe(true);
-		expect(allHeadingCheck.classList.contains('bg-primary')).toBe(false);
+		expect(allHeadingCheck.classList.contains('bg-primary')).toBe(true);
+		expect(allHeadingCheck.classList.contains('bg-foreground')).toBe(false);
 
 		// Clear selection via button
 		document.querySelector<HTMLButtonElement>('button[aria-label="Clear selection"]')!.click();
