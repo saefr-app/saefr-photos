@@ -181,6 +181,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
+		z-index: 1;
 		background: var(--tile-top-scrim);
 		opacity: 0;
 		pointer-events: none;
@@ -206,19 +207,9 @@
 		opacity: 1;
 	}
 
-	img {
-		filter: saturate(0.72);
-		transition: filter var(--duration-fast) var(--ease-out);
-	}
-
-	.tile-frame:hover img,
-	.tile-frame:has(:focus-visible) img {
-		filter: saturate(0.9);
-	}
-
-	.tile-frame.selected img {
-		filter: saturate(0.95);
-	}
+	/* No img filter: Photos tiles render thumbnails unfiltered, and a
+	   filter here would create a stacking context that buries the
+	   bottom scrim (::before) under the image. */
 
 	/* Bottom scrim in selection mode: the normal full-width bottom strip
 	   overlay, with the bottom-right corner darkened a bit more (radial
@@ -227,6 +218,7 @@
 		content: '';
 		position: absolute;
 		inset: 0;
+		z-index: 1;
 		background:
 			radial-gradient(
 				ellipse 150px 110px at bottom right,
@@ -281,7 +273,6 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		img,
 		.tile,
 		.tile::after,
 		.tile::before,
