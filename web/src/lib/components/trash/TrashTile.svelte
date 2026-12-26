@@ -144,6 +144,12 @@
 			oklch(0 0 0 / 0.16) 36px,
 			transparent 72px
 		);
+		--tile-bottom-scrim: linear-gradient(
+			to top,
+			oklch(0 0 0 / 0.45) 0%,
+			oklch(0 0 0 / 0.16) 36px,
+			transparent 72px
+		);
 	}
 
 	.tile-frame.selected {
@@ -214,6 +220,30 @@
 		filter: saturate(0.95);
 	}
 
+	/* Bottom scrim in selection mode: the normal full-width bottom strip
+	   overlay, with the bottom-right corner darkened a bit more (radial
+	   layer) so the Open icon there stays clearly visible. */
+	.tile::before {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background:
+			radial-gradient(
+				ellipse 150px 110px at bottom right,
+				oklch(0 0 0 / 0.35) 0%,
+				transparent 70%
+			),
+			var(--tile-bottom-scrim);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity var(--duration-fast) var(--ease-out);
+	}
+
+	.tile-frame.selection-active:hover .tile::before,
+	.tile-frame.selection-active:has(:focus-visible) .tile::before {
+		opacity: 1;
+	}
+
 	/* Selection affordances appear instantly: no fade/scale/pop motion. */
 	.selection-control {
 		opacity: 0;
@@ -244,23 +274,6 @@
 		pointer-events: none;
 	}
 
-	/* Localized shade directly behind the Open glyph only (no full-width
-	   bottom overlay): a soft radial dark disc keeps the white icon
-	   legible on bright photos without darkening the whole strip. */
-	.selection-open::before {
-		content: '';
-		position: absolute;
-		inset: -9px;
-		border-radius: 9999px;
-		background: radial-gradient(
-			circle,
-			oklch(0 0 0 / 0.5) 0%,
-			oklch(0 0 0 / 0.28) 55%,
-			transparent 75%
-		);
-		pointer-events: none;
-	}
-
 	.tile-frame:hover .selection-open,
 	.tile-frame:has(:focus-visible) .selection-open {
 		opacity: 1;
@@ -271,6 +284,7 @@
 		img,
 		.tile,
 		.tile::after,
+		.tile::before,
 		.selection-control,
 		.selection-open {
 			transition: none;
