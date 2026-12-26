@@ -549,8 +549,7 @@
 				<SelectionCheckbox
 					tone="heading"
 					size="md"
-					checked={pinnedAll}
-					indeterminate={pinnedState === 'some'}
+					checked={pinnedState !== 'none'}
 					label={pinnedAll
 						? `Deselect all in ${pinnedGroup.label}`
 						: `Select all in ${pinnedGroup.label}`}
@@ -654,8 +653,7 @@
 							<SelectionCheckbox
 								tone="heading"
 								size="md"
-								checked={groupState === 'all'}
-								indeterminate={groupState === 'some'}
+								checked={groupState !== 'none'}
 								label={groupState === 'all'
 									? `Deselect all in ${group.label}`
 									: `Select all in ${group.label}`}
@@ -770,6 +768,7 @@
 
 	.group-header:hover .group-check,
 	.group-header:has(:focus-visible) .group-check,
+	.photo-group:hover .group-check,
 	.group-header.all-selected .group-check,
 	.group-header.some-selected .group-check {
 		opacity: 1;
@@ -781,6 +780,7 @@
 
 	.group-header:hover h2,
 	.group-header:has(:focus-visible) h2,
+	.photo-group:hover h2,
 	.group-header.all-selected h2,
 	.group-header.some-selected h2,
 	.strip-group-header:hover .strip-title,

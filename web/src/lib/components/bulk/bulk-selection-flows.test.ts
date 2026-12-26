@@ -224,8 +224,10 @@ describe('Photos bulk selection, confirmation modal, and undo flow', () => {
 		const partialHeadingCheck = partialHeader.querySelector<HTMLButtonElement>(
 			'[data-selection-checkbox]'
 		)!;
-		expect(partialHeadingCheck.dataset.state).toBe('indeterminate');
-		expect(partialHeadingCheck.getAttribute('aria-checked')).toBe('mixed');
+		expect(partialHeadingCheck.dataset.state).toBe('checked');
+		expect(partialHeadingCheck.getAttribute('aria-checked')).toBe('true');
+		expect(partialHeadingCheck.querySelector('.check-path')).not.toBeNull();
+		expect(partialHeadingCheck.querySelector('.check-dash')).toBeNull();
 		expect(partialHeadingCheck.classList.contains('bg-primary')).toBe(true);
 		expect(partialHeadingCheck.classList.contains('text-primary-foreground')).toBe(true);
 
