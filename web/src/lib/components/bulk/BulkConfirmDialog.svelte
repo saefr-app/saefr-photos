@@ -2,6 +2,7 @@
 	import IconAlertTriangleFilled from '@tabler/icons-svelte/icons/alert-triangle-filled';
 	import IconLoader from '@tabler/icons-svelte/icons/loader';
 	import IconTrash from '@tabler/icons-svelte/icons/trash';
+	import IconTrashX from '@tabler/icons-svelte/icons/trash-x';
 	import { onMount, tick } from 'svelte';
 	import * as AlertDialog from '#lib/components/ui/alert-dialog';
 	import { Button } from '#lib/components/ui/button';
@@ -116,12 +117,21 @@
 		<!-- Hero Dustbin + subtle ground shadow ellipse + bottom-right red alert badge -->
 		<div class="hero-stage relative mb-5 flex flex-col items-center select-none" aria-hidden="true">
 			<div class="relative grid size-[76px] place-items-center">
-				<IconTrash
-					size={56}
-					stroke={1.35}
-					class="hero-bin text-foreground/90"
-					aria-hidden="true"
-				/>
+				{#if isTrash}
+					<IconTrash
+						size={56}
+						stroke={1.35}
+						class="hero-bin text-foreground/90"
+						aria-hidden="true"
+					/>
+				{:else}
+					<IconTrashX
+						size={56}
+						stroke={1.35}
+						class="hero-bin text-foreground/90"
+						aria-hidden="true"
+					/>
+				{/if}
 				<span
 					class="alert-badge absolute right-1 bottom-1.5 grid size-[26px] place-items-center rounded-full bg-background ring-2 ring-background dark:bg-card dark:ring-card"
 				>
