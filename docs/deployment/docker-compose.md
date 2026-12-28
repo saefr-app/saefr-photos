@@ -212,7 +212,13 @@ re-establishment, see [storage operations](../storage-operations.md).
 
 - `server`, `worker`, `setup`, and `migrate` run unprivileged as
   `SAEFR_UID:SAEFR_GID` with `cap_drop: [ALL]`, `no-new-privileges:true`, a
-  read-only root filesystem, and a `/tmp` tmpfs.
+  read-only root filesystem, and a `/tmp` tmpfs. The one exception is the
+  short-lived `config-init` service, which runs as root with
+  `cap_drop: [ALL]` plus `CHOWN` and `DAC_OVERRIDE` (without the latter it
+  cannot even enter the `0700` `/config` folder owned by another UID),
+  solely to hand `/config` to `SAEFR_UID:SAEFR_GID` before the other
+  services start; it publishes no ports and exits immediately. No
+  capability is added to any long-running service.
 - `server:3000`, `database:5432`, and `redis:6379` are never published on
   the host; only Caddy publishes ports. It terminates TLS and proxies
   `/api/*` and `/health*` to the API.
@@ -233,18 +239,15 @@ the host folder to match, for example
 `SAEFR_UID:SAEFR_GID`. On Fedora/RHEL also set
 `SAEFR_STORAGE_MOUNT_OPTS=rw,Z` so SELinux relabels the bind mount.
 
-**Custom `SAEFR_UID`/`SAEFR_GID`** — the named `config` volume is
-initialized for `1000:1000`. If you run with another UID/GID, pre-create and
-chown it once:
-
-```sh
-docker volume create saefr-photos_config
-docker run --rm -v saefr-photos_config:/config alpine \
-  sh -c 'chown -R 1001:1001 /config && chmod 700 /config'
-```
-
-(replace `1001:1001` with your `SAEFR_UID:SAEFR_GID`). Automating this is
-tracked in the post-alpha backlog.
+**Custom `SAEFR_UID`/`SAEFR_GID`** — nothing extra to do. A fresh `config`
+volume starts out owned by `1000:1000`, so the stack includes a short-lived
+`config-init` service that runs before `setup`, `server`, and `worker`,
+hands `/config` to your `SAEFR_UID:SAEFR_GID`, and exits. It is the only
+service allowed to run as root, and only to `chown` — the long-running
+services stay non-root with `cap_drop: [ALL]`. `config-init` is idempotent:
+on later starts, when `/config` already has the right owner, it changes
+nothing. (The storage *directory* on the host is separate: Step 1 ownership
+of `SAEFR_STORAGE_ROOT` is still yours to set.)
 
 **Address already in use** — change `SAEFR_HTTP_PORT` / `SAEFR_HTTPS_PORT`
 and update `APP_ORIGIN` to match the new HTTPS port exactly.

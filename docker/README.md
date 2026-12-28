@@ -12,6 +12,8 @@ Supporting files for the self-host Compose stack.
 | `saefr-worker-entrypoint.sh`| Metadata worker entrypoint; same storage binding loading.                  |
 | `saefr-setup.sh`            | Interactive first-run setup: migrations, storage binding, admin user.     |
 | `saefr-migrate.sh`          | Non-interactive, idempotent migration runner used by the `migrate` service for upgrades. |
+| `saefr-config-init.sh`      | One-shot `config-init` service: hands the fresh `config` volume to `SAEFR_UID:SAEFR_GID` before `setup`/`server`/`worker` start, so a custom UID/GID needs no manual volume chown. |
+| `config-init-smoke.sh`      | Smoke test for `saefr-config-init.sh` against fresh throwaway volumes (non-default and default UID/GID). |
 
 Download `compose.yml` and `.env.example` into an empty directory (saved as
 `docker-compose.yml` and `.env`), fill in the placeholders, then run setup

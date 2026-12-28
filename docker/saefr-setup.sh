@@ -51,8 +51,12 @@ if ! chmod 700 "$STORAGE_ROOT/originals" "$STORAGE_ROOT/thumbnails" 2>/dev/null;
 fi
 
 if [ ! -w /config ]; then
+  # Normally unreachable: the config-init service runs before setup and
+  # chowns a fresh volume to SAEFR_UID:SAEFR_GID. This guards against a
+  # setup container started on its own (without its Compose dependencies).
   echo "/config is not writable by UID $(id -u)." >&2
-  echo "Remove a stale 'config' volume created by a different UID, or run with the matching SAEFR_UID/SAEFR_GID." >&2
+  echo "Start setup through Compose (docker compose run --rm setup) so the" >&2
+  echo "config-init service can set /config ownership to SAEFR_UID:SAEFR_GID first." >&2
   exit 1
 fi
 
