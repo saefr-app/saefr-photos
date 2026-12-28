@@ -1,7 +1,7 @@
 # Saefr Photos — local build override for docker/compose.yml.
 #
 # The base file pulls prebuilt GHCR images. Layer this override on top to
-# build the application images from source instead:
+# build the application images from source instead (config-init included):
 #
 #   docker compose -f docker/compose.yml -f docker/compose.build.yml --env-file docker/.env build
 #   docker compose -f docker/compose.yml -f docker/compose.build.yml --env-file docker/.env run --rm setup
@@ -11,6 +11,11 @@
 
 services:
   server:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+
+  config-init:
     build:
       context: ..
       dockerfile: server/Dockerfile

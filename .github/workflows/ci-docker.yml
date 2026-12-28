@@ -34,7 +34,7 @@ jobs:
         run: sh -n docker/*.sh
       - name: Verify shell scripts are executable
         run: |
-          for script in docker/saefr-entrypoint.sh docker/saefr-worker-entrypoint.sh docker/saefr-setup.sh docker/saefr-migrate.sh; do
+          for script in docker/saefr-entrypoint.sh docker/saefr-worker-entrypoint.sh docker/saefr-setup.sh docker/saefr-migrate.sh docker/saefr-config-init.sh docker/config-init-smoke.sh; do
             if [ ! -x "$script" ]; then
               echo "::error::$script is not executable"
               exit 1
@@ -61,6 +61,8 @@ jobs:
           tags: saefr-photos-server:ci
           cache-from: type=gha,scope=server
           cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=server' || '' }}
+      - name: Smoke-test config volume ownership for a custom UID/GID (#52)
+        run: sh docker/config-init-smoke.sh
 
   build-web-image:
     runs-on: ubuntu-latest

@@ -42,7 +42,8 @@ COPY docker/saefr-entrypoint.sh /usr/local/bin/saefr-entrypoint.sh
 COPY docker/saefr-worker-entrypoint.sh /usr/local/bin/saefr-worker-entrypoint.sh
 COPY docker/saefr-setup.sh /usr/local/bin/saefr-setup.sh
 COPY docker/saefr-migrate.sh /usr/local/bin/saefr-migrate.sh
-RUN chmod 0755 /usr/local/bin/saefr-entrypoint.sh /usr/local/bin/saefr-worker-entrypoint.sh /usr/local/bin/saefr-setup.sh /usr/local/bin/saefr-migrate.sh
+COPY docker/saefr-config-init.sh /usr/local/bin/saefr-config-init.sh
+RUN chmod 0755 /usr/local/bin/saefr-entrypoint.sh /usr/local/bin/saefr-worker-entrypoint.sh /usr/local/bin/saefr-setup.sh /usr/local/bin/saefr-migrate.sh /usr/local/bin/saefr-config-init.sh
 
 USER node
 

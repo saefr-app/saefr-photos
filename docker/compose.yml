@@ -61,6 +61,33 @@ services:
       retries: 10
       start_period: 10s
 
+  # One-shot: hands the fresh `config` volume (image-layer 1000:1000) to the
+  # configured SAEFR_UID:SAEFR_GID, then exits. server/worker/setup wait for
+  # it via service_completed_successfully. This is the only service allowed
+  # to run as root, and CHOWN + DAC_OVERRIDE (needed to enter the 0700
+  # folder at all) are the only capabilities added anywhere; the
+  # long-running services keep cap_drop: [ALL] and stay non-root.
+  config-init:
+    image: ghcr.io/saefr-app/saefr-photos-server:${SAEFR_VERSION:-v0.1.0-alpha}
+    restart: "no"
+    entrypoint: ["/usr/bin/tini", "--", "/usr/local/bin/saefr-config-init.sh"]
+    user: "0:0"
+    environment:
+      SAEFR_UID: ${SAEFR_UID:-1000}
+      SAEFR_GID: ${SAEFR_GID:-1000}
+    volumes:
+      - config:/config
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    networks:
+      - internal
+
   server:
     image: ghcr.io/saefr-app/saefr-photos-server:${SAEFR_VERSION:-v0.1.0-alpha}
     restart: unless-stopped
@@ -100,6 +127,8 @@ services:
     tmpfs:
       - /tmp
     depends_on:
+      config-init:
+        condition: service_completed_successfully
       database:
         condition: service_healthy
       redis:
@@ -151,6 +180,8 @@ services:
     tmpfs:
       - /tmp
     depends_on:
+      config-init:
+        condition: service_completed_successfully
       database:
         condition: service_healthy
       redis:
@@ -219,6 +250,8 @@ services:
     tmpfs:
       - /tmp
     depends_on:
+      config-init:
+        condition: service_completed_successfully
       database:
         condition: service_healthy
 
