@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+# Distinguish fixture provisioning failures (exit 2, product tests never ran)
+# from product/certification failures in CI annotations (#48).
+PHASE=provisioning
+trap 'code=$?; if [[ "${PHASE}" == provisioning ]]; then echo "::error title=Native ext4 fixture provisioning failed::exit ${code} - image/mount setup failed; product tests did not run."; else echo "::error title=Native ext4 certification failed::exit ${code} - product/certification checks failed."; fi' ERR
+
 # This script may format only its own fresh image files on a GitHub-hosted VM.
 if [[ "${GITHUB_ACTIONS:-}" != true ||
       "${EXPECTED_RUNNER_ENVIRONMENT:-}" != github-hosted ||
@@ -65,6 +70,8 @@ findmnt -n -o FSTYPE,OPTIONS --target "${second_mount}"
 [[ "$(findmnt -n -o FSTYPE --target "${second_mount}")" == ext4 ]] || exit 2
 [[ "$(findmnt -n -o FSTYPE --target /dev/shm)" == tmpfs ]] || exit 2
 
+echo 'Fixture provisioning complete; starting product certification checks.'
+PHASE=certification
 SAEFR_NATIVE_FIRST="${first_mount}" SAEFR_NATIVE_SECOND="${second_mount}" \
   SAEFR_NATIVE_UNSUPPORTED=/dev/shm \
   node test/native-ext4-certification.mjs

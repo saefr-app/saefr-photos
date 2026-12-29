@@ -1,6 +1,10 @@
 name: Native ext4 Storage Certification
 
 on:
+  push:
+    branches: [main, integration]
+  pull_request:
+    branches: [main, integration]
   workflow_dispatch:
 
 permissions:
@@ -8,11 +12,10 @@ permissions:
 
 concurrency:
   group: native-ext4-storage-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   native-ext4:
-    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
