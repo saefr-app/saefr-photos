@@ -97,6 +97,7 @@ describe('actual BullMQ initialization and WorkerRuntime shutdown barriers', () 
       'worker.module.js',
       'maintenance-composition.js',
       'metadata-composition.js',
+      'trash-expiry-composition.js',
     ])
       await symlink(join(dist, name), join(mutant, 'worker', name));
     await symlink(
@@ -109,6 +110,14 @@ describe('actual BullMQ initialization and WorkerRuntime shutdown barriers', () 
       join(mutant, 'metadata'),
       'dir',
     );
+    // trash-expiry-composition transitively imports these compiled modules;
+    // without them the mutant main exits on a missing module before init.
+    for (const name of ['trash', 'assets', 'database', 'storage'])
+      await symlink(
+        join(process.cwd(), 'dist', name),
+        join(mutant, name),
+        'dir',
+      );
     await symlink(
       join(process.cwd(), 'node_modules'),
       join(mutant, 'node_modules'),
