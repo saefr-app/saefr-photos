@@ -113,6 +113,8 @@ services:
       SAEFR_REDIS_PREFIX: "saefr:alpha"
       # Redis and PostgreSQL are reachable only on the internal network.
       SAEFR_REDIS_INTERNAL_PLAINTEXT: "true"
+      # Deployment-wide default for automatic Trash deletion; 0 disables it.
+      SAEFR_TRASH_RETENTION_DAYS: ${SAEFR_TRASH_RETENTION_DAYS:-30}
     volumes:
       - "${SAEFR_STORAGE_ROOT:?set SAEFR_STORAGE_ROOT in docker/.env}:/var/lib/saefr/storage:${SAEFR_STORAGE_MOUNT_OPTS:-rw}"
       - config:/config
@@ -166,9 +168,13 @@ services:
       SAEFR_METADATA_ENABLED: ${SAEFR_METADATA_ENABLED:-true}
       SAEFR_METADATA_CONCURRENCY: "2"
       SAEFR_METADATA_HEARTBEAT_PATH: /tmp/metadata-worker.heartbeat
+      SAEFR_TRASH_EXPIRY_ENABLED: ${SAEFR_TRASH_EXPIRY_ENABLED:-true}
+      SAEFR_TRASH_RETENTION_DAYS: ${SAEFR_TRASH_RETENTION_DAYS:-30}
+      SAEFR_TRASH_EXPIRY_HEARTBEAT_PATH: /tmp/trash-expiry.heartbeat
     volumes:
-      # Originals are read-only in the worker; extraction never mutates media.
-      - "${SAEFR_STORAGE_ROOT:?set SAEFR_STORAGE_ROOT in docker/.env}:/var/lib/saefr/storage:ro"
+      # Metadata extraction reads media; automatic Trash expiry deletes
+      # expired originals and thumbnails through the journal-gated path.
+      - "${SAEFR_STORAGE_ROOT:?set SAEFR_STORAGE_ROOT in docker/.env}:/var/lib/saefr/storage:${SAEFR_STORAGE_MOUNT_OPTS:-rw}"
       - config:/config:ro
     networks:
       - internal
@@ -193,8 +199,10 @@ services:
         - -e
         - >-
           const fs=require('node:fs');
-          try{const s=fs.statSync(process.env.SAEFR_METADATA_HEARTBEAT_PATH);
-          process.exit(Date.now()-s.mtimeMs<60000?0:1)}catch{process.exit(1)}
+          const paths=[];
+          if(process.env.SAEFR_METADATA_ENABLED!=='false')paths.push(process.env.SAEFR_METADATA_HEARTBEAT_PATH);
+          if(process.env.SAEFR_TRASH_EXPIRY_ENABLED!=='false')paths.push(process.env.SAEFR_TRASH_EXPIRY_HEARTBEAT_PATH);
+          try{if(paths.every(p=>{const s=fs.statSync(p);return Date.now()-s.mtimeMs<60000}))process.exit(0);process.exit(1)}catch{process.exit(1)}
       interval: 15s
       timeout: 5s
       retries: 4
