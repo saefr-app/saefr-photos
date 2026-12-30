@@ -6,16 +6,19 @@
 	import SelectionCheckbox from '#lib/components/selection/SelectionCheckbox.svelte';
 	import * as ContextMenu from '#lib/components/ui/context-menu';
 	import { assetTrashThumbnailPath, type TrashPageItem } from '#lib/api';
+	import { trashRetentionDisplay } from '#lib/trash/retention';
 
 	let {
 		item,
 		onopen,
+		retentionDays = 30,
 		selectionActive = false,
 		selected = false,
 		onToggleSelect
 	}: {
 		item: TrashPageItem;
 		onopen: (item: TrashPageItem) => void;
+		retentionDays?: number;
 		selectionActive?: boolean;
 		selected?: boolean;
 		onToggleSelect?: (id: string, shiftKey: boolean) => void;
@@ -24,12 +27,15 @@
 	let failed = $state(false);
 
 	const selectable = $derived(typeof onToggleSelect === 'function');
+	const retention = $derived(
+		trashRetentionDisplay(item.trashed_at, retentionDays)
+	);
 	const tileLabel = $derived(
 		selectionActive
 			? selected
 				? `Deselect ${item.filename}`
 				: `Select ${item.filename}`
-			: `Open ${item.filename}`
+			: `Open ${item.filename}, ${retention.label}`
 	);
 	const checkboxLabel = $derived(
 		selected ? `Deselect ${item.filename}` : `Select ${item.filename}`
@@ -107,6 +113,17 @@
 			</ContextMenu.Item>
 		</ContextMenu.Content>
 	</ContextMenu.Root>
+
+	<span
+		class="trash-retention-badge pointer-events-none absolute bottom-1.5 left-1.5 z-10 rounded bg-black/65 px-1.5 py-0.5 text-[11px] leading-4 font-medium text-white backdrop-blur-sm"
+		data-trash-retention={retention.disabled
+			? 'disabled'
+			: String(retention.remainingDays)}
+		title={retention.detail}
+		aria-hidden="true"
+	>
+		{retention.label}
+	</span>
 
 	{#if selectable}
 		<div class="selection-control absolute top-2.5 left-2.5 z-10">

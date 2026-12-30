@@ -2,11 +2,22 @@ import { request } from './transport';
 import type {
 	LoginResponse,
 	MeResponse,
-	SessionInfo
+	SessionInfo,
+	TrashRetentionSettings
 } from './types';
 
 export function getMe(): Promise<MeResponse> {
 	return request<MeResponse>('/api/v1/me');
+}
+
+/** Set the account Trash retention override; `null` inherits the default. */
+export function updateTrashRetention(
+	trashRetentionDays: number | null
+): Promise<TrashRetentionSettings> {
+	return request<TrashRetentionSettings>('/api/v1/me', {
+		method: 'PATCH',
+		body: { trashRetentionDays }
+	});
 }
 
 export function login(

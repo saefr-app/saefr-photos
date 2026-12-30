@@ -9,13 +9,58 @@
 	import { session } from '#lib/session';
 	import '../settings.css';
 
+	type RetentionMode = 'default' | 'disabled' | 'custom';
+
+	function retentionModeOf(override: number | null): RetentionMode {
+		if (override === null) return 'default';
+		return override === 0 ? 'disabled' : 'custom';
+	}
+
 	let showConfirm = $state(false);
 	let signingOut = $state(false);
 	let error = $state('');
 	let signOutButton = $state<HTMLElement | null>(null);
 
+	const initialOverride = session.user?.trashRetentionOverrideDays ?? null;
+	let retentionMode = $state<RetentionMode>(retentionModeOf(initialOverride));
+	let customDays = $state(
+		initialOverride !== null && initialOverride > 0
+			? String(initialOverride)
+			: '14'
+	);
+	let retentionCustomTouched = $state(false);
+	let retentionBusy = $state(false);
+	let retentionNotice = $state('');
+	let retentionError = $state('');
+
 	const user = $derived(session.user);
 	const roleLabel = $derived(user?.role === 'admin' ? 'Administrator' : 'User');
+	const defaultRetentionDays = $derived(user?.trashRetentionDefaultDays ?? 30);
+	const effectiveRetentionDays = $derived(
+		user?.trashRetentionDays ?? defaultRetentionDays
+	);
+	const retentionSummary = $derived(
+		effectiveRetentionDays === 0
+			? 'Currently, photos in Trash are kept until you delete them permanently.'
+			: `Currently, photos are permanently deleted ${effectiveRetentionDays} ${effectiveRetentionDays === 1 ? 'day' : 'days'} after moving to Trash.`
+	);
+	const customDaysNumber = $derived(Number(customDays));
+	const customDaysValid = $derived(
+		/^[0-9]+$/.test(customDays) &&
+			Number.isInteger(customDaysNumber) &&
+			customDaysNumber >= 1 &&
+			customDaysNumber <= 3650
+	);
+	const customDaysError = $derived(
+		retentionCustomTouched && !customDaysValid
+			? 'Enter a whole number of days between 1 and 3650.'
+			: ''
+	);
+	const canSaveRetention = $derived(
+		user !== null &&
+			!retentionBusy &&
+			(retentionMode !== 'custom' || customDaysValid)
+	);
 	const expiryLabel = $derived.by(() => {
 		if (session.state.status !== 'authenticated') return null;
 		const date = new Date(session.state.session.expiresAt);
@@ -25,6 +70,34 @@
 			timeStyle: 'short'
 		}).format(date);
 	});
+
+	async function saveRetention() {
+		if (!canSaveRetention) return;
+		const value =
+			retentionMode === 'default'
+				? null
+				: retentionMode === 'disabled'
+					? 0
+					: customDaysNumber;
+		retentionBusy = true;
+		retentionNotice = '';
+		retentionError = '';
+		const result = await session.updateTrashRetention(value);
+		retentionBusy = false;
+		if (!result.ok) {
+			retentionError = result.error.message;
+			return;
+		}
+		const savedOverride = result.settings.trashRetentionOverrideDays;
+		retentionMode = retentionModeOf(savedOverride);
+		if (savedOverride !== null && savedOverride > 0)
+			customDays = String(savedOverride);
+		retentionCustomTouched = false;
+		retentionNotice =
+			result.settings.trashRetentionDays === 0
+				? 'Automatic Trash deletion is off.'
+				: `Trash retention saved: ${result.settings.trashRetentionDays} ${result.settings.trashRetentionDays === 1 ? 'day' : 'days'}.`;
+	}
 
 	function closeDialog() {
 		if (signingOut) return;
@@ -100,6 +173,108 @@
 			</div>
 		</dl>
 	</div>
+
+	<section class="settings-section">
+		<h2>Trash retention</h2>
+		<p class="section-helper">
+			Choose how long photos stay in Trash before they are permanently deleted.
+			{retentionSummary}
+		</p>
+		<div class="rounded-xl bg-muted/45 p-4 dark:bg-card">
+			<form
+				class="settings-form !gap-3.5"
+				onsubmit={(event) => {
+					event.preventDefault();
+					void saveRetention();
+				}}
+				novalidate
+			>
+				<fieldset class="m-0 grid gap-2.5 border-0 p-0">
+					<legend class="sr-only">Automatic Trash deletion</legend>
+					<label class="flex cursor-pointer items-start gap-2.5 text-sm text-foreground">
+						<input
+							class="mt-0.5"
+							type="radio"
+							name="trash-retention-mode"
+							value="default"
+							bind:group={retentionMode}
+							onchange={() => {
+								retentionNotice = '';
+								retentionError = '';
+							}}
+						/>
+						<span>
+							Use deployment default
+							<span class="text-muted-foreground">({defaultRetentionDays} {defaultRetentionDays === 1 ? 'day' : 'days'})</span>
+						</span>
+					</label>
+					<label class="flex cursor-pointer items-start gap-2.5 text-sm text-foreground">
+						<input
+							class="mt-0.5"
+							type="radio"
+							name="trash-retention-mode"
+							value="disabled"
+							bind:group={retentionMode}
+							onchange={() => {
+								retentionNotice = '';
+								retentionError = '';
+							}}
+						/>
+						<span>Never auto-delete</span>
+					</label>
+					<label class="flex cursor-pointer items-start gap-2.5 text-sm text-foreground">
+						<input
+							class="mt-0.5"
+							type="radio"
+							name="trash-retention-mode"
+							value="custom"
+							bind:group={retentionMode}
+							onchange={() => {
+								retentionNotice = '';
+								retentionError = '';
+							}}
+						/>
+						<span>Delete after a custom number of days</span>
+					</label>
+				</fieldset>
+
+				{#if retentionMode === 'custom'}
+					<div class="field">
+						<label for="account-trash-retention-days">Days before permanent deletion</label>
+						<input
+							id="account-trash-retention-days"
+							type="text"
+							inputmode="numeric"
+							bind:value={customDays}
+							aria-invalid={Boolean(customDaysError)}
+							aria-describedby={customDaysError ? 'account-trash-retention-error' : undefined}
+							oninput={() => {
+								retentionNotice = '';
+								retentionError = '';
+							}}
+							onblur={() => (retentionCustomTouched = true)}
+						/>
+						{#if customDaysError}
+							<p class="field-error" id="account-trash-retention-error">{customDaysError}</p>
+						{/if}
+						<p class="hint">Enter a whole number from 1 to 3650.</p>
+					</div>
+				{/if}
+
+				<div class="flex flex-wrap items-center gap-3">
+					<Button type="submit" size="sm" disabled={!canSaveRetention}>
+						{retentionBusy ? 'Saving…' : 'Save retention'}
+					</Button>
+					{#if retentionNotice}
+						<p class="m-0 text-[13px] text-muted-foreground" role="status">{retentionNotice}</p>
+					{/if}
+				</div>
+				{#if retentionError}
+					<p class="m-0 text-[13px] text-destructive" role="alert">{retentionError}</p>
+				{/if}
+			</form>
+		</div>
+	</section>
 </section>
 
 <Dialog.Root

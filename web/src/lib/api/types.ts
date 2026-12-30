@@ -1,6 +1,15 @@
 export type Role = 'admin' | 'user';
 
-export interface AuthenticatedUser {
+export interface TrashRetentionSettings {
+	/** Effective days before automatic deletion; 0 disables auto-expiry. */
+	trashRetentionDays: number;
+	/** Deployment-wide default used when the account has no override. */
+	trashRetentionDefaultDays: number;
+	/** Per-account override; null inherits the deployment default. */
+	trashRetentionOverrideDays: number | null;
+}
+
+export interface AuthenticatedUser extends TrashRetentionSettings {
 	id: string;
 	username: string;
 	role: Role;

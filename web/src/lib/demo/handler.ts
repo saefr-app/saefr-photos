@@ -24,12 +24,14 @@ import {
 	DEMO_CSRF_TOKEN,
 	DEMO_OWNER_ID,
 	DEMO_SESSION_ID,
+	DEMO_TRASH_RETENTION_DEFAULT_DAYS,
 	type DemoAssetRecord,
 	deleteDemoAsset,
 	ensureDemoReady,
 	getDemoAsset,
 	getDemoBlob,
 	getDemoDeletion,
+	getDemoTrashRetentionOverrideDays,
 	isDemoSignedIn,
 	listDemoAssets,
 	listDemoDeletions,
@@ -40,7 +42,8 @@ import {
 	putDemoDeletion,
 	putDemoUser,
 	removeDemoSession,
-	setDemoSignedIn
+	setDemoSignedIn,
+	setDemoTrashRetentionOverrideDays
 } from './store';
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
@@ -88,12 +91,22 @@ function requireSignedIn(): void {
 	if (!isDemoSignedIn()) fail(401);
 }
 
+function retentionSettings() {
+	const override = getDemoTrashRetentionOverrideDays();
+	return {
+		trashRetentionDays: override ?? DEMO_TRASH_RETENTION_DEFAULT_DAYS,
+		trashRetentionDefaultDays: DEMO_TRASH_RETENTION_DEFAULT_DAYS,
+		trashRetentionOverrideDays: override
+	};
+}
+
 function userPayload() {
 	return {
 		id: DEMO_OWNER_ID,
 		username: 'demo',
 		role: 'admin' as const,
-		passwordChangeRequired: false
+		passwordChangeRequired: false,
+		...retentionSettings()
 	};
 }
 
@@ -534,6 +547,30 @@ export async function handleRequestDetailed<T>(
 			assetsAvailable: true
 		};
 		return ok(data) as DetailedResponse<T>;
+	}
+
+	if (pathname === '/api/v1/me' && method === 'PATCH') {
+		requireSignedIn();
+		const rawBody = options.body;
+		if (
+			!rawBody ||
+			typeof rawBody !== 'object' ||
+			Array.isArray(rawBody) ||
+			Object.keys(rawBody).length !== 1 ||
+			!Object.hasOwn(rawBody, 'trashRetentionDays')
+		)
+			fail(400);
+		const value = bodyRecord(rawBody)['trashRetentionDays'];
+		if (
+			value !== null &&
+			(typeof value !== 'number' ||
+				!Number.isInteger(value) ||
+				value < 0 ||
+				value > 3650)
+		)
+			fail(400);
+		setDemoTrashRetentionOverrideDays(value as number | null);
+		return ok(retentionSettings() as T) as DetailedResponse<T>;
 	}
 
 	if (pathname === '/api/v1/auth/login' && method === 'POST') {

@@ -30,6 +30,12 @@
 		const state = session.state;
 		return state.status !== 'authenticated' || state.assetsAvailable;
 	});
+	const retentionDays = $derived(session.user?.trashRetentionDays ?? 30);
+	const retentionNote = $derived(
+		retentionDays === 0
+			? 'Automatic deletion is off. Items stay in Trash until you delete them permanently.'
+			: `Items are permanently deleted ${retentionDays} ${retentionDays === 1 ? 'day' : 'days'} after moving to Trash.`
+	);
 	const selection = createAssetSelection();
 	const orderedIds = $derived(trash.items.map((item) => item.id));
 	const selectionActive = $derived(selection.count > 0);
@@ -585,6 +591,11 @@
 				Trash
 			</h1>
 			<p class="mt-0.5 mb-0 text-[13.5px] text-muted-foreground">{pageSubtitle}</p>
+			{#if assetsAvailable}
+				<p class="mt-0.5 mb-0 text-[12.5px] text-muted-foreground" data-trash-retention-note>
+					{retentionNote}
+				</p>
+			{/if}
 		</div>
 
 		<h2 class="sr-only">Trash items</h2>
@@ -638,6 +649,7 @@
 						<TrashTile
 							{item}
 							onopen={openViewer}
+							{retentionDays}
 							{selectionActive}
 							selected={selection.has(item.id)}
 							onToggleSelect={(id, shiftKey) =>

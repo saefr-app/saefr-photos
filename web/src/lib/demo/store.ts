@@ -27,6 +27,7 @@ import {
 export const DEMO_OWNER_ID = '00000000-0000-4000-8000-000000000001';
 export const DEMO_CSRF_TOKEN = 'demo-csrf-token';
 export const DEMO_SESSION_ID = 'demo-session-current';
+export const DEMO_TRASH_RETENTION_DEFAULT_DAYS = 30;
 
 export interface DemoAssetRecord {
 	id: string;
@@ -61,6 +62,7 @@ const users = new Map<string, AdminUser>();
 let sessions: SessionInfo[] = [];
 let signedIn = true;
 let seeded = false;
+let trashRetentionOverrideDays: number | null = null;
 
 export function getDemoSeedPhoto(seedKey: string): SeedPhoto | undefined {
 	return seedByKey.get(seedKey);
@@ -76,6 +78,14 @@ export function isDemoSignedIn(): boolean {
 
 export function setDemoSignedIn(value: boolean): void {
 	signedIn = value;
+}
+
+export function getDemoTrashRetentionOverrideDays(): number | null {
+	return trashRetentionOverrideDays;
+}
+
+export function setDemoTrashRetentionOverrideDays(value: number | null): void {
+	trashRetentionOverrideDays = value;
 }
 
 function seedRecord(photo: SeedPhoto): DemoAssetRecord {
@@ -248,6 +258,7 @@ export async function resetDemoStore(): Promise<void> {
 	seedingPromise = null;
 	resetDemoSessions();
 	signedIn = true;
+	trashRetentionOverrideDays = null;
 	seeded = false;
 	await seedIfNeeded();
 	populateRegistry();

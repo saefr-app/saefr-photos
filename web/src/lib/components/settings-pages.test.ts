@@ -10,9 +10,25 @@ const sessionMock = vi.hoisted(() => ({
 			expiresAt: '2026-12-31T00:00:00Z'
 		}
 	},
-	user: { id: 'u1', username: 'alice', role: 'user' as const },
+	user: {
+		id: 'u1',
+		username: 'alice',
+		role: 'user' as const,
+		passwordChangeRequired: false,
+		trashRetentionDays: 30,
+		trashRetentionDefaultDays: 30,
+		trashRetentionOverrideDays: null as number | null
+	},
 	isAdmin: false,
 	changePassword: vi.fn().mockResolvedValue({ ok: true }),
+	updateTrashRetention: vi.fn().mockResolvedValue({
+		ok: true,
+		settings: {
+			trashRetentionDays: 0,
+			trashRetentionDefaultDays: 30,
+			trashRetentionOverrideDays: 0
+		}
+	}),
 	loadSessions: vi.fn().mockResolvedValue({
 		ok: true,
 		sessions: [
@@ -44,8 +60,32 @@ import SecurityPage from '../../routes/(app)/settings/security/+page.svelte';
 
 let component: ReturnType<typeof mount> | null = null;
 
+async function settle(): Promise<void> {
+	await tick();
+	await Promise.resolve();
+	await Promise.resolve();
+	await tick();
+}
+
 beforeEach(() => {
 	vi.clearAllMocks();
+	sessionMock.user = {
+		id: 'u1',
+		username: 'alice',
+		role: 'user',
+		passwordChangeRequired: false,
+		trashRetentionDays: 30,
+		trashRetentionDefaultDays: 30,
+		trashRetentionOverrideDays: null
+	};
+	sessionMock.updateTrashRetention.mockResolvedValue({
+		ok: true,
+		settings: {
+			trashRetentionDays: 0,
+			trashRetentionDefaultDays: 30,
+			trashRetentionOverrideDays: 0
+		}
+	});
 });
 
 afterEach(() => {
@@ -68,6 +108,94 @@ describe('Settings pages', () => {
 		);
 		expect(signOutBtn).toBeDefined();
 		expect(signOutBtn?.classList.contains('btn-secondary')).toBe(true);
+	});
+
+	it('saves per-account Trash retention, including disabled and custom values', async () => {
+		component = mount(AccountPage, { target: document.body });
+		await settle();
+
+		expect(document.body.textContent).toContain('Trash retention');
+		expect(document.body.textContent).toContain('Use deployment default');
+
+		const disabledRadio = document.querySelector<HTMLInputElement>(
+			'input[name="trash-retention-mode"][value="disabled"]'
+		)!;
+		disabledRadio.click();
+		await tick();
+		const saveBtn = Array.from(document.querySelectorAll('button')).find((btn) =>
+			btn.textContent?.includes('Save retention')
+		)!;
+		expect(saveBtn.disabled).toBe(false);
+		saveBtn.click();
+		await settle();
+		expect(sessionMock.updateTrashRetention).toHaveBeenCalledWith(0);
+		expect(document.body.textContent).toContain('Automatic Trash deletion is off');
+
+		sessionMock.updateTrashRetention.mockResolvedValueOnce({
+			ok: true,
+			settings: {
+				trashRetentionDays: 14,
+				trashRetentionDefaultDays: 30,
+				trashRetentionOverrideDays: 14
+			}
+		});
+		const customRadio = document.querySelector<HTMLInputElement>(
+			'input[name="trash-retention-mode"][value="custom"]'
+		)!;
+		customRadio.click();
+		await tick();
+		const daysInput = document.querySelector<HTMLInputElement>(
+			'#account-trash-retention-days'
+		)!;
+		daysInput.value = '14';
+		daysInput.dispatchEvent(new Event('input', { bubbles: true }));
+		await tick();
+		saveBtn.click();
+		await settle();
+		expect(sessionMock.updateTrashRetention).toHaveBeenLastCalledWith(14);
+
+		sessionMock.updateTrashRetention.mockResolvedValueOnce({
+			ok: true,
+			settings: {
+				trashRetentionDays: 30,
+				trashRetentionDefaultDays: 30,
+				trashRetentionOverrideDays: null
+			}
+		});
+		const defaultRadio = document.querySelector<HTMLInputElement>(
+			'input[name="trash-retention-mode"][value="default"]'
+		)!;
+		defaultRadio.click();
+		await tick();
+		saveBtn.click();
+		await settle();
+		expect(sessionMock.updateTrashRetention).toHaveBeenLastCalledWith(null);
+	});
+
+	it('rejects invalid custom Trash retention days before saving', async () => {
+		component = mount(AccountPage, { target: document.body });
+		await settle();
+
+		const customRadio = document.querySelector<HTMLInputElement>(
+			'input[name="trash-retention-mode"][value="custom"]'
+		)!;
+		customRadio.click();
+		await tick();
+		const daysInput = document.querySelector<HTMLInputElement>(
+			'#account-trash-retention-days'
+		)!;
+		daysInput.value = '3651';
+		daysInput.dispatchEvent(new Event('input', { bubbles: true }));
+		daysInput.dispatchEvent(new Event('blur', { bubbles: true }));
+		await tick();
+
+		expect(document.body.textContent).toContain(
+			'Enter a whole number of days between 1 and 3650.'
+		);
+		const saveBtn = Array.from(document.querySelectorAll('button')).find((btn) =>
+			btn.textContent?.includes('Save retention')
+		)!;
+		expect(saveBtn.disabled).toBe(true);
 	});
 
 	it('renders Security password form disabled until valid and Signed-in devices section', async () => {
