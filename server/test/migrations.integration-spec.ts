@@ -31,6 +31,7 @@ import {
   ASSET_LIFECYCLE_MIGRATION,
   ASSET_METADATA_MIGRATION,
   MAINTENANCE_RECOVERY_MIGRATION,
+  TRASH_RETENTION_MIGRATION,
   AUTHENTICATION_MIGRATION,
   ASSET_OWNERSHIP_MIGRATION,
   createMigrationProvider,
@@ -283,6 +284,29 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     };
   }
 
+  function m14Provider(baselineLegacy = false) {
+    return {
+      async getMigrations() {
+        const all =
+          await createMigrationProvider(baselineLegacy).getMigrations();
+        const {
+          [TRASH_RETENTION_MIGRATION]: _excludedRetention,
+          ...withoutRetention
+        } = all;
+        return withoutRetention;
+      },
+    };
+  }
+
+  async function migrateM14Only(baselineLegacy = false) {
+    const result = await new Migrator({
+      db,
+      migrationTableSchema: 'public',
+      provider: m14Provider(baselineLegacy),
+    }).migrateToLatest();
+    if (result.error) throw result.error;
+  }
+
   function m12Provider(baselineLegacy = false) {
     return {
       async getMigrations() {
@@ -370,6 +394,11 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       },
       {
         migrationName: ASSET_METADATA_MIGRATION,
+        direction: 'Up',
+        status: 'Success',
+      },
+      {
+        migrationName: TRASH_RETENTION_MIGRATION,
         direction: 'Up',
         status: 'Success',
       },
@@ -466,7 +495,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     await migrateToLatest(db, true);
     expect(await assetSnapshot()).toEqual(original);
     const firstLedger = await ledger();
-    expect(firstLedger).toHaveLength(6);
+    expect(firstLedger).toHaveLength(7);
     expect(await migrateToLatest(db, true)).toEqual([]);
     expect(await migrateToLatest(db)).toEqual([]);
     expect(await ledger()).toEqual(firstLedger);
@@ -493,6 +522,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       { name: ASSET_LIFECYCLE_MIGRATION, applied: false },
       { name: MAINTENANCE_RECOVERY_MIGRATION, applied: false },
       { name: ASSET_METADATA_MIGRATION, applied: false },
+      { name: TRASH_RETENTION_MIGRATION, applied: false },
     ]);
 
     expect(await migrateToLatest(db)).toEqual([
@@ -521,6 +551,11 @@ describe('PostgreSQL migrations and legacy baselining', () => {
         direction: 'Up',
         status: 'Success',
       },
+      {
+        migrationName: TRASH_RETENTION_MIGRATION,
+        direction: 'Up',
+        status: 'Success',
+      },
     ]);
     expect(await assetSnapshot()).toEqual(original);
     expect((await ledger())[0]).toEqual(originalLedger[0]);
@@ -542,7 +577,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       name: ASSET_OWNERSHIP_MIGRATION,
       applied: false,
     });
-    expect(await migrateToLatest(db)).toHaveLength(4);
+    expect(await migrateToLatest(db)).toHaveLength(5);
     expect(await assetSnapshot()).toEqual(before);
     expect((await ledger()).slice(0, 2)).toEqual(history);
     expect(
@@ -808,7 +843,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     expect(await assetSnapshot()).toEqual(original);
     await sql`insert into public.app_user values
       ('00000000-0000-4000-8000-000000000011', 'assetowner', 'test-hash',
-       'user', 'disabled', false, now(), now())`.execute(db);
+       'user', 'disabled', false, now(), now(), null)`.execute(db);
     await sql`update public.asset set owner_id = '00000000-0000-4000-8000-000000000011'
       where id = '00000000-0000-4000-8000-000000000001'`.execute(db);
     await expect(
@@ -868,8 +903,8 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ]);
       expect(
         results.map((result) => result.length).sort((a, b) => a - b),
-      ).toEqual([0, 4]);
-      expect(await ledger()).toHaveLength(6);
+      ).toEqual([0, 5]);
+      expect(await ledger()).toHaveLength(7);
       expect((await getMigrationStatus(db)).migrations[2].applied).toBe(true);
     } finally {
       await other.destroy();
@@ -908,7 +943,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
         )
       ).rows[0].present,
     ).toBe(false);
-    expect(await migrateToLatest(db)).toHaveLength(4);
+    expect(await migrateToLatest(db)).toHaveLength(5);
   });
 
   it('rejects an M11 ledger entry with only M10 schema', async () => {
@@ -980,7 +1015,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     expect(await ledger()).toEqual(history);
   });
 
-  it('creates exactly the proposed required auth columns without defaults', async () => {
+  it('creates exactly the proposed auth columns and nullable M15 retention override', async () => {
     await migrateToLatest(db);
     const columns = await sql<{
       table_name: string;
@@ -993,11 +1028,26 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       is_nullable, column_default from information_schema.columns
       where table_schema = 'public' and table_name in ('app_user', 'auth_session')
       order by table_name, column_name`.execute(db);
-    expect(columns.rows).toHaveLength(14);
+    expect(columns.rows).toHaveLength(15);
+    const retention = columns.rows.find(
+      (row) =>
+        row.table_name === 'app_user' &&
+        row.column_name === 'trash_retention_days',
+    );
+    expect(retention).toEqual({
+      table_name: 'app_user',
+      column_name: 'trash_retention_days',
+      data_type: 'integer',
+      character_maximum_length: null,
+      is_nullable: 'YES',
+      column_default: null,
+    });
     expect(
-      columns.rows.every(
-        (row) => row.is_nullable === 'NO' && row.column_default === null,
-      ),
+      columns.rows
+        .filter((row) => row !== retention)
+        .every(
+          (row) => row.is_nullable === 'NO' && row.column_default === null,
+        ),
     ).toBe(true);
     expect(
       columns.rows.map((row) => [
@@ -1013,6 +1063,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ['app_user', 'password_hash', 'text', null],
       ['app_user', 'role', 'character varying', 16],
       ['app_user', 'status', 'character varying', 16],
+      ['app_user', 'trash_retention_days', 'integer', null],
       ['app_user', 'updated_at', 'timestamp with time zone', null],
       ['app_user', 'username', 'character varying', 64],
       ['auth_session', 'created_at', 'timestamp with time zone', null],
@@ -1033,11 +1084,11 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     await migrateToLatest(db);
     await sql`insert into public.app_user values
       ('00000000-0000-4000-8000-000000000011', 'alice', 'test-hash', 'user', 'active', false,
-       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z')`.execute(db);
+       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z', null)`.execute(db);
     await expect(
       sql`insert into public.app_user values
       ('00000000-0000-4000-8000-000000000012', 'alice', 'test-hash', 'user', 'active', false,
-       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z')`.execute(db),
+       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z', null)`.execute(db),
     ).rejects.toMatchObject({ code: '23505' });
     for (const [username, role, status] of [
       ['Alice', 'user', 'active'],
@@ -1047,7 +1098,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       await expect(
         sql`insert into public.app_user values
         ('00000000-0000-4000-8000-000000000012', ${username}, 'test-hash', ${role}, ${status}, false,
-         '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z')`.execute(db),
+         '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z', null)`.execute(db),
       ).rejects.toMatchObject({ code: '23514' });
     }
     await sql`insert into public.auth_session values
@@ -1158,16 +1209,16 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       'user row security',
       'alter table public.app_user enable row level security',
     ],
-  ])('rejects M10 schema drift: %s', async (_name, mutation) => {
+  ])('rejects M10 auth schema drift after M15: %s', async (_name, mutation) => {
     await migrateToLatest(db);
     const original = await assetSnapshot();
     const originalLedger = await ledger();
     await sql.raw(mutation).execute(db); // Static test SQL, verified disposable database.
     await expect(getMigrationStatus(db)).rejects.toThrow(
-      'Incompatible M10 authentication schema',
+      'Incompatible M15 trash retention schema',
     );
     await expect(migrateToLatest(db)).rejects.toThrow(
-      'Incompatible M10 authentication schema',
+      'Incompatible M15 trash retention schema',
     );
     expect(await assetSnapshot()).toEqual(original);
     expect(await ledger()).toEqual(originalLedger);
@@ -1221,7 +1272,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     ]);
     expect(await assetSnapshot()).toEqual(originalAsset);
     expect(await ledger()).toEqual(originalLedger);
-    expect(await migrateToLatest(db)).toHaveLength(5);
+    expect(await migrateToLatest(db)).toHaveLength(6);
     expect((await ledger()).map((row) => row.name)).toEqual([
       INITIAL_ASSET_MIGRATION,
       AUTHENTICATION_MIGRATION,
@@ -1229,6 +1280,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ASSET_LIFECYCLE_MIGRATION,
       MAINTENANCE_RECOVERY_MIGRATION,
       ASSET_METADATA_MIGRATION,
+      TRASH_RETENTION_MIGRATION,
     ]);
   });
 
@@ -1248,8 +1300,8 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ]);
       expect(
         results.map((result) => result.length).sort((a, b) => a - b),
-      ).toEqual([0, 6]);
-      expect(await ledger()).toHaveLength(6);
+      ).toEqual([0, 7]);
+      expect(await ledger()).toHaveLength(7);
     } finally {
       await other.destroy();
     }
@@ -1407,7 +1459,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       'kysely_migration_lock',
     ]);
     expect(await ledger()).toEqual([]);
-    expect(await migrateToLatest(db)).toHaveLength(6);
+    expect(await migrateToLatest(db)).toHaveLength(7);
   });
 
   it('refuses M11 ownership rollback without changing history, schema or assets', async () => {
@@ -1551,7 +1603,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ]);
       expect(
         results.map((result) => result.length).sort((a, b) => a - b),
-      ).toEqual([0, 3]);
+      ).toEqual([0, 4]);
       expect((await ledger()).map((row) => row.name)).toEqual([
         INITIAL_ASSET_MIGRATION,
         AUTHENTICATION_MIGRATION,
@@ -1559,6 +1611,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
         ASSET_LIFECYCLE_MIGRATION,
         MAINTENANCE_RECOVERY_MIGRATION,
         ASSET_METADATA_MIGRATION,
+        TRASH_RETENTION_MIGRATION,
       ]);
       expect(await tables()).toContain('asset_deletion');
     } finally {
@@ -1712,6 +1765,11 @@ describe('PostgreSQL migrations and legacy baselining', () => {
         direction: 'Up',
         status: 'Success',
       },
+      {
+        migrationName: TRASH_RETENTION_MIGRATION,
+        direction: 'Up',
+        status: 'Success',
+      },
     ]);
     expect(
       (
@@ -1728,6 +1786,7 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     expect((await ledger()).slice(0, 4)).toEqual(history);
     expect((await ledger())[4].name).toBe(MAINTENANCE_RECOVERY_MIGRATION);
     expect((await ledger())[5].name).toBe(ASSET_METADATA_MIGRATION);
+    expect((await ledger())[6].name).toBe(TRASH_RETENTION_MIGRATION);
     expect(await migrateToLatest(db)).toEqual([]);
     expect((await getMigrationStatus(db)).installation).toBe('managed');
   });
@@ -1742,8 +1801,8 @@ describe('PostgreSQL migrations and legacy baselining', () => {
       ]);
       expect(
         outcomes.map((value) => value.length).sort((a, b) => a - b),
-      ).toEqual([0, 2]);
-      expect((await ledger()).at(-1)?.name).toBe(ASSET_METADATA_MIGRATION);
+      ).toEqual([0, 3]);
+      expect((await ledger()).at(-1)?.name).toBe(TRASH_RETENTION_MIGRATION);
       expect(
         (await sql`select * from public.maintenance_reconciliation`.execute(db))
           .rows,
@@ -2222,12 +2281,12 @@ describe('PostgreSQL migrations and legacy baselining', () => {
   });
 
   it('refuses automatic M14 rollback without changing history or schema', async () => {
-    await migrateToLatest(db);
+    await migrateM14Only();
     const before = await managedSnapshot();
     const result = await new Migrator({
       db,
       migrationTableSchema: 'public',
-      provider: createMigrationProvider(),
+      provider: m14Provider(),
     }).migrateDown();
     expect(result.error).toMatchObject({
       message: expect.stringContaining(
@@ -2237,4 +2296,114 @@ describe('PostgreSQL migrations and legacy baselining', () => {
     expect(await managedSnapshot()).toEqual(before);
     expect(await tables()).toContain('asset_metadata');
   });
+
+  it('refuses automatic M15 rollback without changing history or schema', async () => {
+    await migrateToLatest(db);
+    const before = await managedSnapshot();
+    const result = await new Migrator({
+      db,
+      migrationTableSchema: 'public',
+      provider: createMigrationProvider(),
+    }).migrateDown();
+    expect(result.error).toMatchObject({
+      message: expect.stringContaining(
+        'Trash retention migration cannot be rolled back automatically',
+      ),
+    });
+    expect(await managedSnapshot()).toEqual(before);
+  });
+
+  it('upgrades M14 to M15 preserving existing users and enforcing retention bounds', async () => {
+    await migrateM14Only();
+    const owner = '00000000-0000-4000-8000-000000000021';
+    await sql`insert into public.app_user
+      (id, username, password_hash, role, status, password_change_required,
+       created_at, updated_at)
+      values (${owner}::uuid, 'retentionuser', 'test-hash', 'user', 'active',
+        false, '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z')`.execute(db);
+    const history = await ledger();
+    expect((await getMigrationStatus(db)).migrations.at(-1)).toEqual({
+      name: TRASH_RETENTION_MIGRATION,
+      applied: false,
+    });
+    expect(await migrateToLatest(db)).toEqual([
+      {
+        migrationName: TRASH_RETENTION_MIGRATION,
+        direction: 'Up',
+        status: 'Success',
+      },
+    ]);
+    expect((await ledger()).slice(0, 6)).toEqual(history);
+    expect((await ledger())[6].name).toBe(TRASH_RETENTION_MIGRATION);
+    expect(
+      (
+        await sql<{ trash_retention_days: number | null }>`select
+          trash_retention_days from public.app_user
+          where id = ${owner}::uuid`.execute(db)
+      ).rows,
+    ).toEqual([{ trash_retention_days: null }]);
+    for (const allowed of [0, 1, 30, 3650]) {
+      await sql`update public.app_user set trash_retention_days = ${allowed}
+        where id = ${owner}::uuid`.execute(db);
+    }
+    await sql`update public.app_user set trash_retention_days = null
+      where id = ${owner}::uuid`.execute(db);
+    for (const rejected of [-1, 3651]) {
+      await expect(
+        sql`update public.app_user set trash_retention_days = ${rejected}
+          where id = ${owner}::uuid`.execute(db),
+      ).rejects.toMatchObject({ code: '23514' });
+    }
+    const constraint = await sql<{
+      name: string;
+      definition: string;
+    }>`select conname as name, pg_catalog.pg_get_constraintdef(oid) as definition
+      from pg_catalog.pg_constraint
+      where conrelid = 'public.app_user'::regclass
+        and conname = 'app_user_trash_retention_days_check'`.execute(db);
+    expect(constraint.rows).toEqual([
+      {
+        name: 'app_user_trash_retention_days_check',
+        definition:
+          'CHECK (((trash_retention_days IS NULL) OR ((trash_retention_days >= 0) AND (trash_retention_days <= 3650))))',
+      },
+    ]);
+  });
+
+  it('rejects reserved M15 object names before applying the migration', async () => {
+    await migrateM14Only();
+    const history = await ledger();
+    await sql`alter table public.app_user
+      add column trash_retention_days integer`.execute(db);
+    await expect(migrateToLatest(db)).rejects.toThrow('reserved M15');
+    expect(await ledger()).toEqual(history);
+  });
+
+  it('rejects a reserved M15 constraint name before applying the migration', async () => {
+    await migrateM14Only();
+    const history = await ledger();
+    await sql`alter table public.app_user
+      add constraint app_user_trash_retention_days_check check (true)`.execute(
+      db,
+    );
+    await expect(migrateToLatest(db)).rejects.toThrow('reserved M15');
+    expect(await ledger()).toEqual(history);
+  });
+
+  it.each([
+    'alter table public.app_user alter column trash_retention_days set default 30',
+    'alter table public.app_user alter column trash_retention_days set not null',
+    'alter table public.app_user alter column trash_retention_days type bigint',
+    'alter table public.app_user drop constraint app_user_trash_retention_days_check',
+  ])(
+    'rejects incompatible M15 retention schema without repair: %s',
+    async (statement) => {
+      await migrateToLatest(db);
+      const history = await ledger();
+      await sql.raw(statement).execute(db);
+      await expect(getMigrationStatus(db)).rejects.toThrow('Incompatible M15');
+      await expect(migrateToLatest(db)).rejects.toThrow('Incompatible M15');
+      expect(await ledger()).toEqual(history);
+    },
+  );
 });

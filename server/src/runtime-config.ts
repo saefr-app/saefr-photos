@@ -1,6 +1,8 @@
 import { isIP } from 'node:net';
 import { resolve } from 'node:path';
 
+import { parseTrashRetentionDaysEnv } from './trash/trash-retention.js';
+
 const NODE_ENV_VALUES = ['development', 'test', 'production'] as const;
 const HOSTNAME_LABEL = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/;
 
@@ -153,6 +155,19 @@ export function validateRuntimeConfig(
     throw new RuntimeConfigError('APP_ORIGIN must be an approved exact origin');
   }
 
+  const trashRetentionDays = parseTrashRetentionDaysEnv(
+    env.SAEFR_TRASH_RETENTION_DAYS === undefined
+      ? undefined
+      : typeof env.SAEFR_TRASH_RETENTION_DAYS === 'string'
+        ? env.SAEFR_TRASH_RETENTION_DAYS
+        : '',
+  );
+  if (trashRetentionDays === null) {
+    throw new RuntimeConfigError(
+      'SAEFR_TRASH_RETENTION_DAYS must be an integer from 0 to 3650 (30 default, 0 disables auto-expiry)',
+    );
+  }
+
   return {
     ...env,
     NODE_ENV: nodeEnv,
@@ -166,5 +181,6 @@ export function validateRuntimeConfig(
     STORAGE_ROOT: resolve(storageRoot),
     APP_ORIGIN: origin,
     TRUST_PROXY: trustProxy,
+    SAEFR_TRASH_RETENTION_DAYS: trashRetentionDays,
   };
 }

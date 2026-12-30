@@ -3,6 +3,9 @@ import { NestFactory } from '@nestjs/core';
 import { safeErrorCode } from '../errors/safe-error-code.js';
 import { MetadataConfigError } from '../metadata/metadata-config.js';
 import type { MetadataRuntime } from '../metadata/metadata-runtime.js';
+import { TrashExpiryConfigError } from '../trash/trash-expiry-config.js';
+import type { TrashExpiryRuntime } from '../trash/trash-expiry-runtime.js';
+import { TRASH_EXPIRY_RUNTIME } from './trash-expiry-composition.js';
 import { WorkerConfigError } from './worker-config.js';
 import { WorkerModule } from './worker.module.js';
 import { WorkerRuntime } from './worker-runtime.js';
@@ -17,6 +20,7 @@ let context:
 let starting: Promise<void>;
 let maintenance: MaintenanceRuntime | null = null;
 let metadata: MetadataRuntime | null = null;
+let trashExpiry: TrashExpiryRuntime | null = null;
 let syntheticTask: Promise<void> | undefined;
 let retryTimer: NodeJS.Timeout | undefined;
 let cancelRetry: (() => void) | undefined;
@@ -28,6 +32,7 @@ function shutdown(): Promise<void> {
   runtime?.requestStop();
   maintenance?.requestStop();
   metadata?.requestStop();
+  trashExpiry?.requestStop();
   clearTimeout(retryTimer);
   cancelRetry?.();
   shutdownTask = (async () => {
@@ -38,18 +43,24 @@ function shutdown(): Promise<void> {
     }, 15_000);
     try {
       await starting.catch(() => undefined);
-      const [complete, maintenanceComplete, metadataComplete] =
-        await Promise.all([
-          runtime?.stop(),
-          maintenance?.stop(),
-          metadata?.stop(),
-        ]);
+      const [
+        complete,
+        maintenanceComplete,
+        metadataComplete,
+        trashExpiryComplete,
+      ] = await Promise.all([
+        runtime?.stop(),
+        maintenance?.stop(),
+        metadata?.stop(),
+        trashExpiry?.stop(),
+      ]);
       await syntheticTask;
       await context?.close();
       if (
         complete === false ||
         maintenanceComplete === false ||
-        metadataComplete === false
+        metadataComplete === false ||
+        trashExpiryComplete === false
       ) {
         process.exitCode = 1;
         // A pending synthetic callback or socket may still hold the event loop.
@@ -90,6 +101,11 @@ starting = (async () => {
     // worker must not silently run without its database or Redis consumer.
     await metadata.start();
     if (!closing) console.log('Metadata extraction worker ready');
+  }
+  trashExpiry = context.get<TrashExpiryRuntime | null>(TRASH_EXPIRY_RUNTIME);
+  if (trashExpiry) {
+    await trashExpiry.start();
+    if (!closing) console.log('Trash expiry worker ready');
   }
   const startedRuntime = context.get(WorkerRuntime);
   runtime = startedRuntime;
@@ -137,7 +153,9 @@ starting = (async () => {
 
 void starting.catch(async (error: unknown) => {
   console.error(
-    error instanceof WorkerConfigError || error instanceof MetadataConfigError
+    error instanceof WorkerConfigError ||
+    error instanceof MetadataConfigError ||
+    error instanceof TrashExpiryConfigError
       ? error.message
       : `Synthetic worker startup failed; ${safeErrorCode(error)}`,
   );

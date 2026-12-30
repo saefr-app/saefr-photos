@@ -5,7 +5,12 @@ import {
   inspectLegacyAsset,
   MigrationSafetyError,
 } from './legacy-asset-schema.js';
-import { assertAuthAbsent, inspectAuthSchema } from './auth-schema.js';
+import {
+  assertAuthAbsent,
+  assertTrashRetentionAbsent,
+  inspectAuthSchema,
+  inspectTrashRetentionSchema,
+} from './auth-schema.js';
 import {
   assertOwnershipAbsent,
   inspectOwnershipAsset,
@@ -24,6 +29,7 @@ import {
 } from './metadata-schema.js';
 import {
   ASSET_METADATA_MIGRATION,
+  TRASH_RETENTION_MIGRATION,
   ASSET_LIFECYCLE_MIGRATION,
   MAINTENANCE_RECOVERY_MIGRATION,
   ASSET_OWNERSHIP_MIGRATION,
@@ -211,10 +217,15 @@ async function inspectMigrationStatus<DB>(db: Kysely<DB>) {
   const hasMetadata = applied.some(
     (migration) => migration.name === ASSET_METADATA_MIGRATION,
   );
+  const hasRetention = applied.some(
+    (migration) => migration.name === TRASH_RETENTION_MIGRATION,
+  );
+  if (!hasRetention) await assertTrashRetentionAbsent(db);
   if (
     applied.some((migration) => migration.name === AUTHENTICATION_MIGRATION)
   ) {
-    await inspectAuthSchema(db);
+    if (hasRetention) await inspectTrashRetentionSchema(db);
+    else await inspectAuthSchema(db);
   } else {
     await assertAuthAbsent(db);
   }

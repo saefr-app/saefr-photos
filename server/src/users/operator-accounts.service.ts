@@ -2,8 +2,14 @@ import type { Kysely } from 'kysely';
 import { sql } from 'kysely';
 
 import { PasswordService } from '../auth/password.service.js';
-import { inspectAuthSchema } from '../database/migrations/auth-schema.js';
-import { AUTHENTICATION_MIGRATION } from '../database/migrations/migration-provider.js';
+import {
+  inspectAuthSchema,
+  inspectTrashRetentionSchema,
+} from '../database/migrations/auth-schema.js';
+import {
+  AUTHENTICATION_MIGRATION,
+  TRASH_RETENTION_MIGRATION,
+} from '../database/migrations/migration-provider.js';
 import { getMigrationStatus } from '../database/migrations/migration-runner.js';
 import type { Database } from '../database/database.types.js';
 import { canonicalUsername } from './username.js';
@@ -44,7 +50,7 @@ export class OperatorAccountsService {
     private readonly passwords = new PasswordService(),
   ) {}
 
-  async requireManagedAuthSchema(): Promise<void> {
+  private async managedAuthSchemaVersion(): Promise<'m10' | 'm15'> {
     const status = await getMigrationStatus(this.db);
     if (
       !status.migrations.some(
@@ -55,6 +61,16 @@ export class OperatorAccountsService {
       throw new OperatorAccountError(
         'The approved authentication migration is not applied.',
       );
+    return status.migrations.some(
+      (migration) =>
+        migration.name === TRASH_RETENTION_MIGRATION && migration.applied,
+    )
+      ? 'm15'
+      : 'm10';
+  }
+
+  async requireManagedAuthSchema(): Promise<void> {
+    await this.managedAuthSchemaVersion();
   }
 
   async bootstrapFirstAdmin(
@@ -62,14 +78,16 @@ export class OperatorAccountsService {
     password: unknown,
   ): Promise<UserRecord> {
     const username = canonicalUsername(usernameInput);
-    await this.requireManagedAuthSchema();
+    const version = await this.managedAuthSchemaVersion();
     const passwordHash = await this.passwords.hash(password);
     return this.db.transaction().execute(async (transaction) => {
       // The global first-user invariant must hold across separate processes.
       await sql`select pg_advisory_xact_lock(708202610210003::bigint)`.execute(
         transaction,
       );
-      await inspectAuthSchema<Database>(transaction);
+      if (version === 'm15')
+        await inspectTrashRetentionSchema<Database>(transaction);
+      else await inspectAuthSchema<Database>(transaction);
       const users = new UsersRepository(transaction);
       if (await users.hasAnyUser())
         throw new OperatorAccountError(
@@ -98,10 +116,12 @@ export class OperatorAccountsService {
     replacement: unknown,
   ): Promise<{ userId: string; revokedSessions: number }> {
     const userId = exactUserId(userIdInput);
-    await this.requireManagedAuthSchema();
+    const version = await this.managedAuthSchemaVersion();
     const passwordHash = await this.passwords.hash(replacement);
     return this.db.transaction().execute(async (transaction) => {
-      await inspectAuthSchema<Database>(transaction);
+      if (version === 'm15')
+        await inspectTrashRetentionSchema<Database>(transaction);
+      else await inspectAuthSchema<Database>(transaction);
       const users = new UsersRepository(transaction);
       if (!(await users.findByIdForUpdate(userId)))
         throw new OperatorAccountError('Target account was not found.');

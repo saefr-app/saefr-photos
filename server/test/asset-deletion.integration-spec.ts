@@ -145,7 +145,7 @@ describe('M12B deletion journal claims on disposable PostgreSQL 18', () => {
     ]) {
       await sql`insert into public.app_user values
         (${id}::uuid, ${username}, 'synthetic-hash', 'user', 'active', false,
-         clock_timestamp(), clock_timestamp())`.execute(db);
+         clock_timestamp(), clock_timestamp(), null)`.execute(db);
     }
     repository = new AssetDeletionRepository({ db } as DatabaseService);
     repositoryA = new AssetDeletionRepository({

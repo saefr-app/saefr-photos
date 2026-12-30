@@ -122,9 +122,9 @@ describe('Phase 4 timeline API on disposable PostgreSQL 18', () => {
     await migrateToLatest(database.db);
     await sql`insert into public.app_user values
       (${OWNER}::uuid, 'phase4-owner', 'test-hash', 'user', 'active', false,
-       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z'),
+       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z', null),
       (${FOREIGN}::uuid, 'phase4-foreign', 'test-hash', 'user', 'active', false,
-       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z')`.execute(database.db);
+       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z', null)`.execute(database.db);
     service = new AssetsService(
       new AssetsRepository(database),
       {} as LocalStorageService,

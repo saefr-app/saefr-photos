@@ -71,6 +71,11 @@ export interface AppUserTable {
   role: 'admin' | 'user';
   status: 'active' | 'disabled';
   password_change_required: boolean;
+  trash_retention_days: ColumnType<
+    number | null,
+    number | null | undefined,
+    number | null
+  >;
   created_at: Date;
   updated_at: Date;
 }

@@ -63,6 +63,11 @@ export type AcceptanceResult =
   | { status: 'not_started' | 'rolled_back'; error: unknown }
   | { status: 'uncertain'; expected: AcceptedTarget };
 
+export type ExpiryAcceptanceResult =
+  | { status: 'not_due' | 'missing' | 'failed' }
+  | { status: 'existing'; receipt: PublicDeletionReceipt }
+  | { status: 'committed'; receipt: PublicDeletionReceipt };
+
 export interface AcceptedTarget {
   assetId: string;
   ownerId: string;
@@ -293,6 +298,141 @@ export class AssetDeletionAcceptanceRepository {
           },
         };
       return { status: 'uncertain', expected };
+    }
+  }
+
+  /**
+   * Journal-gated acceptance for the automatic Trash expiry worker. There is
+   * no HTTP actor: ownership, due-ness by PostgreSQL time, current per-account
+   * retention and the storage anchor are all rechecked while holding the asset
+   * row lock. The journal insert and asset delete commit atomically.
+   */
+  async acceptExpired(
+    assetId: string,
+    ownerId: string,
+    defaultRetentionDays: number,
+    verified: StorageBinding,
+  ): Promise<ExpiryAcceptanceResult> {
+    let entered = false;
+    let callbackAbort: CallbackAbort | undefined;
+    let expected: AcceptedTarget | undefined;
+    try {
+      const outcome = await this.database.db
+        .transaction()
+        .setIsolationLevel('read committed')
+        .execute(async (transaction) => {
+          entered = true;
+          try {
+            await sql`set local synchronous_commit to on`.execute(transaction);
+            await lockAssetId(transaction, assetId);
+            const locked =
+              await sql<AssetCandidate & { due: boolean; retention_days: number }>`select
+                a.id, a.lifecycle_version::text as lifecycle_version,
+                a.trashed_at, a.mime_type,
+                coalesce(u.trash_retention_days, ${defaultRetentionDays}::integer) as retention_days,
+                (a.trashed_at is not null
+                  and coalesce(u.trash_retention_days, ${defaultRetentionDays}::integer) > 0
+                  and a.trashed_at + make_interval(days => coalesce(
+                    u.trash_retention_days, ${defaultRetentionDays}::integer
+                  )) <= clock_timestamp()) as due
+              from public.asset a
+              join public.app_user u on u.id = a.owner_id
+              where a.id = ${assetId}::uuid and a.owner_id = ${ownerId}::uuid
+              for update of a`.execute(transaction);
+            const asset = locked.rows[0];
+            if (!asset) {
+              const existing =
+                await sql<ReceiptRow>`select ${receiptColumns}
+                from public.asset_deletion
+                where asset_id = ${assetId}::uuid and owner_id = ${ownerId}::uuid`.execute(
+                  transaction,
+                );
+              if (existing.rows[0])
+                return {
+                  status: 'existing' as const,
+                  receipt: publicReceipt(existing.rows[0]),
+                };
+              return { status: 'missing' as const };
+            }
+            if (!asset.due || asset.trashed_at === null)
+              return { status: 'not_due' as const };
+            const anchor = await transaction
+              .selectFrom('storage_binding')
+              .selectAll()
+              .where('singleton', '=', true)
+              .forShare()
+              .executeTakeFirst();
+            if (
+              !anchor ||
+              anchor.storage_id !== verified.storage_id ||
+              anchor.originals_binding_id !== verified.originals_binding_id ||
+              anchor.thumbnails_binding_id !== verified.thumbnails_binding_id ||
+              anchor.storage_layout_version !== 1 ||
+              anchor.storage_layout_version !== verified.storage_layout_version
+            )
+              throw new ServiceUnavailableException('Service unavailable');
+            const extension =
+              asset.mime_type === 'image/jpeg'
+                ? '.jpg'
+                : asset.mime_type === 'image/png'
+                  ? '.png'
+                  : asset.mime_type === 'image/webp'
+                    ? '.webp'
+                    : null;
+            if (!extension)
+              throw new ServiceUnavailableException('Service unavailable');
+            expected = {
+              assetId,
+              ownerId,
+              version: asset.lifecycle_version,
+              storage: anchor,
+              extension,
+            };
+            await transaction
+              .insertInto('asset_deletion')
+              .values({
+                asset_id: assetId,
+                owner_id: ownerId,
+                accepted_lifecycle_version: asset.lifecycle_version,
+                storage_id: anchor.storage_id,
+                originals_binding_id: anchor.originals_binding_id,
+                thumbnails_binding_id: anchor.thumbnails_binding_id,
+                storage_layout_version: anchor.storage_layout_version,
+                original_extension: extension,
+                requested_at: sql<Date>`clock_timestamp()`,
+                completed_at: null,
+                last_error_code: null,
+                execution_token: null,
+                execution_expires_at: null,
+              })
+              .execute();
+            await transaction
+              .deleteFrom('asset')
+              .where('id', '=', assetId)
+              .where('owner_id', '=', ownerId)
+              .execute();
+            return { status: 'committed' as const };
+          } catch (error: unknown) {
+            callbackAbort = new CallbackAbort(error);
+            throw callbackAbort;
+          }
+        });
+      if (outcome.status !== 'committed') return outcome;
+      const receipt = await this.findForOwner(assetId, ownerId);
+      if (!receipt) return { status: 'failed' };
+      return { status: 'committed', receipt };
+    } catch (error: unknown) {
+      if (!entered) return { status: 'failed' };
+      if (callbackAbort && error === callbackAbort) return { status: 'failed' };
+      if (expected) {
+        try {
+          const receipt = await this.confirmUncertain(expected);
+          if (receipt) return { status: 'existing', receipt };
+        } catch {
+          // Fall through to a conservative failed result.
+        }
+      }
+      return { status: 'failed' };
     }
   }
 

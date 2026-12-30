@@ -122,7 +122,7 @@ describe('B.4.2 controlled execution on disposable PostgreSQL and synthetic stor
     await migrateToLatest(db.db);
     await db.db.insertInto('storage_binding').values(binding).execute();
     await sql`insert into public.app_user values (${owner}::uuid, 'controlled-fixture', 'synthetic-hash',
-      'user', 'active', false, clock_timestamp(), clock_timestamp())`.execute(
+      'user', 'active', false, clock_timestamp(), clock_timestamp(), null)`.execute(
       db.db,
     );
     admission = await DormantDeletionAdmissionRepository.open(db.db);

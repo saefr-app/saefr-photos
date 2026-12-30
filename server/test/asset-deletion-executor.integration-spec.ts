@@ -117,7 +117,7 @@ describe('M12E.1 committed-deletion executor on disposable PostgreSQL and synthe
     await migrateToLatest(db);
     await sql`insert into public.app_user values
       (${ownerId}::uuid, 'executor-owner', 'synthetic-hash', 'user', 'active', false,
-       clock_timestamp(), clock_timestamp())`.execute(db);
+       clock_timestamp(), clock_timestamp(), null)`.execute(db);
     await sql`insert into public.storage_binding values
       (true, ${storageId}::uuid, ${originalsId}::uuid, ${thumbnailsId}::uuid, 1)`.execute(
       db,

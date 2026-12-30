@@ -23,9 +23,14 @@ const COLUMNS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   },
 };
 
-function incompatible(detail: string): never {
+const RETENTION_COLUMN = 'trash_retention_days';
+const RETENTION_CONSTRAINT = 'app_user_trash_retention_days_check';
+const RETENTION_CONSTRAINT_DEFINITION =
+  'CHECK (((trash_retention_days IS NULL) OR ((trash_retention_days >= 0) AND (trash_retention_days <= 3650))))';
+
+function incompatible(detail: string, retention = false): never {
   throw new MigrationSafetyError(
-    `Incompatible M10 authentication schema: ${detail}. No repair attempted.`,
+    `${retention ? 'Incompatible M15 trash retention schema' : 'Incompatible M10 authentication schema'}: ${detail}. No repair attempted.`,
   );
 }
 
@@ -43,8 +48,33 @@ export async function assertAuthAbsent<DB>(db: Kysely<DB>): Promise<void> {
     );
 }
 
-/** Validate the complete managed M10 contract; this never accepts a partial adoption. */
-export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
+/** Reject M15 names before its transactional DDL runs. */
+export async function assertTrashRetentionAbsent<DB>(
+  db: Kysely<DB>,
+): Promise<void> {
+  const collision = await sql<{ present: boolean }>`select
+    exists (select 1 from pg_catalog.pg_attribute a
+      join pg_catalog.pg_class c on c.oid = a.attrelid
+      join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public' and c.relname = 'app_user'
+        and a.attname = ${RETENTION_COLUMN} and a.attnum > 0
+        and not a.attisdropped)
+    or exists (select 1 from pg_catalog.pg_constraint k
+      join pg_catalog.pg_namespace n on n.oid = k.connamespace
+      where n.nspname = 'public'
+        and k.conname = ${RETENTION_CONSTRAINT})
+    as present`.execute(db);
+  if (collision.rows[0].present) {
+    throw new MigrationSafetyError(
+      'A reserved M15 trash retention object name is already in use; no repair attempted.',
+    );
+  }
+}
+
+async function inspectAuthenticationSchema<DB>(
+  db: Kysely<DB>,
+  withRetention: boolean,
+): Promise<void> {
   const relations = await sql<{
     name: string;
     valid: boolean;
@@ -65,7 +95,7 @@ export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
     relations.rows.some((row) => !row.valid) ||
     new Set(relations.rows.map((row) => row.name)).size !== 2
   )
-    incompatible('expected two ordinary public authentication tables');
+    incompatible('expected two ordinary public authentication tables', withRetention);
 
   const columns = await sql<{
     table_name: string;
@@ -84,7 +114,14 @@ export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
     join pg_catalog.pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relname in ('app_user', 'auth_session')
       and a.attnum > 0 and not a.attisdropped`.execute(db);
-  const expectedCount = Object.values(COLUMNS).reduce(
+  const expectedColumns: Record<string, Record<string, string>> = {
+    app_user: { ...COLUMNS.app_user },
+    auth_session: { ...COLUMNS.auth_session },
+  };
+  if (withRetention) {
+    expectedColumns.app_user[RETENTION_COLUMN] = 'integer';
+  }
+  const expectedCount = Object.values(expectedColumns).reduce(
     (count, table) => count + Object.keys(table).length,
     0,
   );
@@ -92,13 +129,16 @@ export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
     columns.rows.length !== expectedCount ||
     columns.rows.some(
       (column) =>
-        COLUMNS[column.table_name]?.[column.name] !== column.type ||
-        !column.required ||
+        expectedColumns[column.table_name]?.[column.name] !== column.type ||
+        column.required !==
+          !(withRetention && column.table_name === 'app_user' &&
+            column.name === RETENTION_COLUMN) ||
         column.custom,
     )
   )
     incompatible(
       'unexpected authentication columns, types, nullability or defaults',
+      withRetention,
     );
 
   const constraints = await sql<{
@@ -114,9 +154,7 @@ export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
     join pg_catalog.pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'public' and c.relname in ('app_user', 'auth_session')
       and k.contype <> 'n'`.execute(db);
-  const expectedConstraints: Readonly<
-    Record<string, Readonly<Record<string, string>>>
-  > = {
+  const expectedConstraints: Record<string, Record<string, string>> = {
     app_user: {
       app_user_pkey: 'PRIMARY KEY (id)',
       app_user_username_key: 'UNIQUE (username)',
@@ -140,6 +178,10 @@ export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
         'CHECK ((expires_at > created_at))',
     },
   };
+  if (withRetention) {
+    expectedConstraints.app_user[RETENTION_CONSTRAINT] =
+      RETENTION_CONSTRAINT_DEFINITION;
+  }
   if (
     constraints.rows.length !==
       Object.values(expectedConstraints).reduce(
@@ -153,7 +195,7 @@ export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
           constraint.definition,
     )
   )
-    incompatible('unexpected authentication constraints');
+    incompatible('unexpected authentication constraints', withRetention);
 
   const indexes = await sql<{
     table_name: string;
@@ -171,7 +213,7 @@ export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
     where n.nspname = 'public' and t.relname in ('app_user', 'auth_session')`.execute(
     db,
   );
-  const expectedIndexes: Readonly<Record<string, string>> = {
+  const expectedIndexes: Record<string, string> = {
     app_user_pkey:
       'CREATE UNIQUE INDEX app_user_pkey ON public.app_user USING btree (id)',
     app_user_username_key:
@@ -192,5 +234,17 @@ export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
         !index.valid || expectedIndexes[index.name] !== index.definition,
     )
   )
-    incompatible('unexpected authentication indexes');
+    incompatible('unexpected authentication indexes', withRetention);
+}
+
+/** Validate the complete managed M10 contract; this never accepts a partial adoption. */
+export async function inspectAuthSchema<DB>(db: Kysely<DB>): Promise<void> {
+  await inspectAuthenticationSchema(db, false);
+}
+
+/** Exact post-M15 contract: M10 plus nullable per-user retention override. */
+export async function inspectTrashRetentionSchema<DB>(
+  db: Kysely<DB>,
+): Promise<void> {
+  await inspectAuthenticationSchema(db, true);
 }

@@ -9,6 +9,10 @@ import {
   createMetadataRuntime,
   METADATA_RUNTIME,
 } from './metadata-composition.js';
+import {
+  createTrashExpiryRuntime,
+  TRASH_EXPIRY_RUNTIME,
+} from './trash-expiry-composition.js';
 import { WorkerRuntime } from './worker-runtime.js';
 
 // Deliberately imports neither AppModule nor DatabaseModule/AssetsModule.
@@ -32,7 +36,16 @@ import { WorkerRuntime } from './worker-runtime.js';
       provide: METADATA_RUNTIME,
       useFactory: () => createMetadataRuntime(process.env),
     },
+    {
+      provide: TRASH_EXPIRY_RUNTIME,
+      useFactory: () => createTrashExpiryRuntime(process.env),
+    },
   ],
-  exports: [WorkerRuntime, MAINTENANCE_RUNTIME, METADATA_RUNTIME],
+  exports: [
+    WorkerRuntime,
+    MAINTENANCE_RUNTIME,
+    METADATA_RUNTIME,
+    TRASH_EXPIRY_RUNTIME,
+  ],
 })
 export class WorkerModule {}

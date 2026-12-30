@@ -12,7 +12,7 @@ production deployment has occurred. Run npm commands from `server/`.
 ```bash
 npm ci
 npm run start:dev        # API
-npm run start:worker     # metadata worker (needs SAEFR_METADATA_ENABLED=true)
+npm run start:worker     # metadata + optional Trash expiry worker (see below)
 ```
 
 Nest loads the root `.env` first, then `server/.env`; the root file wins if both
@@ -30,6 +30,8 @@ loopback. Optional settings and defaults:
 | `NODE_ENV`      | `development` (`test` and `production` also accepted) |
 | `STORAGE_ROOT`  | `../storage` relative to `server/`                    |
 | `SAEFR_METADATA_ENABLED` | `false`                                      |
+| `SAEFR_TRASH_EXPIRY_ENABLED` | `false` (worker opt-in)                      |
+| `SAEFR_TRASH_RETENTION_DAYS` | `30` (`0` disables; `0`..`3650`)             |
 
 `SAEFR_REDIS_*` settings configure the queue. Invalid settings stop startup with
 a setting-specific error that does not print configured values.
@@ -37,7 +39,8 @@ a setting-specific error that does not print configured values.
 ## Routes
 
 Auth endpoints are under `/api/v1/auth` (`login`, `password`, `logout`,
-`logout-all`, `sessions`, `me`). Administrator-only `/api/v1/users` routes
+`logout-all`, `sessions`, `me`; `PATCH /me` updates the account's Trash
+retention override). Administrator-only `/api/v1/users` routes
 create, list and disable accounts. `/api/v1/assets` provides paginated gallery,
 Trash and deletion listings, upload, Trash/Restore, journal-gated permanent
 deletion with receipt status/retry, and original/thumbnail streaming for active

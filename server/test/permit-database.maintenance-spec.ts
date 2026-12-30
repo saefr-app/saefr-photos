@@ -109,7 +109,7 @@ describe('production permit connection retirement and actual runtime faults', ()
     });
     await migrateToLatest(db);
     await db.insertInto('storage_binding').values(binding).execute();
-    await sql`insert into public.app_user values (${owner}::uuid,'permit-network-fixture','synthetic-hash','user','active',false,clock_timestamp(),clock_timestamp())`.execute(
+    await sql`insert into public.app_user values (${owner}::uuid,'permit-network-fixture','synthetic-hash','user','active',false,clock_timestamp(),clock_timestamp(),null)`.execute(
       db,
     );
   });

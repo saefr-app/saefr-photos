@@ -1,7 +1,7 @@
 import { sql, type Kysely } from 'kysely';
 
 import type { Database } from '../database/database.types.js';
-import { ASSET_METADATA_MIGRATION } from '../database/migrations/migration-provider.js';
+import { TRASH_RETENTION_MIGRATION } from '../database/migrations/migration-provider.js';
 import { getMigrationStatus } from '../database/migrations/migration-runner.js';
 import type { StorageBindingVerifier } from '../storage/storage-binding.service.js';
 import { RecoveryPermitStore } from './recovery-permit-store.js';
@@ -36,7 +36,7 @@ export class DatabasePermitPairing implements PairingProbe {
       const status = await getMigrationStatus(this.db);
       if (
         !status.migrations.every((item) => item.applied) ||
-        status.migrations.at(-1)?.name !== ASSET_METADATA_MIGRATION
+        status.migrations.at(-1)?.name !== TRASH_RETENTION_MIGRATION
       )
         throw new Error();
       const binding = await this.storage.assertVerified();
