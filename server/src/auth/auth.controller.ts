@@ -8,6 +8,7 @@ import {
   HttpException,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Req,
   Res,
@@ -31,6 +32,10 @@ import {
   type AuthenticatedActor,
 } from './auth-session.service.js';
 import { ArgonCapacityError, PasswordPolicyError } from './password.service.js';
+import {
+  validTrashRetentionDays,
+  type TrashRetentionSettings,
+} from '../trash/trash-retention.js';
 import {
   type ActorRequest,
   clearSessionCookie,
@@ -126,7 +131,7 @@ export class AuthController {
     }
     try {
       this.attempts.take(request.ip, username, 'login');
-      const { actor, credential } = await this.sessions.login(
+      const { actor, credential, retention } = await this.sessions.login(
         username,
         body.password,
       );
@@ -140,6 +145,7 @@ export class AuthController {
           username: actor.username,
           role: actor.role,
           passwordChangeRequired: actor.passwordChangeRequired,
+          ...retention,
         },
         session: {
           id: actor.sessionId,
@@ -238,20 +244,43 @@ export class AuthController {
   }
 }
 
+function retentionValue(body: unknown): number | null {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body) ||
+    Object.keys(body).length !== 1 ||
+    !Object.hasOwn(body, 'trashRetentionDays')
+  )
+    throw new BadRequestException('Invalid request');
+  const value = (body as Record<string, unknown>).trashRetentionDays;
+  if (value === null || validTrashRetentionDays(value)) return value;
+  throw new BadRequestException('Invalid request');
+}
+
 @Controller('api/v1')
 export class MeController {
+  constructor(private readonly sessions: AuthSessionService) {}
+
   @Get('me')
-  me(
+  async me(
     @Req() request: ActorRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
     noStore(reply);
     const actor = actorOf(request);
+    let retention: TrashRetentionSettings;
+    try {
+      retention = await this.sessions.getTrashRetention(actor);
+    } catch (error) {
+      safeFailure(error, reply);
+    }
     return {
       id: actor.userId,
       username: actor.username,
       role: actor.role,
       passwordChangeRequired: actor.passwordChangeRequired,
+      ...retention,
       session: {
         id: actor.sessionId,
         expiresAt: actor.expiresAt.toISOString(),
@@ -259,5 +288,20 @@ export class MeController {
       csrfToken: actor.csrfToken.toString('base64url'),
       assetsAvailable: !actor.passwordChangeRequired,
     };
+  }
+
+  @Patch('me')
+  async updateMe(
+    @Req() request: ActorRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    noStore(reply);
+    const actor = actorOf(request);
+    const value = retentionValue(request.body);
+    try {
+      return await this.sessions.setTrashRetention(actor, value);
+    } catch (error) {
+      safeFailure(error, reply);
+    }
   }
 }

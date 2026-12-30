@@ -171,7 +171,7 @@ describe('permit-gated delivery with disposable PostgreSQL and Redis', () => {
     await migrateToLatest(db);
     await db.insertInto('storage_binding').values(binding).execute();
     await sql`insert into public.app_user values (${user}::uuid, 'delivery-fixture', 'synthetic-hash',
-      'user', 'active', false, clock_timestamp(), clock_timestamp())`.execute(
+      'user', 'active', false, clock_timestamp(), clock_timestamp(), null)`.execute(
       db,
     );
     coordinator = new MaintenanceReconciliationRepository(db);

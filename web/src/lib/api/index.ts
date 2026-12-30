@@ -16,7 +16,8 @@ export {
 	login,
 	logout,
 	logoutAll,
-	revokeSession
+	revokeSession,
+	updateTrashRetention
 } from './auth';
 export {
 	ACCEPTED_UPLOAD_MIME_TYPES,
@@ -85,5 +86,6 @@ export type {
 	SessionInfo,
 	TrashPage,
 	TrashPageItem,
+	TrashRetentionSettings,
 	UserStatus
 } from './types';

@@ -32,9 +32,23 @@ vi.mock('#lib/api', async (importOriginal) => {
 	};
 });
 
+const sessionMock = vi.hoisted(() => ({
+	user: {
+		id: 'user-1',
+		username: 'alice',
+		role: 'user',
+		passwordChangeRequired: false,
+		trashRetentionDays: 30,
+		trashRetentionDefaultDays: 30,
+		trashRetentionOverrideDays: null as number | null
+	}
+}));
+
 vi.mock('#lib/session', () => ({
 	session: {
-		user: { id: 'user-1', username: 'alice', role: 'user', passwordChangeRequired: false },
+		get user() {
+			return sessionMock.user;
+		},
 		state: { status: 'authenticated', assetsAvailable: true },
 		isAdmin: false,
 		signOut: vi.fn(),
@@ -79,6 +93,15 @@ async function settle(): Promise<void> {
 
 beforeEach(() => {
 	document.body.innerHTML = '';
+	sessionMock.user = {
+		id: 'user-1',
+		username: 'alice',
+		role: 'user',
+		passwordChangeRequired: false,
+		trashRetentionDays: 30,
+		trashRetentionDefaultDays: 30,
+		trashRetentionOverrideDays: null
+	};
 	mocks.goto.mockReset();
 	mocks.listTrash.mockReset();
 	mocks.restoreAsset.mockReset();
@@ -216,5 +239,40 @@ describe('Trash grid overhaul and Trash expanded Photo Viewer', () => {
 
 		expect(document.body.textContent).toContain('Trash is empty');
 		expect(document.querySelector('button[aria-label="View options"]')).toBeNull();
+	});
+
+	it('shows remaining days on Trash tiles and the active retention policy', async () => {
+		const trashedAt = new Date(Date.now() - 5 * 86_400_000).toISOString();
+		mocks.listTrash.mockResolvedValue({
+			items: [{ ...makeTrashItem(TRASH_1, 'one.jpg'), trashed_at: trashedAt }],
+			total: 1,
+			next_cursor: null
+		});
+		component = mount(TrashPage, { target: document.body });
+		await settle();
+
+		const badge = document.querySelector('[data-trash-retention]');
+		expect(badge?.getAttribute('data-trash-retention')).toBe('25');
+		expect(badge?.textContent?.trim()).toBe('25 days left');
+		expect(
+			document.querySelector('[data-trash-retention-note]')?.textContent
+		).toContain('30 days');
+	});
+
+	it('shows the disabled auto-delete state on Trash tiles', async () => {
+		sessionMock.user = {
+			...sessionMock.user,
+			trashRetentionDays: 0,
+			trashRetentionOverrideDays: 0
+		};
+		component = mount(TrashPage, { target: document.body });
+		await settle();
+
+		const badge = document.querySelector('[data-trash-retention]');
+		expect(badge?.getAttribute('data-trash-retention')).toBe('disabled');
+		expect(badge?.textContent?.trim()).toBe('Auto-delete off');
+		expect(
+			document.querySelector('[data-trash-retention-note]')?.textContent
+		).toContain('Automatic deletion is off');
 	});
 });

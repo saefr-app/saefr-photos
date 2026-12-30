@@ -356,7 +356,7 @@ describe('local authentication account operations on disposable PostgreSQL', () 
     await db.schema.withSchema('public').dropTable('auth_session').execute();
     await expect(
       service.bootstrapFirstAdmin('admin', GOOD_PASSWORD),
-    ).rejects.toThrow('Incompatible M10');
+    ).rejects.toThrow('Incompatible M15');
     expect(await rows()).toEqual([]);
     await db.schema
       .withSchema('public')
@@ -364,7 +364,7 @@ describe('local authentication account operations on disposable PostgreSQL', () 
       .addColumn('id', 'uuid')
       .execute();
     await expect(service.pruneExpiredSessions(10)).rejects.toThrow(
-      'Incompatible M10',
+      'Incompatible M15',
     );
     const cli = await failedCli(cliArgs('prune', ['--limit=10']));
     expect(cli.code).toBe(1);

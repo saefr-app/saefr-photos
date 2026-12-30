@@ -1,9 +1,10 @@
 # Self-hosting Saefr Photos with Docker Compose
 
 This is the single-host, Immich-style deployment: PostgreSQL, Redis, the API,
-the metadata worker, and a Caddy static/HTTPS front end. Only Caddy publishes
-host ports. PostgreSQL, Redis, and the API stay on an internal Docker network
-with no route to or from the host.
+the background worker (metadata extraction and automatic Trash expiry), and a
+Caddy static/HTTPS front end. Only Caddy publishes host ports. PostgreSQL,
+Redis, and the API stay on an internal Docker network with no route to or from
+the host.
 
 You only need two files in an empty directory — `docker-compose.yml` and
 `.env` — plus Docker. No `git clone` required.
@@ -83,6 +84,9 @@ Edit `.env` and replace every placeholder. The required settings are:
 | `SAEFR_HTTP_PORT`, `SAEFR_HTTPS_PORT` | No | Host ports published by Caddy (defaults `8080`, `8443`). |
 | `SAEFR_ADMIN_USERNAME` | No | First administrator username created by setup (default `admin`). |
 | `SAEFR_METADATA_ENABLED` | No | Set to `false` to disable background EXIF/metadata extraction. |
+| `SAEFR_TRASH_EXPIRY_ENABLED` | No | Automatic Trash deletion worker (default `true` in Compose). Set to `false` to disable it everywhere. |
+| `SAEFR_TRASH_RETENTION_DAYS` | No | Deployment-wide Trash retention in days, `0`..`3650` (default `30`; `0` disables auto-expiry by default). Users can override this per account in Account settings. |
+| `SAEFR_STORAGE_MOUNT_OPTS` | No | Storage bind mount options (default `rw`). The worker needs read/write/delete access for automatic Trash expiry, so the default includes `rw`; use `rw,Z` on SELinux hosts. |
 
 For the default local setup, keep the self-signed HTTPS values and make
 `APP_ORIGIN` match the published HTTPS port exactly:
@@ -142,6 +146,36 @@ curl -k https://localhost:8443/health/ready
 
 `/health` proves the API process is up; `/health/ready` additionally
 requires PostgreSQL.
+
+### Automatic Trash expiry and retention
+
+The `worker` service runs automatic Trash expiry by default in this Compose
+stack (`SAEFR_TRASH_EXPIRY_ENABLED=true`) and mounts the storage root read-write
+so it can remove expired originals and thumbnails. Expired items are deleted
+through the same journal-gated permanent-deletion path as manual deletion.
+
+- **Deployment default.** `SAEFR_TRASH_RETENTION_DAYS` defaults to `30` and
+  accepts integers from `0` to `3650`; `0` disables automatic deletion by
+  default. The API and worker must receive the same value (Compose passes it to
+  both).
+- **Per-account override.** Each user can open **Settings → Account → Trash
+  retention** to inherit the deployment default, disable auto-deletion for
+  their account (`0`), or choose a custom whole number of days from `1` to
+  `3650`. The effective value is stored on the account; `0` disables expiry for
+  that account's items.
+- **Remaining time.** Trash shows the remaining days for each item based on
+  `trashed_at` plus the effective retention. Restoring an item removes it from
+  Trash and clears its expiry clock; trashing it again starts a new clock.
+- **Sweep behavior.** The worker checks the storage binding first and fails
+  closed with no deletions if verification fails. It processes due items
+  oldest-first in bounded batches, rechecks retention/ownership inside the
+  deletion transaction, and tolerates downtime by detecting overdue items on
+  the next sweep.
+- **Disabling.** Set `SAEFR_TRASH_EXPIRY_ENABLED=false` in `.env` and restart
+  (`docker compose up -d`) to disable the expiry worker completely. Users can
+  still delete Trash items manually. Deletion receipts left pending by an
+  interrupted execution require explicit retry; there is no automatic retry
+  scheduler.
 
 ## Step 6: Remote Access
 
@@ -218,7 +252,9 @@ re-establishment, see [storage operations](../storage-operations.md).
   cannot even enter the `0700` `/config` folder owned by another UID),
   solely to hand `/config` to `SAEFR_UID:SAEFR_GID` before the other
   services start; it publishes no ports and exits immediately. No
-  capability is added to any long-running service.
+  capability is added to any long-running service. The worker's storage bind
+  mount is read-write so automatic Trash expiry can delete expired media; its
+  container root filesystem remains read-only.
 - `server:3000`, `database:5432`, and `redis:6379` are never published on
   the host; only Caddy publishes ports. It terminates TLS and proxies
   `/api/*` and `/health*` to the API.

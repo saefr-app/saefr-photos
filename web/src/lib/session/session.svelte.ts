@@ -9,11 +9,13 @@ import {
 	logoutAll as logoutAllRequest,
 	revokeSession as revokeSessionRequest,
 	setCsrfToken,
+	updateTrashRetention as updateTrashRetentionRequest,
 	type ApiError,
 	type AuthenticatedUser,
 	type MeResponse,
 	type SessionIdentity,
-	type SessionInfo
+	type SessionInfo,
+	type TrashRetentionSettings
 } from '#lib/api';
 
 export type SessionState =
@@ -43,6 +45,10 @@ export type RevokeResult =
 	| { ok: true; wasCurrent: boolean }
 	| { ok: false; error: ApiError };
 
+export type RetentionUpdateResult =
+	| { ok: true; settings: TrashRetentionSettings }
+	| { ok: false; error: ApiError };
+
 /**
  * Outcome of re-checking the session after a request was rejected with `401`.
  * `active` means the cookie is still valid, so the `401` belonged to that
@@ -70,7 +76,10 @@ function userOf(response: MeResponse): AuthenticatedUser {
 		id: response.id,
 		username: response.username,
 		role: response.role,
-		passwordChangeRequired: response.passwordChangeRequired
+		passwordChangeRequired: response.passwordChangeRequired,
+		trashRetentionDays: response.trashRetentionDays,
+		trashRetentionDefaultDays: response.trashRetentionDefaultDays,
+		trashRetentionOverrideDays: response.trashRetentionOverrideDays
 	};
 }
 
@@ -268,6 +277,30 @@ export async function revokeSession(id: string): Promise<RevokeResult> {
 	}
 }
 
+export async function updateTrashRetention(
+	trashRetentionDays: number | null
+): Promise<RetentionUpdateResult> {
+	try {
+		const settings = await updateTrashRetentionRequest(trashRetentionDays);
+		if (state.status === 'authenticated') {
+			state = {
+				...state,
+				user: {
+					...state.user,
+					trashRetentionDays: settings.trashRetentionDays,
+					trashRetentionDefaultDays: settings.trashRetentionDefaultDays,
+					trashRetentionOverrideDays: settings.trashRetentionOverrideDays
+				}
+			};
+		}
+		return { ok: true, settings };
+	} catch (error) {
+		const api = errorOf(error);
+		if (api.status === 401) reset();
+		return { ok: false, error: api };
+	}
+}
+
 /**
  * Local-only session expiry after a protected request returns 401. The cookie
  * is HttpOnly, so the client cannot clear it; `SessionGate` remains the single
@@ -300,5 +333,6 @@ export const session = {
 	changePassword,
 	loadSessions,
 	revokeSession,
+	updateTrashRetention,
 	takePendingLoginPath
 };

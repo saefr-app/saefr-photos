@@ -36,7 +36,7 @@ describe('M12 asset-ID transaction coordination on disposable PostgreSQL', () =>
     await migrateToLatest(db.db);
     await sql`insert into public.app_user values
       (${owner}::uuid, 'm12cid', 'test-hash', 'user', 'active', false,
-       clock_timestamp(), clock_timestamp())`.execute(db.db);
+       clock_timestamp(), clock_timestamp(), null)`.execute(db.db);
     await sql`insert into public.auth_session values
       (${sessionId}::uuid, ${owner}::uuid, decode(repeat('ab', 32), 'hex'),
        decode(repeat('cd', 32), 'hex'), clock_timestamp(),

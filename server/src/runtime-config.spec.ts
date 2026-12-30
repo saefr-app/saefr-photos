@@ -21,7 +21,27 @@ describe('validateRuntimeConfig', () => {
       POSTGRES_HOST: '127.0.0.1',
       POSTGRES_PORT: 5432,
       STORAGE_ROOT: resolve(process.cwd(), '../storage'),
+      SAEFR_TRASH_RETENTION_DAYS: 30,
     });
+  });
+
+  it('accepts and validates SAEFR_TRASH_RETENTION_DAYS', () => {
+    for (const value of ['0', '30', '3650']) {
+      expect(
+        validateRuntimeConfig({
+          ...required,
+          SAEFR_TRASH_RETENTION_DAYS: value,
+        }).SAEFR_TRASH_RETENTION_DAYS,
+      ).toBe(Number(value));
+    }
+    for (const value of ['', '-1', '1.5', '3651', ' 30', 'always']) {
+      expect(() =>
+        validateRuntimeConfig({
+          ...required,
+          SAEFR_TRASH_RETENTION_DAYS: value,
+        }),
+      ).toThrow('SAEFR_TRASH_RETENTION_DAYS');
+    }
   });
 
   it('accepts explicit runtime settings and resolves a relative storage root', () => {

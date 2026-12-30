@@ -23,7 +23,7 @@ flowchart TD
   Storage --> Originals[originals/]
   Storage --> Thumbs[thumbnails/]
   API --> Redis[(Redis 7.4)]
-  Worker[BullMQ metadata worker] --> Redis
+  Worker[BullMQ worker: metadata + Trash expiry] --> Redis
   Worker --> DB
   Worker --> Storage
 ```
@@ -35,7 +35,7 @@ flowchart TD
 | Edge       | Caddy (HTTPS, static UI, reverse proxy) in the self-host stack.                  |
 | API        | NestJS 12 on Fastify, Node.js 24, TypeScript ESM/NodeNext.                      |
 | Database   | PostgreSQL 18 via Kysely and `pg`.                                              |
-| Queue      | Redis 7.4 + BullMQ for metadata extraction.                                      |
+| Queue      | Redis 7.4 + BullMQ for metadata extraction and optional Trash expiry.            |
 | Images     | Sharp/libvips: validation and synchronous 300 px bounding-box JPEG thumbnails.  |
 | Frontend   | SvelteKit (static adapter) + shadcn-svelte components in `web/`.                 |
 | Storage    | Linux ext4 storage root with originals and thumbnails role bindings.            |
@@ -47,7 +47,7 @@ All API routes are under `/api/v1` except health checks.
 - Health: `GET /health`, `GET /health/ready`.
 - Auth: `POST /auth/login`, `POST /auth/password`, `POST /auth/logout`,
   `POST /auth/logout-all`, `GET /auth/sessions`, `DELETE /auth/sessions/:id`,
-  `GET /me`.
+  `GET /me`, `PATCH /me` (account Trash retention override).
 - Users (administrator): `POST /users`, `GET /users`, `POST /users/:id/disable`.
 - Assets: paginated `GET /assets`, `GET /assets/trash`,
   `GET /assets/deletions`, `POST /assets/upload`, Trash/Restore
@@ -91,12 +91,25 @@ media-ready. Swagger is disabled by default in the production composition.
 Thumbnails are 300 px bounding-box JPEGs (quality 85). Uploads are limited to
 20 MiB and 40 million pixels; JPEG, PNG and WebP are accepted.
 
-## Metadata worker
+## Background workers
 
-The BullMQ worker runs as a separate process (`npm run start:worker`) and is
-enabled only when `SAEFR_METADATA_ENABLED=true`. It extracts EXIF metadata and
-stored dimensions. It shares the database and storage bindings with the API but
-does not serve HTTP.
+The BullMQ worker runs as a separate process (`npm run start:worker`), shares
+the database and storage bindings with the API, and does not serve HTTP.
+
+- **Metadata extraction** is enabled only when `SAEFR_METADATA_ENABLED=true`.
+  It extracts EXIF metadata and stored dimensions.
+- **Automatic Trash expiry** is enabled only when
+  `SAEFR_TRASH_EXPIRY_ENABLED=true`. It verifies storage bindings before
+  querying candidates, then processes due Trash items oldest-first in a bounded
+  batch. The deployment default is `SAEFR_TRASH_RETENTION_DAYS` (default `30`,
+  range `0..3650`; `0` disables expiry). Each account may override the default
+  in Account settings via `PATCH /me` with `{ "trashRetentionDays": number |
+  null }` (`null` inherits, `0` disables; range `0..3650`).
+- Expiry acceptance rechecks ownership, due-ness, retention and the verified
+  storage anchor inside the journal transaction before using the existing M12
+  permanent-deletion path. A failed storage verification fails closed with no
+  deletions. Journal receipts that remain pending require explicit retry;
+  there is no automatic retry scheduler.
 
 ## Storage and permanent deletion
 
@@ -106,7 +119,9 @@ does not serve HTTP.
   receipt in a transaction, and the executor verifies the storage binding before
   removing exact UUID-named files. Partial or uncertain outcomes stay pending
   for explicit retry.
-- No automatic Trash expiry or retry scheduler is active by default.
+- Automatic Trash expiry uses the same journal acceptance and executor as manual
+  permanent deletion. It is evaluated from `trashed_at` plus the account's
+  effective retention, so restoring an item clears its expiry clock.
 
 ## Database and migrations
 
@@ -133,7 +148,9 @@ storage/   Local media roots (not for real data during alpha)
 - Linux ext4 only; images only (no video, HEIC/HEIF or RAW).
 - No albums, search, deduplication, face recognition or ML features yet.
 - No mobile application.
-- No automatic Trash expiry, retry scheduler or general orphan cleanup.
+- Automatic Trash expiry is opt-in (`SAEFR_TRASH_EXPIRY_ENABLED=true`, enabled
+  in the self-host Compose stack); there is no automatic retry scheduler for
+  pending deletion receipts or general orphan cleanup.
 - Cross-system upload durability, startup recovery and backup/restore
   certification are not complete.
 - The API can bind beyond localhost if `HOST` is set explicitly; TLS, proxy and

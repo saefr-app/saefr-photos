@@ -33,7 +33,7 @@ and does not upload media to a third party.
 | **Gallery and viewer** | Owner-only asset gallery with pagination, full-size viewer, original and thumbnail streaming. |
 | **Upload** | Streamed multipart upload for JPEG, PNG and WebP up to 20 MiB, real image validation, and a synchronous Sharp 300 px bounding-box JPEG thumbnail. |
 | **Metadata** | A BullMQ worker (enabled with `SAEFR_METADATA_ENABLED=true`) asynchronously extracts EXIF metadata and stored dimensions. |
-| **Trash and deletion** | Single-item Trash, Undo/Restore, and journal-gated Permanent Delete with strong `If-Match` preconditions, deletion receipts and explicit retry. |
+| **Trash and deletion** | Single-item Trash, Undo/Restore, and journal-gated Permanent Delete with strong `If-Match` preconditions, deletion receipts and explicit retry. An opt-in worker (`SAEFR_TRASH_EXPIRY_ENABLED=true`) deletes due Trash items through the same journal-gated path using a configurable deployment default (30 days) and per-account retention override; `0` disables auto-expiry. |
 | **Administration** | `/settings/users` administrator controls to create, list and disable ordinary user accounts, with disabled-login rejection. |
 
 The frontend lives in `web/` (SvelteKit + Vite). The API and worker live in
@@ -50,9 +50,11 @@ The frontend lives in `web/` (SvelteKit + Vite). The API and worker live in
 - **Prototype data warning.** The alpha setup creates database rows and storage
   markers. Use a fresh database and an empty storage root; never run it against
   existing photos or the development database.
-- **No automatic maintenance.** Automatic Trash expiry and retry scheduling are
-  off by default; backup/recovery certification and upgrade guarantees are
-  future work.
+- **Limited background maintenance.** Automatic Trash expiry is opt-in
+  (`SAEFR_TRASH_EXPIRY_ENABLED=true`, enabled by default in the self-host
+  Compose stack) with a 30-day default and per-account retention settings;
+  automatic retry scheduling for pending deletion receipts, general orphan
+  cleanup, backup/recovery certification and upgrade guarantees are future work.
 
 ## Quick start
 
@@ -88,7 +90,9 @@ npm run dev                   # browser UI on http://localhost:5173
 `http://localhost:5173`). The dev server proxies `/api` to the local API.
 
 To run the metadata worker, set `SAEFR_METADATA_ENABLED=true` and start it from
-`server/` with `npm run start:worker`.
+`server/` with `npm run start:worker`. Automatic Trash expiry runs in the same
+worker when `SAEFR_TRASH_EXPIRY_ENABLED=true`; optionally set the deployment
+default with `SAEFR_TRASH_RETENTION_DAYS` (default `30`, `0` disables expiry).
 
 ### Verify the backend end to end
 

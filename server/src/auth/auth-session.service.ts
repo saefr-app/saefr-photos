@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, Optional } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import {
   createHash,
   randomBytes,
@@ -8,6 +9,13 @@ import {
 import { sql } from 'kysely';
 
 import { DatabaseService } from '../database/database.service.js';
+import {
+  parseTrashRetentionDaysEnv,
+  trashRetentionSettings,
+  type TrashRetentionSettings,
+  DEFAULT_TRASH_RETENTION_DAYS,
+  validTrashRetentionDays,
+} from '../trash/trash-retention.js';
 import { getMigrationStatus } from '../database/migrations/migration-runner.js';
 import {
   ASSET_LIFECYCLE_MIGRATION,
@@ -47,10 +55,62 @@ function decodeToken(value: string): Buffer | null {
 
 @Injectable()
 export class AuthSessionService {
+  private readonly defaultTrashRetentionDays: number;
+
   constructor(
     private readonly database: DatabaseService,
     private readonly passwords: PasswordService,
-  ) {}
+    @Optional() config?: ConfigService,
+  ) {
+    const configured = config?.get<number | string>(
+      'SAEFR_TRASH_RETENTION_DAYS',
+    );
+    const parsed =
+      configured === undefined
+        ? parseTrashRetentionDaysEnv(process.env.SAEFR_TRASH_RETENTION_DAYS)
+        : parseTrashRetentionDaysEnv(String(configured));
+    this.defaultTrashRetentionDays =
+      parsed === null ? DEFAULT_TRASH_RETENTION_DAYS : parsed;
+  }
+
+  private retentionSettings(
+    override: number | null | undefined,
+  ): TrashRetentionSettings {
+    return trashRetentionSettings(override, this.defaultTrashRetentionDays);
+  }
+
+  async getTrashRetention(
+    actor: AuthenticatedActor,
+  ): Promise<TrashRetentionSettings> {
+    const result = await sql<{ override: string | null }>`select
+      to_jsonb(u)->>'trash_retention_days' as override
+      from public.app_user u
+      where u.id = ${actor.userId}::uuid`.execute(this.database.db);
+    if (!result.rows.length) throw new AuthenticationFailure('invalid');
+    const raw = result.rows[0].override;
+    const override =
+      raw !== null && /^[0-9]+$/.test(raw) ? Number(raw) : null;
+    return this.retentionSettings(override);
+  }
+
+  async setTrashRetention(
+    actor: AuthenticatedActor,
+    value: number | null,
+  ): Promise<TrashRetentionSettings> {
+    if (actor.passwordChangeRequired)
+      throw new ForbiddenException('Forbidden');
+    if (value !== null && !validTrashRetentionDays(value))
+      throw new RangeError('Invalid trash retention days');
+    const result = await this.database.db
+      .updateTable('app_user')
+      .set({ trash_retention_days: value })
+      .where('id', '=', actor.userId)
+      .where('status', '=', 'active')
+      .returning('trash_retention_days')
+      .executeTakeFirst();
+    if (!result) throw new AuthenticationFailure('invalid');
+    return this.retentionSettings(result.trash_retention_days);
+  }
 
   async assertReady(): Promise<'m11' | 'm12'> {
     const status = await getMigrationStatus(this.database.db);
@@ -80,6 +140,7 @@ export class AuthSessionService {
   ): Promise<{
     actor: AuthenticatedActor;
     credential: string;
+    retention: TrashRetentionSettings;
   }> {
     const existing = await this.database.db
       .selectFrom('app_user')
@@ -139,8 +200,13 @@ export class AuthSessionService {
           expires_at: expiresAt,
         })
         .execute();
+      const override = user.trash_retention_days as
+        | number
+        | null
+        | undefined;
       return {
         credential: credential.toString('base64url'),
+        retention: this.retentionSettings(override),
         actor: {
           userId: user.id,
           username: user.username,

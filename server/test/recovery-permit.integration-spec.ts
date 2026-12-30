@@ -139,7 +139,7 @@ describe('M13B.2 recovery permit on disposable PostgreSQL', () => {
     });
     await writer.db.insertInto('storage_binding').values(binding).execute();
     await sql`insert into public.app_user values (${owner}::uuid, 'permit-fixture', 'synthetic-hash',
-      'user', 'active', false, clock_timestamp(), clock_timestamp())`.execute(
+      'user', 'active', false, clock_timestamp(), clock_timestamp(), null)`.execute(
       writer.db,
     );
     await sql`insert into public.asset_deletion (asset_id, owner_id, accepted_lifecycle_version, storage_id,

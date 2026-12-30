@@ -75,7 +75,7 @@ describe('AssetsRepository with disposable PostgreSQL 18', () => {
     await migrateToLatest(database.db);
     await sql`insert into public.app_user values
       (${ownerId}::uuid, 'assetfixture', 'test-hash', 'user', 'active', false,
-       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z')`.execute(database.db);
+       '2026-10-21T00:00:00Z', '2026-10-21T00:00:00Z', null)`.execute(database.db);
     repository = new AssetsRepository(database);
   });
 

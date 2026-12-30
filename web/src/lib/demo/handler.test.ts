@@ -8,7 +8,8 @@ import type {
 	DeletionReceipt,
 	LifecycleTransition,
 	MeResponse,
-	TrashPage
+	TrashPage,
+	TrashRetentionSettings
 } from '#lib/api/types';
 import { ApiRequestError } from '#lib/api/errors';
 import {
@@ -414,6 +415,73 @@ describe('seeded demo library', () => {
 		expect(
 			await statusOf(handleRequestDetailed<MeResponse>('/api/v1/me'))
 		).toBe(200);
+	});
+
+	it('exposes Trash retention defaults and persists account overrides', async () => {
+		const me = await handleRequestDetailed<MeResponse>('/api/v1/me');
+		expect(me.data).toMatchObject({
+			trashRetentionDays: 30,
+			trashRetentionDefaultDays: 30,
+			trashRetentionOverrideDays: null
+		});
+
+		const updated = await handleRequestDetailed<TrashRetentionSettings>(
+			'/api/v1/me',
+			{ method: 'PATCH', body: { trashRetentionDays: 14 } }
+		);
+		expect(updated.data).toEqual({
+			trashRetentionDays: 14,
+			trashRetentionDefaultDays: 30,
+			trashRetentionOverrideDays: 14
+		});
+		expect(
+			(await handleRequestDetailed<MeResponse>('/api/v1/me')).data
+		).toMatchObject({ trashRetentionDays: 14, trashRetentionOverrideDays: 14 });
+
+		const disabled = await handleRequestDetailed<TrashRetentionSettings>(
+			'/api/v1/me',
+			{ method: 'PATCH', body: { trashRetentionDays: 0 } }
+		);
+		expect(disabled.data.trashRetentionDays).toBe(0);
+
+		const inherited = await handleRequestDetailed<TrashRetentionSettings>(
+			'/api/v1/me',
+			{ method: 'PATCH', body: { trashRetentionDays: null } }
+		);
+		expect(inherited.data).toEqual({
+			trashRetentionDays: 30,
+			trashRetentionDefaultDays: 30,
+			trashRetentionOverrideDays: null
+		});
+
+		for (const body of [
+			{},
+			{ trashRetentionDays: 14, extra: true },
+			{ trashRetentionDays: -1 },
+			{ trashRetentionDays: 3651 },
+			{ trashRetentionDays: 1.5 },
+			{ trashRetentionDays: '30' },
+			{ trashRetentionDays: true }
+		]) {
+			expect(
+				await statusOf(
+					handleRequestDetailed('/api/v1/me', {
+						method: 'PATCH',
+						body
+					})
+				)
+			).toBe(400);
+		}
+
+		await handleRequestDetailed('/api/v1/auth/logout', { method: 'POST' });
+		expect(
+			await statusOf(
+				handleRequestDetailed('/api/v1/me', {
+					method: 'PATCH',
+					body: { trashRetentionDays: 7 }
+				})
+			)
+		).toBe(401);
 	});
 });
 

@@ -4,6 +4,7 @@ const api = vi.hoisted(() => ({
 	getMe: vi.fn(),
 	login: vi.fn(),
 	logout: vi.fn(),
+	updateTrashRetention: vi.fn(),
 	calls: [] as string[]
 }));
 
@@ -22,6 +23,10 @@ vi.mock('#lib/api', async (importOriginal) => {
 		logout: (...args: Parameters<typeof actual.logout>) => {
 			api.calls.push('logout');
 			return api.logout(...args);
+		},
+		updateTrashRetention: (...args: Parameters<typeof actual.updateTrashRetention>) => {
+			api.calls.push('retention');
+			return api.updateTrashRetention(...args);
 		}
 	};
 });
@@ -42,6 +47,7 @@ beforeEach(() => {
 	api.getMe.mockReset();
 	api.login.mockReset();
 	api.logout.mockReset();
+	api.updateTrashRetention.mockReset();
 });
 
 describe('session.signIn stale cookie recovery', () => {
@@ -92,5 +98,60 @@ describe('session.signIn stale cookie recovery', () => {
 			'The request could not be completed. Check the information and try again.'
 		);
 		expect(api.calls).toEqual(['me', 'logout', 'login']);
+	});
+});
+
+describe('session.updateTrashRetention', () => {
+	it('persists the override and updates the session user', async () => {
+		api.getMe.mockResolvedValue({
+			id: 'user-1',
+			username: 'admin',
+			role: 'admin',
+			passwordChangeRequired: false,
+			trashRetentionDays: 30,
+			trashRetentionDefaultDays: 30,
+			trashRetentionOverrideDays: null,
+			session: { id: 'session-1', expiresAt: '2026-12-12T00:00:00.000Z' },
+			csrfToken: 'csrf-1',
+			assetsAvailable: true
+		});
+		api.updateTrashRetention.mockResolvedValue({
+			trashRetentionDays: 0,
+			trashRetentionDefaultDays: 30,
+			trashRetentionOverrideDays: 0
+		});
+		await session.probeSession();
+
+		const result = await session.updateTrashRetention(0);
+
+		expect(api.updateTrashRetention).toHaveBeenCalledWith(0);
+		expect(result).toEqual({
+			ok: true,
+			settings: {
+				trashRetentionDays: 0,
+				trashRetentionDefaultDays: 30,
+				trashRetentionOverrideDays: 0
+			}
+		});
+		expect(session.user).toMatchObject({
+			trashRetentionDays: 0,
+			trashRetentionDefaultDays: 30,
+			trashRetentionOverrideDays: 0
+		});
+	});
+
+	it('surfaces errors without retrying', async () => {
+		api.updateTrashRetention.mockRejectedValue(
+			new ApiRequestError({
+				status: 400,
+				message: 'The request could not be completed. Check the information and try again.',
+				kind: 'http'
+			})
+		);
+		const result = await session.updateTrashRetention(99999);
+		expect(result.ok).toBe(false);
+		if (result.ok) throw new Error('expected failure');
+		expect(result.error.status).toBe(400);
+		expect(api.updateTrashRetention).toHaveBeenCalledTimes(1);
 	});
 });

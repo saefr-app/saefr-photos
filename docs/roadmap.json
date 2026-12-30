@@ -28,7 +28,7 @@
         },
         {
           "title": "Trash & recovery lifecycle",
-          "detail": "Single-item Move to Trash, Undo, Restore, and journal-gated Permanent Delete with storage reclamation."
+          "detail": "Single-item Move to Trash, Undo, Restore, journal-gated Permanent Delete with storage reclamation, and configurable automatic Trash expiry through the background worker."
         },
         {
           "title": "Security & account controls",
@@ -70,8 +70,8 @@
           "detail": "Browser-based first-time onboarding wizard (#50), opt-in trusted reverse-proxy / plain-HTTP LAN mode (#51), and automated custom UID/GID config ownership (#52)."
         },
         {
-          "title": "Organization & automatic cleanup",
-          "detail": "Albums, favorites, library search, and scheduled automatic Trash expiry."
+          "title": "Organization & discovery",
+          "detail": "Albums, favorites, and library search."
         },
         {
           "title": "Storage flexibility",
