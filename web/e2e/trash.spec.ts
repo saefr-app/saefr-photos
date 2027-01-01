@@ -31,10 +31,9 @@ test('moves to Trash with Undo, restores from Trash, and permanently deletes', a
 
 	await page.goto('/trash');
 	await expect(page.getByRole('heading', { name: 'Trash', level: 1 })).toBeVisible();
-	const trashTile = page.getByRole('button', {
-		name: `Open ${filename}`,
-		exact: true
-	});
+	// The accessible name also includes the retention label, so select the
+	// tile by its stable asset id instead.
+	const trashTile = page.locator(`button[data-trash-item="${id}"]`);
 	await expect(trashTile).toBeVisible();
 	await trashTile.click();
 	const trashViewer = page.getByRole('dialog', { name: 'Trash photo viewer' });
