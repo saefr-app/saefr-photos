@@ -5,6 +5,7 @@
 | Phase | Version | Target | Status |
 | --- | --- | --- | --- |
 | Saefr Photos Alpha | v0.1.0-alpha | Dec 2026 | Current Release |
+| Saefr Photos 0.1.1 | v0.1.1 | Jan 2027 | In Progress |
 | Saefr Photos Beta | v0.2.0-beta | Coming 2027 | Planned |
 | Saefr Photos v1.0 | v1.0.0 | Coming 2027 | Planned |
 
@@ -23,6 +24,14 @@ The complete self-hosted foundation: reliable media ingestion, rich EXIF metadat
 - **Themes & responsive UI:** Device-saved Auto, Light, and Dark modes inside a clean, mobile-friendly workspace shell.
 - **Self-hosted stack & live demo:** Docker Compose stack powered by TypeScript, PostgreSQL 18, Redis, and BullMQ, with a live interactive preview available at demo.saefr.app.
 
+## Saefr Photos 0.1.1
+
+Status: In Progress · Target: Jan 2027 · Version: `v0.1.1`
+
+Post-alpha fixes and test hardening, beginning with automated Chromium browser E2E coverage of the core photo workflows.
+
+- **Chromium browser E2E harness:** Partially implements #49 (Chromium core for 0.1.1): Playwright Chromium core-flow suite (sign-in, upload, timeline/layout switching, viewer/EXIF details, Trash/Undo/Restore/permanent delete, owner isolation, theme persistence) against the real API with a disposable PostgreSQL 18 container and temporary storage, plus full teardown and CI execution.
+
 ## Saefr Photos Beta
 
 Status: Planned · Target: Coming 2027 · Version: `v0.2.0-beta`
@@ -35,7 +44,7 @@ Bulk workflows, richer derivatives, video, and guided setup so a real household 
 - **Guided onboarding & flexible access:** Browser-based first-time onboarding wizard (#50), opt-in trusted reverse-proxy / plain-HTTP LAN mode (#51), and automated custom UID/GID config ownership (#52).
 - **Organization & discovery:** Albums, favorites, and library search.
 - **Storage flexibility:** Support for additional Linux filesystems and external library mounts.
-- **Testing & CI hardening:** Cross-browser Playwright E2E coverage (#49), deterministic Redis worker tests (#44), upload refresh timer cleanup (#45), and automated native ext4 CI fixtures (#48).
+- **Testing & CI hardening:** Remaining #49 Playwright coverage (Firefox/WebKit and accessibility) on top of the Chromium core harness, deterministic Redis worker tests (#44), upload refresh timer cleanup (#45), and automated native ext4 CI fixtures (#48).
 
 ## Saefr Photos v1.0
 

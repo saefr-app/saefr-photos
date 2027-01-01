@@ -70,3 +70,45 @@ jobs:
             exit 1
           fi
           grep -Fx '/* /index.html 200' "$build_dir/_redirects"
+
+  web-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+          cache-dependency-path: |
+            web/package-lock.json
+            server/package-lock.json
+      - name: Install web dependencies
+        run: npm ci
+      - name: Install server dependencies
+        working-directory: server
+        run: npm ci
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('web/package-lock.json') }}
+      - name: Install Playwright Chromium
+        run: npm run test:e2e:setup -- --with-deps
+      - name: Browser E2E
+        run: npm run test:e2e
+      - name: Upload Playwright artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e
+          path: |
+            web/playwright-report
+            web/test-results
+          if-no-files-found: ignore
+          retention-days: 7

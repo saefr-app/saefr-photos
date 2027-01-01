@@ -45,6 +45,21 @@
       ]
     },
     {
+      "id": "v0-1-1",
+      "name": "Saefr Photos 0.1.1",
+      "period": "Jan 2027",
+      "version": "v0.1.1",
+      "status": "In Progress",
+      "released": false,
+      "summary": "Post-alpha fixes and test hardening, beginning with automated Chromium browser E2E coverage of the core photo workflows.",
+      "items": [
+        {
+          "title": "Chromium browser E2E harness",
+          "detail": "Partially implements #49 (Chromium core for 0.1.1): Playwright Chromium core-flow suite (sign-in, upload, timeline/layout switching, viewer/EXIF details, Trash/Undo/Restore/permanent delete, owner isolation, theme persistence) against the real API with a disposable PostgreSQL 18 container and temporary storage, plus full teardown and CI execution."
+        }
+      ]
+    },
+    {
       "id": "beta",
       "name": "Saefr Photos Beta",
       "period": "Coming 2027",
@@ -79,7 +94,7 @@
         },
         {
           "title": "Testing & CI hardening",
-          "detail": "Cross-browser Playwright E2E coverage (#49), deterministic Redis worker tests (#44), upload refresh timer cleanup (#45), and automated native ext4 CI fixtures (#48)."
+          "detail": "Remaining #49 Playwright coverage (Firefox/WebKit and accessibility) on top of the Chromium core harness, deterministic Redis worker tests (#44), upload refresh timer cleanup (#45), and automated native ext4 CI fixtures (#48)."
         }
       ]
     },

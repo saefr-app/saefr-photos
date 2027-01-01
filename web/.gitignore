@@ -8,6 +8,11 @@ node_modules
 /.svelte-kit
 /build
 
+# Playwright E2E artifacts
+/test-results/
+/playwright-report/
+/blob-report/
+
 # OS
 .DS_Store
 Thumbs.db
