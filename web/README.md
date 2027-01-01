@@ -55,8 +55,11 @@ same marker/binding validation contract while mapping storage roles to
 directories. This test-only storage profile is not a production storage mode;
 the deployed server still requires `linux-ext4-v1`.
 
-Firefox, WebKit and automated accessibility (`axe`) checks are deferred to beta
-and represented as disabled placeholders in `playwright.config.ts`. See
+Partially implements
+[#49](https://github.com/saefr-app/saefr-photos/issues/49) (Chromium core for
+0.1.1). Firefox, WebKit and automated accessibility (`axe`) checks remain open
+for beta and are represented as disabled placeholders in
+`playwright.config.ts`. See
 [`../docs/local-setup.md`](../docs/local-setup.md) for the operator runbook.
 
 ## Docs

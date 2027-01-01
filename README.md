@@ -143,8 +143,10 @@ The Chromium Playwright E2E suite exercises sign-in, upload, timeline/layout
 switching, viewer/EXIF details, Trash/Undo/Restore/permanent delete, owner
 isolation, and theme persistence against the real API with a disposable
 PostgreSQL 18 container and temporary storage. It never touches the development
-database or `storage/` directory. Firefox, WebKit, and accessibility checks are
-planned for beta. See [`web/README.md`](web/README.md) for details.
+database or `storage/` directory. Partially implements
+[#49](https://github.com/saefr-app/saefr-photos/issues/49) (Chromium core for
+0.1.1); Firefox, WebKit, and accessibility checks remain open for beta. See
+[`web/README.md`](web/README.md) for details.
 
 GitHub Actions runs backend checks in `.github/workflows/ci-server.yml`,
 frontend and browser E2E checks in `.github/workflows/ci-web.yml`, and

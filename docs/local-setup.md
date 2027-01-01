@@ -326,7 +326,10 @@ profile; production still requires the `linux-ext4-v1` profile on ext4.
 Covered flows: sign-in error/success, JPEG upload/timeline, Mosaic/Grid layout
 switching, viewer/EXIF drawer and Escape handling, Trash/Undo/Restore/permanent
 delete, owner isolation (UI and API), and theme persistence across reloads.
-Firefox, WebKit, and accessibility checks are deferred to `v0.2.0-beta`.
+Partially implements
+[#49](https://github.com/saefr-app/saefr-photos/issues/49) (Chromium core for
+0.1.1); the issue stays open for Firefox, WebKit, and accessibility checks in
+`v0.2.0-beta`.
 
 ## Exact failure modes
 
