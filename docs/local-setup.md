@@ -298,6 +298,36 @@ docker compose stop
 Do not use `docker compose down -v`, do not remove the named volumes, and do not
 delete the database or storage root unless you have a reviewed recovery plan.
 
+## 6. Browser E2E checks (disposable environment)
+
+The Playwright Chromium core-flow suite from `web/` runs against the real API
+and a disposable PostgreSQL 18 container on Windows, Linux, and macOS. It does
+not read `.env`, start the Compose stack, or touch the development database,
+`storage/`, or any existing media. Requirements: Node.js 24 (`.nvmrc`), Docker,
+and dependencies installed in both `server/` and `web/`.
+
+```bash
+cd web
+npm run test:e2e:setup    # one-time Playwright Chromium install; add -- --with-deps on Linux
+npm run test:e2e          # full Chromium suite
+```
+
+The runner builds the server and web app, starts a randomly named `postgres:18`
+container on a random loopback port with a temporary database, creates a
+temporary storage root, seeds disposable owner and foreign accounts, and starts
+the API and built web app on random loopback ports. A successful run removes
+the container and temporary storage even when tests fail.
+
+The harness uses a synthetic storage observer and portable provider that keep
+the same marker and binding verification contract as production while mapping
+`originals` and `thumbnails` to ordinary directories. This is a test-only
+profile; production still requires the `linux-ext4-v1` profile on ext4.
+
+Covered flows: sign-in error/success, JPEG upload/timeline, Mosaic/Grid layout
+switching, viewer/EXIF drawer and Escape handling, Trash/Undo/Restore/permanent
+delete, owner isolation (UI and API), and theme persistence across reloads.
+Firefox, WebKit, and accessibility checks are deferred to `v0.2.0-beta`.
+
 ## Exact failure modes
 
 | Message / symptom                                                       | Cause                                                                                                                                                                                          |
